@@ -120,6 +120,7 @@ namespace Sidearm
             ApplyBounds();
             SetupTray();
             StartMemoryTrace();
+            StartMemoryLog(); // 0.9.8
             InitRates();
             InitUpdates();
             try { Shortcuts.FollowThisCopy(); } catch (Exception ex) { Log.Error("Shortcuts", ex); } // a copy in a new folder takes its shortcuts along
@@ -419,6 +420,8 @@ namespace Sidearm
             Holster();
         }
 
+        DateTime memLoggedAt = DateTime.MinValue;
+
         /// <summary>Suspend every page while hidden: scripts stop, memory drops.</summary>
         async void SleepAll()
         {
@@ -443,6 +446,12 @@ namespace Sidearm
                 if (await TrySuspend(v)) count++;
             }
             Log.Info("Holstered: suspended " + count + " of " + views.Count + " views" + (playing > 0 ? ", kept " + playing + " playing audio awake" : ""));
+            await Task.Delay(1500); // let the engine give the memory back before it's counted
+            if (!Visible && !Log.Verbose && (DateTime.UtcNow - memLoggedAt).TotalMinutes >= 10) // at most every 10 minutes
+            {
+                memLoggedAt = DateTime.UtcNow;
+                var line = MemoryLine(); if (line != null) Log.Info(line);
+            }
         }
 
         /// <summary>Views with a suspend in flight: closing one of those mid-suspend is a way to crash the engine.</summary>

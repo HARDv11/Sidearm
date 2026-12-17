@@ -88,6 +88,16 @@ namespace Sidearm
 
         void TraceMemory()
         {
+            string line = MemoryLine();
+            if (line != null) Log.Trace(line);
+        }
+
+        /// <summary>
+        /// 0.9.8: the memory of every Sidearm process together (the shell and all the engine's), so the log has real
+        /// numbers to compare. Every copy writes it once an hour and after holstering; the test copy every minute.
+        /// </summary>
+        string MemoryLine()
+        {
             try
             {
                 long shell, engine = 0; int n = 0;
@@ -99,10 +109,19 @@ namespace Sidearm
                         catch (Exception) { } // it may have ended since
                     }
                 Func<long, string> mb = b => (b / (1024 * 1024)).ToString();
-                Log.Trace("Memory: Sidearm " + mb(shell) + " MB + engine " + mb(engine) + " MB in " + n + " processes = " + mb(shell + engine) + " MB · "
-                    + tabs.Count + " tabs" + (Visible ? " · drawn" : " · holstered") + (ghost ? " · ghost" : ""));
+                return "Memory: Sidearm " + mb(shell) + " MB + engine " + mb(engine) + " MB in " + n + " processes = " + mb(shell + engine) + " MB · "
+                    + tabs.Count + " tabs" + (Visible ? " · drawn" : " · holstered") + (ghost ? " · ghost" : "");
             }
-            catch (Exception ex) { Log.Error("Proving ground: memory line", ex); }
+            catch (Exception ex) { Log.Error("Memory line", ex); return null; }
+        }
+
+        System.Windows.Forms.Timer memHourTimer;
+        void StartMemoryLog()
+        {
+            if (memHourTimer != null) return;
+            memHourTimer = new System.Windows.Forms.Timer { Interval = 3600000 };
+            memHourTimer.Tick += (s, e) => { if (!Log.Verbose) { var l = MemoryLine(); if (l != null) Log.Info(l); } };
+            memHourTimer.Start();
         }
     }
 }
