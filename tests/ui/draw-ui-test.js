@@ -136,8 +136,8 @@ a.file{display:block;margin:6px 0;color:#1a5fb4}.tall{height:2400px;background:l
 
   // 0.9.8: a web map that pans with any button and cancels pointerdown (no mouse events reach the page script
   // at all): the joystick and gestures still work through pointer events
-  const MAP = `<!doctype html><html><body style="margin:0"><div id="map" style="height:3000px;background:repeating-linear-gradient(45deg,#9ab 0 20px,#bcd 20px 40px)"></div>
-<script>window.__pans=0;document.getElementById('map').addEventListener('pointerdown',e=>{e.preventDefault();window.__pans++;});</script></body></html>`;
+  const MAP = `<!doctype html><html><body style="margin:0"><div id="land" style="height:3000px;background:repeating-linear-gradient(45deg,#9ab 0 20px,#bcd 20px 40px)"></div>
+<script>window.__pans=0;document.getElementById('land').addEventListener('pointerdown',e=>{e.preventDefault();window.__pans++;});</script></body></html>`;
   const m = await ctx.newPage(); m.on('pageerror', e => errors.push('map: ' + e.message));
   await m.route('http://map.test/**', r => r.fulfill({ contentType: 'text/html', body: MAP }));
   await m.addInitScript(stub);

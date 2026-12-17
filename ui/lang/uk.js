@@ -965,7 +965,9 @@ window.SIDEARM_UK = {
 "Music in a background tab": "Музика у фоновій вкладці",
 "Keeps playing when you switch tabs or holster: a tab you can hear never sleeps": "Грає далі, коли перемикаєте вкладку чи ховаєте Sidearm: вкладка, яку чути, не засинає",
 "Control what's playing in Sidearm, also from the Windows volume flyout": "Керують тим, що грає в Sidearm, також із панелі гучності Windows",
-"media keys": "медіаклавіші"
+"media keys": "медіаклавіші",
+"The joystick on a web map": "Джойстик на вебмапі",
+"It drags the map itself, the same way: pull further to go faster": "Він тягне саму мапу, так само: що далі потягнете, то швидше"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],

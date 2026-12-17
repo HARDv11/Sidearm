@@ -38,7 +38,8 @@ NEW IN 0.9.8
                         friend stuck on "waiting"
   Quick bar             several units at once: 5'11, 5 ft 11 in, 5 кг 50 г, 1 год 20 хв (add "in m" to pick the
                         unit); the English version uses the international exchange rate
-  Joystick and gestures work on web maps that kept the middle and right buttons to themselves
+  Joystick              on a web map it drags the map (Leaflet, MapLibre, canvas game maps); joystick
+                        and gestures also work on maps that kept the middle and right buttons to themselves
   Drawing               a graphics tablet's pressure on the pen, brush and eraser, its eraser end, steadier lines;
                         magic keeps squares square, and Ctrl + Z gives back what you drew by hand
   Font                  the labels' font has Ukrainian і ї є ґ now (they used to come from another font)

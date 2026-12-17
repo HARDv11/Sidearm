@@ -14,6 +14,7 @@ Newest first. Every version name is in the log's `starting` line, so log entries
 - **Raven**: ⋯ in a chat removes a friend or cancels a request; "This code is for one person" and **New code** on the invite.
 - **Drawing with a graphics tablet**: `touch-action: none`, pressure on pen, brush and eraser (`pr` strokes keep a width per point), the pen's eraser end, a steadier pen line, palm rejection, no point cap. Log: `Pen: pressure ok` / `no pressure (Windows Ink off…)`.
 - **Proving Ground** (`proving-ground.txt`), the test copy: see DEVELOPMENT.md → Testing.
+- **The joystick drags web maps**: a map doesn't scroll, so on one (a known map library's container, or a canvas over half a page that doesn't scroll, or a page where nothing scrolls) the joystick makes its own left-button drag (`panBy` in `inject.js`) and keeps the real mouse to itself until it ends. Tested on Leaflet, MapLibre and a bare canvas map (`tests/ui/map-joy-test.js`).
 - A memory line (all Sidearm processes) in every copy's log: hourly and after holstering (at most every 10 min).
 
 **Changed**

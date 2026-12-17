@@ -59,7 +59,7 @@ if [ "$1" = "ui" ]; then
   echo "== UI (headless Chromium)"
   (cd ui && python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 & echo $! > "$W/http.pid")
   sleep 1
-  (cd tests/ui && [ -d node_modules ] || npm install --silent)
+  (cd tests/ui && [ -d node_modules/leaflet ] || npm install --silent)
   node tests/ui/ui-test.js en | grep '"errors"'
   node tests/ui/ui-test.js uk | grep '"errors"'
   node tests/ui/raven-ui-test.js en | grep '"errors"'
@@ -67,6 +67,7 @@ if [ "$1" = "ui" ]; then
   node tests/ui/raven-ui-test.js en light | grep '"errors"'
   node tests/ui/draw-ui-test.js en | grep '"errors"'
   node tests/ui/draw-ui-test.js uk light | grep '"errors"'
+  node tests/ui/map-joy-test.js | grep '"errors"'
   kill "$(cat "$W/http.pid")" 2>/dev/null || true
 fi
 [ -f "$W/wrangler.pid" ] && { kill "$(cat "$W/wrangler.pid")" 2>/dev/null || true; }

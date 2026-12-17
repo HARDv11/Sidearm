@@ -93,18 +93,19 @@
   // a pen's barrel button arrives as a right click and must not start a gesture.
   var lastPointer = '';
   window.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType || ''; }, true);
-  window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; } }, { capture: true, passive: true });
+  window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' && e.isTrusted) { mouse.x = e.clientX; mouse.y = e.clientY; } }, { capture: true, passive: true });
   /** kind 'down' or 'up'; fn(e, eat): eat() keeps the press from the page (and its mouse event, when it follows). */
   function onButton(kind, fn) {
     var pending = null;
     window.addEventListener(kind === 'down' ? 'pointerdown' : 'pointerup', function (e) {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType !== 'mouse' || !e.isTrusted) return;
       var p = pending = { b: e.button, t: e.timeStamp, eat: false };
       // not preventDefault: that would cancel the mouse event that follows, and with it the place where the
       // engine's own default (autoscroll, a drag) is stopped
       fn(e, function () { p.eat = true; e.stopPropagation(); });
     }, true);
     window.addEventListener(kind === 'down' ? 'mousedown' : 'mouseup', function (e) {
+      if (!e.isTrusted) return; // the joystick's own drag on a map
       var p = pending; pending = null;
       if (p && p.b === e.button && Math.abs(e.timeStamp - p.t) < 250) {
         if (p.eat) { e.preventDefault(); e.stopPropagation(); }
@@ -115,7 +116,7 @@
     }, true);
   }
   function onMouseMove(fn) {
-    window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') fn(e); }, true);
+    window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' && e.isTrusted) fn(e); }, true);
   }
   window.addEventListener('dblclick', function (e) {
     if (!CFG.lookup || !CFG.dbl || typing(e.target) || inCard(e.target)) return;
@@ -906,7 +907,8 @@
     var J = joyCfg();
     if (e.button !== 1 || !J || !J.on || viewer || typing(e.target)) return;
     if (linkOf(e.target) && CFG.middleGlance) return; // a link: the Glance, as always
-    if (e.target && e.target.closest && e.target.closest('video, iframe, embed, object, canvas')) return;
+    if (e.target && e.target.closest && e.target.closest('video, iframe, embed, object')) return;
+    if (e.target && e.target.closest && e.target.closest('canvas') && !mapAt(e.target, e.clientX, e.clientY)) return; // a game or a drawing app
     eat(); // the engine's own autoscroll doesn't start, and the page doesn't pan
     joyStart(e.clientX, e.clientY, 'hold');
   });
@@ -939,6 +941,55 @@
   }, true);
   window.addEventListener('blur', function () { if (joy && joy.mode === 'hold') joyStop(); });
 
+  // 0.9.8: a web map doesn't scroll, it pans by dragging. There the joystick drags the map instead: a left-button
+  // drag that it makes itself on the map, moving by what it would have scrolled. The real mouse stays with the
+  // joystick (its moves don't reach the page until it ends).
+  var MAPS = '.leaflet-container, .ol-viewport, .mapboxgl-map, .maplibregl-map, .gm-style, .esri-view, .cesium-widget, [class*="map-container" i], [id="map" i]';
+  function mapAt(t, x, y) {
+    var m = t && t.closest ? t.closest(MAPS) : null;
+    if (m) return m;
+    // no known map: a canvas that covers most of a page that doesn't scroll (a game map, a viewer)
+    if (!t || !t.closest || !t.closest('canvas') || pageScrolls()) return null;
+    var r = t.getBoundingClientRect();
+    return r.width * r.height > innerWidth * innerHeight * 0.5 ? t : null;
+  }
+  function pageScrolls() {
+    var d = document.scrollingElement || document.documentElement, b = document.body;
+    var hidden = function (el) { var cs = el && getComputedStyle(el); return !cs || cs.overflowY === 'hidden' || cs.overflowY === 'clip'; };
+    return d.scrollHeight > d.clientHeight + 4 && !(hidden(d) || hidden(b)) || d.scrollWidth > d.clientWidth + 4 && !hidden(d);
+  }
+  function synthDrag(p, kind, x, y) {
+    var o = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y,
+      screenX: x + (window.screenX || 0), screenY: y + (window.screenY || 0), button: 0, buttons: kind === 'up' ? 0 : 1 };
+    var pe = { pointerId: 1, pointerType: 'mouse', isPrimary: true, width: 1, height: 1, pressure: kind === 'up' ? 0 : 0.5 };
+    for (var k in o) pe[k] = o[k];
+    var el = p.el.isConnected ? p.el : document.elementFromPoint(p.x0, p.y0) || document.body;
+    try {
+      el.dispatchEvent(new PointerEvent('pointer' + kind, pe));
+      el.dispatchEvent(new MouseEvent('mouse' + kind, o));
+    } catch (e) {}
+  }
+  function panBy(sx, sy) {
+    var p = joy.pan;
+    if (!p.down) { synthDrag(p, 'down', p.px, p.py); p.down = true; }
+    p.px -= sx; p.py -= sy; // dragging the map up shows what's below
+    synthDrag(p, 'move', p.px, p.py);
+  }
+  function panEnd() {
+    var p = joy && joy.pan;
+    if (!p || !p.down) return;
+    p.down = false;
+    synthDrag(p, 'up', p.px, p.py); // a made-up press and release make no click
+  }
+  // while the joystick drags a map, the real mouse is the joystick's alone
+  ['pointermove', 'mousemove'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (!joy || !joy.pan || !e.isTrusted) return;
+      joy.mx = e.clientX; joy.my = e.clientY;
+      e.stopImmediatePropagation();
+    }, true);
+  });
+
   function scrollTargets(x, y) {
     var ys = null, xs = null, n = document.elementFromPoint(x, y);
     while (n && n !== document.body && n !== document.documentElement) {
@@ -955,7 +1006,13 @@
   function joyStart(x, y, mode) {
     if (joy) joyStop();
     var J = joyCfg() || { speed: 5 };
-    joy = { x: x, y: y, mx: x, my: y, mode: mode, t0: Date.now(), last: 0, speed: J.speed || 5, tgt: scrollTargets(x, y), fx: 0, fy: 0, raf: 0, shown: 0 };
+    var under = document.elementFromPoint(x, y), map = mapAt(under, x, y);
+    if (!map && under && !pageScrolls()) { // nothing scrolls here at all: a full-page map without a known name
+      var ts = scrollTargets(x, y), d = document.scrollingElement || document.documentElement;
+      if (ts.y === d && ts.x === d) map = under;
+    }
+    joy = { x: x, y: y, mx: x, my: y, mode: mode, t0: Date.now(), last: 0, speed: J.speed || 5, tgt: scrollTargets(x, y), fx: 0, fy: 0, raf: 0, shown: 0,
+      pan: map ? { el: under, x0: x, y0: y, px: x, py: y, down: false } : null };
     loadFonts();
     var host = document.createElement('sidearm-joystick');
     host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:block;cursor:all-scroll;';
@@ -1008,7 +1065,8 @@
     var sx = Math.trunc(joy.fx), sy = Math.trunc(joy.fy);
     if (sx || sy) {
       joy.fx -= sx; joy.fy -= sy;
-      try {
+      if (joy.pan) panBy(sx, sy);
+      else try {
         if (joy.tgt.y === joy.tgt.x) joy.tgt.y.scrollBy(sx, sy);
         else { if (sy) joy.tgt.y.scrollBy(0, sy); if (sx) joy.tgt.x.scrollBy(sx, 0); }
       } catch (e) {}
@@ -1030,6 +1088,7 @@
     if (!joy) return;
     cancelAnimationFrame(joy.raf);
     clearTimeout(joy.spTimer);
+    panEnd();
     if (joy.host) joy.host.remove();
     joy = null;
   }
