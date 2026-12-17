@@ -11,6 +11,10 @@
   var CFG = /*SIDEARM_CFG*/{};
   /*SIDEARM_SHAPES*/
   var wv = window.chrome.webview;
+  // 0.9.8: the shell only listens to messages that carry this key. It lives in this closure and nowhere else, and
+  // the sender is taken now, before any of the page's scripts run, so the page can neither read it nor listen in.
+  var KEY = CFG.key; delete CFG.key;
+  var rawPost = wv.postMessage.bind(wv);
   var OURS = location.hostname === 'sidearm.example';
   var SITE = siteOf(location.hostname);
   function siteOf(h) {
@@ -32,7 +36,8 @@
   // look-up switched off for this site only (shield panel): Alt then offers to turn it back on instead of doing nothing
   var SITE_OFF = !OURS && CFG.lookup && listed(CFG.noLookup);
   if (OURS || listed(CFG.noLookup)) CFG.lookup = false;
-  function post(m) { try { wv.postMessage(m); } catch (e) {} }
+  // an object literal on purpose: assigning the key to an existing object could run a setter the page planted
+  function post(m) { try { rawPost(KEY ? { k: KEY, m: m } : m); } catch (e) {} }
   function typing(t) {
     if (!t) return false;
     if (t.isContentEditable) return true;

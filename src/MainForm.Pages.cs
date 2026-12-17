@@ -50,6 +50,7 @@ namespace Sidearm
 
         void HookPage(CoreWebView2 core, Tab tab)
         {
+            TraceDevTools(core, "a tab");
             try
             {
                 core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
@@ -75,10 +76,25 @@ namespace Sidearm
             tab.AdsAllowed = Sites.Get(tab.PageHost).allowAds;
         }
 
+        bool ownBlockLogged;
+
         void OnResourceRequested(Tab tab, CoreWebView2WebResourceRequestedEventArgs e)
         {
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            try { CheckRequest(tab, e); }
+            try
+            {
+                // 0.9.8: a web page may load Sidearm's fonts (the look-up card, the reader) and nothing else of ours:
+                // not the start page or the settings page in a frame
+                string uri = e.Request.Uri ?? "";
+                if (tab.PageHost != Host && uri.StartsWith(UiOrigin, StringComparison.OrdinalIgnoreCase)
+                    && !uri.StartsWith(UiOrigin + "fonts/", StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Response = env.CreateWebResourceResponse(null, 403, "Blocked by Sidearm", "");
+                    if (!ownBlockLogged) { ownBlockLogged = true; Log.Info("Kept Sidearm's own pages away from " + tab.PageHost + ": " + uri.Substring(UiOrigin.Length)); }
+                    return;
+                }
+                CheckRequest(tab, e);
+            }
             finally { tab.FilterTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0; tab.Requests++; }
         }
 
@@ -238,6 +254,7 @@ namespace Sidearm
         {
             var cfg = Json.Serialize(new
             {
+                key = pageKey, // 0.9.8: what the page script signs its messages with (see OnContentMessage)
                 lookup = S.lookup,
                 ytAds = S.youtubeAds && S.adblock && !UblockOn,
                 dbl = S.lookupOnDoubleClick,
@@ -509,7 +526,7 @@ namespace Sidearm
                     break;
                 case "hotkey":
                     RegisterHotkey();
-                    if (tray != null) { tray.Text = "Sidearm · " + S.hotkey; tray.ContextMenuStrip = BuildTrayMenu(); }
+                    if (tray != null) { tray.Text = TrayName + S.hotkey; tray.ContextMenuStrip = BuildTrayMenu(); }
                     if (!hotkeyOk) Toast(S.hotkey + " is taken by another app", null, null);
                     break;
                 case "opacity":
@@ -590,7 +607,7 @@ namespace Sidearm
                     break;
                 case "ghostHotkey":
                     RegisterGhostHotkey(Visible);
-                    if (trayGhost != null) trayGhost.Text = "Ghost mode  (" + S.ghostHotkey + ")";
+                    if (trayGhost != null) trayGhost.Text = Lang.T("Ghost mode  (" + S.ghostHotkey + ")");
                     if (Visible && !ghostKeyOk) Toast(S.ghostHotkey + " is taken by another app", null, null);
                     SendInit();
                     break;
@@ -635,12 +652,29 @@ namespace Sidearm
         /// <summary>settings.json was edited outside Sidearm: take the file's values instead of overwriting them.</summary>
         void ReloadSettingsFromDisk()
         {
-            if ((DateTime.UtcNow - Settings.LastSelfSave).TotalSeconds < 2) return; // our own save
             try
             {
-                var fresh = Settings.Load(S.FilePath);
+                // 0.9.8: our own save is told by its text, not by "within 2 seconds of one": that rule also threw
+                // away a real edit made right after Sidearm saved
+                string onDisk = null;
+                try { onDisk = File.ReadAllText(S.FilePath, System.Text.Encoding.UTF8); } catch (Exception) { }
+                if (onDisk == null ? (DateTime.UtcNow - Settings.LastSelfSave).TotalSeconds < 2 : onDisk == Settings.LastSavedText) return;
+                var fresh = Settings.Reload(S.FilePath);
+                if (fresh == null)
+                {
+                    // 0.9.8: a typo in the file: keep what's in memory and leave the file for you to fix
+                    Toast("settings.json has a mistake, so it wasn't applied. Fix it and save again", null, null);
+                    return;
+                }
+                var changed = S.Differs(fresh);
                 S.CopyFrom(fresh, false);
                 ApplySetting(null);
+                // 0.9.8: and the side effects of whatever else changed (the language, the other hotkeys, the blocker, Raven…)
+                var done = new[] { "hotkey", "opacity", "uiScale", "preferDark", "pinned", "searchUrl", "lookup", "theme", "tabsPosition" };
+                foreach (var key in changed)
+                    if (Array.IndexOf(done, key) < 0)
+                        try { ApplySetting(key); } catch (Exception ex) { Log.Error("Applying " + key, ex); }
+                if (changed.Count > 0) Log.Info("settings.json: " + string.Join(", ", changed.Take(12)) + (changed.Count > 12 ? "…" : "") + " changed");
                 SendInit();
                 RefreshInjection();
                 PushSettingsSnapshot();

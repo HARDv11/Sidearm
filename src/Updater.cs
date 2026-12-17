@@ -17,8 +17,8 @@ namespace Sidearm
     /// it says so. Nothing is installed until you click Update. Then the shared zip is downloaded, its SHA-256 is
     /// checked against the one GitHub publishes, and the files are swapped in: a running exe can't be overwritten
     /// but it can be renamed, so each old file becomes "name.old" and the new one takes its place. data\ is never
-    /// touched. The new copy deletes the .old files once it has run for half a minute; if it fails to start three
-    /// times in a row, the .old files are put back.
+    /// touched. The new copy deletes the .old files once it has run for half a minute; if it fails to start twice
+    /// in a row, the .old files are put back.
     /// </summary>
     internal static class Updater
     {
@@ -61,6 +61,7 @@ namespace Sidearm
         /// <summary>Asks GitHub for the latest release (blocking: run it off the UI thread). True if it's newer.</summary>
         public static bool Check()
         {
+            if (Program.ProvingGround) { Status = "Updates are off in the test copy (Proving Ground)"; Log.Info("Update check skipped: proving ground"); return false; }
             try
             {
                 string json;
@@ -196,6 +197,9 @@ namespace Sidearm
         {
             var done = new List<Swap>();
             string appDir = Program.AppDir;
+            // read before the swap: the old copy's list (0.9.8+), so files the new version dropped can go too
+            var oldList = ReadFileList(appDir);
+            var newList = ReadFileList(newApp);
             try
             {
                 foreach (var src in Directory.GetFiles(newApp, "*", SearchOption.AllDirectories))
@@ -220,6 +224,22 @@ namespace Sidearm
                     catch (Exception) { if (s.old != null) File.Move(s.old, target); throw; }
                     done.Add(s);
                 }
+                int dropped = 0;
+                foreach (var rel in Dropped(oldList, newList))
+                {
+                    string target = Path.Combine(appDir, Local(rel));
+                    string root = Path.GetFullPath(appDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                    if (!Path.GetFullPath(target).StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(target)) continue;
+                    var s = new Swap { rel = rel, old = target + ".old" };
+                    for (int n = 2; File.Exists(s.old); n++)
+                    {
+                        try { File.Delete(s.old); } catch (Exception) { s.old = target + ".old" + n; }
+                    }
+                    File.Move(target, s.old); // kept as .old like a replaced file: Confirm deletes it, Restore brings it back
+                    done.Add(s);
+                    dropped++;
+                }
+                if (dropped > 0) Log.Info("Update " + Latest + ": " + dropped + " files the new version no longer has were set aside");
                 WritePending(new Dictionary<string, object>
                 {
                     { "version", Latest }, { "from", Current }, { "attempts", 0 },
@@ -238,11 +258,59 @@ namespace Sidearm
             }
         }
 
+        /// <summary>
+        /// files.txt (written by build.sh since 0.9.8): every file the build ships, one relative path per line. Null if
+        /// there's none (an older copy), and then nothing is removed: files you put in ui\ yourself aren't on any list.
+        /// </summary>
+        public static HashSet<string> ReadFileList(string dir)
+        {
+            try
+            {
+                string path = Path.Combine(dir, "files.txt");
+                if (!File.Exists(path)) return null;
+                var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var line in File.ReadAllLines(path))
+                {
+                    string rel = line.Trim().Replace('/', '\\').TrimStart('\\');
+                    if (rel.Length > 0) set.Add(rel);
+                }
+                return set;
+            }
+            catch (Exception ex) { Log.Error("Reading files.txt in " + dir, ex); return null; }
+        }
+
+        /// <summary>Shipped by the old copy, gone from the new one: never data\, defaults.json, files.txt or a path with "..".</summary>
+        public static List<string> Dropped(HashSet<string> oldList, HashSet<string> newList)
+        {
+            var gone = new List<string>();
+            if (oldList == null || newList == null) return gone;
+            foreach (var rel in oldList)
+            {
+                if (newList.Contains(rel)) continue;
+                string top = rel.Split('\\')[0];
+                if (top.Equals("data", StringComparison.OrdinalIgnoreCase) || rel.Equals("defaults.json", StringComparison.OrdinalIgnoreCase)
+                    || rel.Equals("files.txt", StringComparison.OrdinalIgnoreCase) || rel.Contains("..") || IsFullPath(rel)) continue;
+                gone.Add(rel);
+            }
+            gone.Sort(StringComparer.OrdinalIgnoreCase);
+            return gone;
+        }
+
+        /// <summary>A list path ("ui\x.css") as a path on this system. The lists use '\'; Mono on Linux, where the
+        /// release build and tests/run.sh run, needs '/'. On Windows this changes nothing.</summary>
+        static string Local(string rel) { return rel.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar); }
+
+        /// <summary>"C:\x", "\\server\x" or "/x": never a list entry. Path.IsPathRooted alone misses "C:\x" on Mono.</summary>
+        static bool IsFullPath(string rel)
+        {
+            return Path.IsPathRooted(rel) || rel.StartsWith("\\") || rel.StartsWith("/") || (rel.Length >= 2 && rel[1] == ':');
+        }
+
         static void Restore(IEnumerable<Dictionary<string, object>> files)
         {
             foreach (var f in files.Reverse())
             {
-                string target = Path.Combine(Program.AppDir, Json.Str(f, "rel"));
+                string target = Path.Combine(Program.AppDir, Local(Json.Str(f, "rel")));
                 string old = Json.Str(f, "old");
                 try
                 {
@@ -262,7 +330,7 @@ namespace Sidearm
 
         public static void RememberFailure(string message)
         {
-            try { Directory.CreateDirectory(UpdateDir); File.WriteAllText(FailedPath, message ?? ""); } catch (Exception) { }
+            try { Directory.CreateDirectory(UpdateDir); File.WriteAllText(FailedPath, message ?? ""); } catch (Exception ex) { Log.Error("Saving the update failure message", ex); }
         }
 
         /// <summary>The message an update left when it failed to install, once; null if there's none.</summary>
@@ -310,11 +378,11 @@ namespace Sidearm
             {
                 Log.Info("Update " + Json.Str(p, "version") + " didn't start properly twice; putting " + Json.Str(p, "from") + " back");
                 Restore(PendingFiles(p).ToList());
-                try { File.Delete(PendingPath); } catch (Exception) { }
+                try { File.Delete(PendingPath); } catch (Exception ex) { Log.Error("Removing pending.json after a rollback", ex); }
                 return true;
             }
             p["attempts"] = attempts;
-            try { WritePending(p); } catch (Exception) { }
+            try { WritePending(p); } catch (Exception ex) { Log.Error("Counting this start in pending.json", ex); } // if this fails, a broken update can't roll back
             return false;
         }
 
@@ -340,7 +408,7 @@ namespace Sidearm
                 string old = Json.Str(f, "old");
                 try { if (!string.IsNullOrEmpty(old) && File.Exists(old)) { File.Delete(old); removed++; } } catch (Exception) { }
             }
-            try { File.Delete(PendingPath); } catch (Exception) { }
+            try { File.Delete(PendingPath); } catch (Exception ex) { Log.Error("Removing pending.json after an update", ex); }
             Log.Info("Updated from " + Json.Str(p, "from") + " to " + Current + "; removed " + removed + " old files");
         }
 

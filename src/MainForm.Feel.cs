@@ -51,6 +51,7 @@ namespace Sidearm
         {
             if (on == ghost) { if (floats) SetFloatsGhost(on); return; }
             if (on && (!Visible || fullscreen)) return;
+            if (Log.Verbose) Log.Trace("Ghost " + (on ? "on" : "off"));
             try
             {
                 deactivateTimer.Stop();

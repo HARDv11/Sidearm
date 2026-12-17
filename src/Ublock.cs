@@ -69,6 +69,7 @@ namespace Sidearm
         public static async Task<string> Update(CoreWebView2Profile profile)
         {
             if (busy) return Status;
+            busy = true; // 0.9.8: a second click (or a Sync) while this downloads would unpack into the same folder
             try
             {
                 var found = (await profile.GetBrowserExtensionsAsync()).FirstOrDefault(IsUblock);
@@ -77,6 +78,7 @@ namespace Sidearm
                 await Task.Run(() => Download());
             }
             catch (Exception ex) { Log.Error("uBlock update", ex); Status = "Update failed: " + ex.Message; return Status; }
+            finally { busy = false; } // Sync below sets it again for itself
             return await Sync(profile, true);
         }
 

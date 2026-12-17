@@ -48,7 +48,9 @@ namespace Sidearm
         string FindExe(BrowserKind k)
         {
             string hit;
-            if (exeCache.TryGetValue(k.Id, out hit) && hit != null && File.Exists(hit)) return hit;
+            // 0.9.8: "not found" is remembered too (it used to search the registry again on every right-click);
+            // changing the browser in Settings clears the cache
+            if (exeCache.TryGetValue(k.Id, out hit) && (hit == null || File.Exists(hit))) return hit;
             hit = null;
             foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
             {

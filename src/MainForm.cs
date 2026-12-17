@@ -54,7 +54,7 @@ namespace Sidearm
             this.drawSignal = drawSignal;
             Lang.Load(S.language);
 
-            Text = "Sidearm";
+            Text = Program.ProvingGround ? "Sidearm · Полігон" : "Sidearm";
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             TopMost = true;
@@ -73,7 +73,7 @@ namespace Sidearm
             unloadTimer.Tick += (s, e) => { unloadTimer.Stop(); UnloadAll(); };
             dragGuard.Tick += (s, e) => { dragGuard.Stop(); dragging = false; };
             deactivateTimer.Tick += (s, e) => { deactivateTimer.Stop(); MaybeAutoHolster(); };
-            saveTimer.Tick += (s, e) => { saveTimer.Stop(); S.Save(); SaveSession(); };
+            saveTimer.Tick += (s, e) => { saveTimer.Stop(); S.Save(); SaveSession(); if (zoomDirty) SaveSiteZoom(); };
             InitQuickSleep();
             InitPaintCheck();
             InitTimers();
@@ -97,6 +97,8 @@ namespace Sidearm
         void LoadIcons()
         {
             string ico = Path.Combine(Program.AppDir, "sidearm.ico");
+            string pg = Path.Combine(Program.AppDir, "proving-ground.ico"); // the test copy: an amber tile, easy to tell apart
+            if (Program.ProvingGround && File.Exists(pg)) ico = pg;
             try
             {
                 if (File.Exists(ico))
@@ -117,16 +119,18 @@ namespace Sidearm
             var handle = Handle; // creates the window so the hotkey has somewhere to land
             ApplyBounds();
             SetupTray();
+            StartMemoryTrace();
             InitRates();
             InitUpdates();
             try { Shortcuts.FollowThisCopy(); } catch (Exception ex) { Log.Error("Shortcuts", ex); } // a copy in a new folder takes its shortcuts along
+            FollowAutostart();
             ThreadPool.RegisterWaitForSingleObject(drawSignal, (state, timedOut) =>
             {
                 try { BeginInvoke(new Action(Draw)); } catch (Exception) { }
             }, null, Timeout.Infinite, false);
 
             if (!hotkeyOk)
-                ShowBalloon("Hotkey unavailable", S.hotkey + " is taken by another app. Change \"hotkey\" in settings.json.");
+                ShowBalloon("Hotkey unavailable", S.hotkey + " is taken by another app. Pick another key."); // in Settings, which 0.9.7's text didn't mention
 
             if (startInTray)
             {
@@ -181,9 +185,16 @@ namespace Sidearm
             else Log.Info("Hotkey registered: " + S.hotkey);
         }
 
+        bool initFailed, pagesInited;
+
         Task EnsureInitialized()
         {
-            if (initTask == null) initTask = InitializeAsync();
+            // 0.9.8: a start that failed (the runtime updating itself, a locked profile) is tried again on the next draw
+            if (initTask == null || (initFailed && initTask.IsCompleted))
+            {
+                initFailed = false;
+                initTask = InitializeAsync();
+            }
             return initTask;
         }
 
@@ -191,13 +202,20 @@ namespace Sidearm
         {
             try
             {
+                if (ui != null)
+                {
+                    // what a failed start left behind
+                    var old = ui;
+                    ui = null; uiReady = false; env = null;
+                    try { Controls.Remove(old); old.Dispose(); } catch (Exception) { }
+                }
                 string args = (S.browserArguments ?? "").Trim();
                 if (S.disableGpu) args = (args + " --disable-gpu").Trim();
                 var options = new CoreWebView2EnvironmentOptions(args.Length > 0 ? args : null);
                 options.AreBrowserExtensionsEnabled = true; // Modern for Wikipedia, uBlock Origin Lite
                 if (S.language == "uk") options.Language = "uk"; // pages (Google first of all) answer in Ukrainian, not Windows' language
                 Sites.Load(Path.Combine(Program.DataDir, "sites.json"));
-                InitPages();
+                if (!pagesInited) { pagesInited = true; InitPages(); }
                 env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"), options);
                 Log.Info("WebView2 environment ready, browser " + env.BrowserVersionString);
 
@@ -214,13 +232,14 @@ namespace Sidearm
                 else Adblock.Start();
                 ui.CoreWebView2.Navigate(UiOrigin + "chrome.html");
 
-                RestoreSession();
+                if (tabs.Count == 0) RestoreSession();
                 if (active != null) await ActivateTab(active, true);
                 ApplyTabsPosition();
                 LayoutChildren();
             }
             catch (Exception ex)
             {
+                initFailed = true;
                 Log.Error("Initialization failed", ex);
                 MessageBox.Show("Sidearm couldn't start its browser engine:\n\n" + ex.Message + "\n\nDetails are in data\\sidearm.log.", "Sidearm", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
@@ -239,6 +258,7 @@ namespace Sidearm
             s.IsPasswordAutosaveEnabled = false;
             core.SetVirtualHostNameToFolderMapping(Host, Program.UiDir, CoreWebView2HostResourceAccessKind.DenyCors);
             core.WebMessageReceived += OnUiMessage;
+            TraceDevTools(core, "the strip");
             core.NavigationStarting += (sender, e) =>
             {
                 // The strip only ever shows our own page; anything else goes to a tab.
@@ -263,11 +283,12 @@ namespace Sidearm
 
         async Task DrawAsync()
         {
+            if (Log.Verbose) Log.Trace("Draw");
             try
             {
                 sleepTimer.Stop();
                 unloadTimer.Stop();
-                bool first = initTask == null;
+                bool first = initTask == null || initFailed;
                 bool wasHidden = !Visible;
                 RememberGameWindow();
                 StartClipWatch();
@@ -308,6 +329,7 @@ namespace Sidearm
         public void Holster()
         {
             if (!Visible) return;
+            if (Log.Verbose) Log.Trace("Holster");
             if (ghost) SetGhost(false, false);
             HideFloatsWithSidearm();
             RegisterGhostHotkey(AnyFloatShown()); // 0.9: the ghost key stays for the pop-outs while they're up
@@ -318,11 +340,11 @@ namespace Sidearm
             HideRavenWindows();
             Hide();
             memTimer.Stop();
-            sleepTimer.Interval = Math.Max(1, S.suspendAfterHideSeconds) * 1000;
+            sleepTimer.Interval = Math.Max(1, Math.Min(86400, S.suspendAfterHideSeconds)) * 1000;
             sleepTimer.Start();
             if (S.unloadAfterHideMinutes > 0)
             {
-                unloadTimer.Interval = Math.Min(int.MaxValue / 2, S.unloadAfterHideMinutes * 60000);
+                unloadTimer.Interval = Math.Min(1440, S.unloadAfterHideMinutes) * 60000;
                 unloadTimer.Start();
             }
             if (S.amnesia) { AmnesiaWipe(); clips.Clear(); }
@@ -579,7 +601,7 @@ namespace Sidearm
                 case Keys.D6: case Keys.D7: case Keys.D8: case Keys.D9:
                     int i = key - Keys.D1;
                     if (key == Keys.D9) i = tabs.Count - 1;
-                    if (i < tabs.Count) Forget(ActivateTab(tabs[i], true));
+                    if (i >= 0 && i < tabs.Count) Forget(ActivateTab(tabs[i], true));
                     return true;
             }
             return false;
@@ -593,6 +615,7 @@ namespace Sidearm
             var m = Json.Parse(e.WebMessageAsJson);
             string type = Json.Str(m, "type");
             if (type == null) return;
+            if (Log.Verbose) Log.TraceRate("ui " + type, "Strip → shell: " + type);
             try
             {
                 switch (type)
@@ -729,6 +752,7 @@ namespace Sidearm
                         else if (name == "ghost") ToggleGhost();
                         else if (name == "popout") PopOutVideo(glance ?? active);
                         else if (name == "update") UpdateNow();
+                        else if (name == "handOff") OpenPendingHandOff();
                         else if (name == "shortcuts") MakeShortcuts();
                         else if (name == "ravenRequests") OpenRaven("list", null, null);
                         else if (name == "showSaved") ShowSavedFile();
@@ -752,6 +776,7 @@ namespace Sidearm
             {
                 type = "init",
                 version = Program.ShownVersion,
+                provingGround = Program.ProvingGround,
                 tagline = Program.Tagline,
                 hotkey = S.hotkey,
                 hotkeyOk = hotkeyOk,
@@ -778,16 +803,30 @@ namespace Sidearm
         void PostToUi(object message)
         {
             string json = Json.Serialize(message);
+            string kind = KindOf(message);
             if (ui == null || ui.CoreWebView2 == null || !uiReady)
             {
                 // State snapshots are re-sent on "ready"; only queue one-off events.
-                bool snapshot = json.StartsWith("{\"type\":\"tabs\"") || json.StartsWith("{\"type\":\"mem\"") || json.StartsWith("{\"type\":\"init\"");
+                bool snapshot = kind == "tabs" || kind == "mem" || kind == "init";
                 if (!snapshot && uiQueue.Count < 50) uiQueue.Add(json);
                 return;
             }
             try { ui.CoreWebView2.PostWebMessageAsJson(json); }
             catch (Exception ex) { Log.Error("PostToUi", ex); }
-            PostToTabsView(json);
+            PostToTabsView(json, kind);
+        }
+
+        /// <summary>
+        /// A message's "type", read from the object rather than from the start of its JSON (0.9.7 looked at the first
+        /// characters, which only worked while the serializer wrote "type" first).
+        /// </summary>
+        internal static string KindOf(object message)
+        {
+            if (message == null) return "";
+            var d = message as System.Collections.Generic.IDictionary<string, object>;
+            if (d != null) { object v; return d.TryGetValue("type", out v) ? (v as string ?? "") : ""; }
+            var p = message.GetType().GetProperty("type");
+            return p != null ? (p.GetValue(message, null) as string ?? "") : "";
         }
 
         void Toast(string text, string actionLabel, string actionCmd)
@@ -911,6 +950,7 @@ namespace Sidearm
             switch (m.Msg)
             {
                 case Native.WM_HOTKEY:
+                    if (Log.Verbose) Log.Trace("Hotkey: " + (m.WParam.ToInt32() == HotkeyId ? "draw" : m.WParam.ToInt32() == GhostHotkeyId ? "ghost" : m.WParam.ToInt32() == QuickHotkeyId ? "quick bar" : m.WParam.ToInt32().ToString()));
                     if (m.WParam.ToInt32() == HotkeyId) OnHotkey();
                     else if (m.WParam.ToInt32() == GhostHotkeyId) ToggleGhost();
                     else if (m.WParam.ToInt32() == QuickHotkeyId) SummonQuick();
@@ -1044,7 +1084,7 @@ namespace Sidearm
             tray = new NotifyIcon
             {
                 Icon = smallIcon ?? Icon ?? SystemIcons.Application,
-                Text = "Sidearm · " + S.hotkey,
+                Text = TrayName + S.hotkey,
                 ContextMenuStrip = BuildTrayMenu(),
                 Visible = true
             };
@@ -1072,6 +1112,11 @@ namespace Sidearm
             {
                 try { Process.Start("explorer.exe", "\"" + Program.DataDir + "\""); } catch (Exception) { }
             }));
+            if (Program.ProvingGround)
+                menu.Items.Add(new ToolStripMenuItem(L("Open the log"), null, (s, e) =>
+                {
+                    try { Process.Start("notepad.exe", "\"" + Path.Combine(Program.DataDir, "sidearm.log") + "\""); } catch (Exception) { }
+                }));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(new ToolStripMenuItem(L("Quit Sidearm"), null, (s, e) => Quit()));
             return menu;
@@ -1083,15 +1128,54 @@ namespace Sidearm
         }
 
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        /// <summary>The test copy starts with Windows under its own name, so it never replaces the real one.</summary>
+        static string RunValue { get { return Program.ProvingGround ? "Sidearm Proving Ground" : "Sidearm"; } }
+        static string TrayName { get { return Program.ProvingGround ? "Полігон · " : "Sidearm · "; } }
 
         bool IsAutostart()
         {
             try
             {
                 using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
-                    return k != null && k.GetValue("Sidearm") != null;
+                    return k != null && k.GetValue(RunValue) != null;
             }
             catch (Exception) { return false; }
+        }
+
+        /// <summary>0.9.8: "Start with Windows" pointing at an earlier copy's Sidearm.exe is moved to this one.</summary>
+        void FollowAutostart()
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true))
+                {
+                    string cmd = k != null ? k.GetValue("Sidearm") as string : null;
+                    string next = AutostartToFollow(cmd, Application.ExecutablePath, Program.ProvingGround);
+                    if (next == null) return;
+                    if (next.Length == 0)
+                    {
+                        k.DeleteValue("Sidearm", false);
+                        Log.Info("Proving ground: removed the real copy's «Start with Windows», which pointed at this test copy (" + cmd + ")");
+                        return;
+                    }
+                    k.SetValue("Sidearm", next);
+                    Log.Info("Start with Windows now points at this copy (was " + cmd + ")");
+                }
+            }
+            catch (Exception ex) { Log.Error("Autostart follow", ex); }
+        }
+
+        /// <summary>The new "Sidearm" Run command, or null to leave it alone. The test copy never takes it: it has its own
+        /// value («Sidearm Proving Ground»), and taking the real one made Windows start the test copy instead (5 Dec).
+        /// A real copy does take it back from a test copy. A test copy that finds the value pointing at itself (left by the
+        /// faulty build) removes it: "" means delete. Copies before 0.9.8 never take it back, so the repair is here.</summary>
+        internal static string AutostartToFollow(string cmd, string exe, bool provingGround)
+        {
+            if (string.IsNullOrEmpty(cmd) || string.IsNullOrEmpty(exe)) return null;
+            if (provingGround) return cmd.IndexOf(exe, StringComparison.OrdinalIgnoreCase) >= 0 ? "" : null;
+            if (cmd.IndexOf(exe, StringComparison.OrdinalIgnoreCase) >= 0) return null; // already this copy
+            if (cmd.IndexOf("Sidearm.exe", StringComparison.OrdinalIgnoreCase) < 0) return null; // not ours to touch
+            return "\"" + exe + "\" --tray";
         }
 
         void ToggleAutostart()
@@ -1100,8 +1184,8 @@ namespace Sidearm
             {
                 using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (IsAutostart()) k.DeleteValue("Sidearm", false);
-                    else k.SetValue("Sidearm", "\"" + Application.ExecutablePath + "\" --tray");
+                    if (IsAutostart()) k.DeleteValue(RunValue, false);
+                    else k.SetValue(RunValue, "\"" + Application.ExecutablePath + "\" --tray");
                 }
             }
             catch (Exception ex) { Log.Error("Autostart toggle failed", ex); }
@@ -1123,6 +1207,7 @@ namespace Sidearm
                 if (Visible) SaveBounds();
                 S.Save();
                 SaveSession();
+                if (zoomDirty) SaveSiteZoom();
                 try { if (!Updater.Busy) Updater.CleanExit(env != null && uiReady); } catch (Exception) { } // not mid-update: that pending belongs to the new version
                 Native.UnregisterHotKey(Handle, HotkeyId);
                 if (tray != null) { tray.Visible = false; tray.Dispose(); }

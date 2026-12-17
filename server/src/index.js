@@ -7,14 +7,16 @@
  * Costs are kept flat on purpose:
  *  - the owner holds one WebSocket while Sidearm runs (hibernating: idle time is free, pushes to the owner are free);
  *  - "ping" is answered by the runtime itself without waking the inbox (setWebSocketAutoResponse);
- *  - every request is signed, and the signature is checked in the Worker before an inbox is touched,
- *    so strangers can't make inboxes do work, and only friends (or a holder of a one-time invite) can write.
+ *  - every request is signed, and the signature is checked in the Worker before an inbox is touched;
+ *  - an inbox gets its tables on its owner's first call. Anyone can make a key and sign a "send" to any id, so a
+ *    stranger's knock on an inbox nobody owns is answered 404 without writing anything;
+ *  - only friends (or a holder of a one-time invite) can write.
  */
 import { DurableObject } from 'cloudflare:workers';
 
 const VERSION = '1';
 const MAX_SKEW_MS = 5 * 60 * 1000;     // a signed request is good for 5 minutes either way
-const MAX_CT = 8 * 1024;               // ciphertext per message (base64 characters)
+const MAX_CT = 16 * 1024;              // ciphertext per message (base64 characters); 8 KB until Sidearm 0.9.8
 const MAX_CT_PIC = 460 * 1024;         // 0.9.5: a picture (a sealed WebP of up to ~240 KB)
 const PIC_PER_DAY = 60;                // pictures per sender, per inbox
 const MAX_PENDING_PICS = 100;          // pictures waiting in one inbox
@@ -139,18 +141,34 @@ export class Inbox extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS msgs (id TEXT PRIMARY KEY, sender TEXT NOT NULL, kind TEXT NOT NULL, ct TEXT NOT NULL, at INTEGER NOT NULL)`);
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS friends (key TEXT PRIMARY KEY)`);
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS invites (hash TEXT PRIMARY KEY, exp INTEGER NOT NULL)`);
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS rate (sender TEXT PRIMARY KEY, minute INTEGER, nmin INTEGER, day INTEGER, nday INTEGER)`);
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS picrate (sender TEXT PRIMARY KEY, day INTEGER, n INTEGER)`);
+    this.hasTables = false;
     // keep-alive answered by the runtime: no wake-up, no duration
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+
+  /**
+   * Does this inbox exist? Its tables are made on the owner's first call (create = true). For anyone else an
+   * inbox without tables is simply not there: nothing is written for a stranger's knock.
+   */
+  ready(create) {
+    if (this.hasTables) return true;
+    if (create) {
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS msgs (id TEXT PRIMARY KEY, sender TEXT NOT NULL, kind TEXT NOT NULL, ct TEXT NOT NULL, at INTEGER NOT NULL)`);
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS friends (key TEXT PRIMARY KEY)`);
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS invites (hash TEXT PRIMARY KEY, exp INTEGER NOT NULL)`);
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS rate (sender TEXT PRIMARY KEY, minute INTEGER, nmin INTEGER, day INTEGER, nday INTEGER)`);
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS picrate (sender TEXT PRIMARY KEY, day INTEGER, n INTEGER)`);
+      this.hasTables = true;
+      return true;
+    }
+    try { this.sql.exec(`SELECT 1 FROM friends LIMIT 1`).toArray(); this.hasTables = true; } catch (e) { return false; }
+    return true;
   }
 
   async fetch(request) {
     const op = new URL(request.url).pathname.slice(1);
     const key = request.headers.get('x-verified-key');
+    if (!this.ready(request.headers.get('x-owner') === '1')) return fail(404, 'no such inbox');
     this.purgeOld();
     switch (op) {
       case 'ws': return this.openSocket();
@@ -159,7 +177,13 @@ export class Inbox extends DurableObject {
       case 'friends': return this.setFriends(await request.json().catch(() => ({})));
       case 'invites': return this.addInvite(await request.json().catch(() => ({})));
       case 'send': return this.receive(key, request.headers.get('x-owner') === '1', await request.json().catch(() => null));
-      case 'delete': await this.ctx.storage.deleteAll(); for (const ws of this.ctx.getWebSockets()) ws.close(1000, 'inbox deleted'); return json({ ok: true });
+      case 'delete':
+        // the alarm goes too, and the tables are made again if the owner ever comes back
+        await this.ctx.storage.deleteAlarm();
+        await this.ctx.storage.deleteAll();
+        this.hasTables = false;
+        for (const ws of this.ctx.getWebSockets()) try { ws.close(1000, 'inbox deleted'); } catch (e) {}
+        return json({ ok: true });
     }
     return fail(404, 'not found');
   }
@@ -226,19 +250,22 @@ export class Inbox extends DurableObject {
     if (typeof body.ct !== 'string' || !body.ct.length || body.ct.length > maxCt || !/^[A-Za-z0-9_-]+$/.test(body.ct)) return fail(400, 'ct: base64url, up to ' + maxCt);
     let kind = pic ? 'pic' : 'msg';
     const friend = fromOwner || this.sql.exec(`SELECT 1 FROM friends WHERE key = ?`, senderKey).toArray().length > 0;
+    let inviteHash = null;
     if (!friend) {
       // a stranger needs a one-time invite from the owner; it becomes a friend request, not a message
       if (typeof body.invite !== 'string' || pic) return fail(403, 'not a friend');
       const h = hex(await sha256(body.invite));
       const row = this.sql.exec(`SELECT exp FROM invites WHERE hash = ?`, h).toArray()[0];
       if (!row || row.exp < Date.now()) return fail(403, 'invite unknown or expired');
-      this.sql.exec(`DELETE FROM invites WHERE hash = ?`, h);
+      inviteHash = h;
       kind = 'request';
     }
     const limited = this.limit(senderKey) || (pic && this.limitPics(senderKey));
     if (limited) return limited;
     if (this.sql.exec(`SELECT COUNT(*) AS n FROM msgs`).one().n >= MAX_PENDING) return fail(507, 'inbox full');
     if (pic && this.sql.exec(`SELECT COUNT(*) AS n FROM msgs WHERE kind = 'pic'`).one().n >= MAX_PENDING_PICS) return fail(507, 'inbox full');
+    // the invite is spent only now: a refusal above ("slow down", "inbox full") used to burn it for nothing
+    if (inviteHash) this.sql.exec(`DELETE FROM invites WHERE hash = ?`, inviteHash);
     const at = Date.now();
     const res = this.sql.exec(`INSERT OR IGNORE INTO msgs (id, sender, kind, ct, at) VALUES (?, ?, ?, ?, ?)`, body.id, senderKey, kind, body.ct, at);
     if (res.rowsWritten === 0) return json({ ok: true, duplicate: true });
@@ -272,6 +299,7 @@ export class Inbox extends DurableObject {
   purgeOld() { this.sql.exec(`DELETE FROM msgs WHERE at < ?`, Date.now() - KEEP_MS); }
 
   async alarm() {
+    if (!this.ready(false)) return; // deleted since the alarm was set
     this.purgeOld();
     this.sql.exec(`DELETE FROM invites WHERE exp < ?`, Date.now());
     this.sql.exec(`DELETE FROM rate WHERE day < ?`, Math.floor(Date.now() / 86400000) - 1);

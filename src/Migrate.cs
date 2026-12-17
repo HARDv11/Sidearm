@@ -37,7 +37,7 @@ namespace Sidearm
                 if (answer != DialogResult.Yes) { Log.Info("Earlier copy found in " + folder + "; not brought over"); return; }
                 int files = 0;
                 long bytes = 0;
-                Copy(found, Program.DataDir, ref files, ref bytes);
+                CopyWithWindow(found, ref files, ref bytes);
                 try { File.Delete(Path.Combine(Program.DataDir, "sidearm.log")); } catch (Exception) { }
                 Log.Info("Brought over " + files + " files (" + (bytes / 1048576) + " MB) from " + found);
             }
@@ -93,6 +93,37 @@ namespace Sidearm
             }
             catch (Exception) { }
             return Lang.FromWindows();
+        }
+
+        sealed class Counts { public int files; public long bytes; public Exception error; }
+
+        /// <summary>
+        /// 0.9.8: a big profile takes a while to copy, and nothing else is on screen yet, so a small window says
+        /// what's happening. The copy runs off the UI thread; the window closes itself when it's done.
+        /// </summary>
+        static void CopyWithWindow(string found, ref int files, ref long bytes)
+        {
+            var c = new Counts();
+            using (var form = new Form
+            {
+                Text = "Sidearm", FormBorderStyle = FormBorderStyle.FixedDialog, ControlBox = false, ShowInTaskbar = true,
+                StartPosition = FormStartPosition.CenterScreen, ClientSize = new System.Drawing.Size(340, 72), TopMost = true
+            })
+            {
+                form.Controls.Add(new Label
+                {
+                    Text = Lang.T("Bringing over your sign-ins and tabs…"), Dock = DockStyle.Fill,
+                    TextAlign = System.Drawing.ContentAlignment.MiddleCenter, Font = new System.Drawing.Font("Segoe UI", 10f)
+                });
+                form.Shown += (s, e) => System.Threading.Tasks.Task.Run(() =>
+                {
+                    try { Copy(found, Program.DataDir, ref c.files, ref c.bytes); }
+                    catch (Exception ex) { c.error = ex; }
+                }).ContinueWith(t => { try { form.BeginInvoke((Action)form.Close); } catch (Exception) { } });
+                form.ShowDialog();
+            }
+            files = c.files; bytes = c.bytes;
+            if (c.error != null) throw c.error;
         }
 
         static void Copy(string fromSettings, string to, ref int files, ref long bytes)

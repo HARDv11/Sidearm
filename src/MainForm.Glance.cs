@@ -164,12 +164,13 @@ namespace Sidearm
                 }
                 else if (op == "save")
                 {
-                    string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+                    string dir = Native.DownloadsDir();
                     Directory.CreateDirectory(dir);
                     string name = SafeName(url) + ".png";
                     string path = Path.Combine(dir, name);
                     for (int i = 2; File.Exists(path); i++) path = Path.Combine(dir, SafeName(url) + " (" + i + ").png");
                     img.Save(path, ImageFormat.Png); // re-encoded: whatever the site sent, you get a plain PNG
+                    Native.MarkFromInternet(path, url);
                     Toast("Saved to Downloads: " + Path.GetFileName(path), null, null);
                 }
                 else if (op == "popout")
@@ -210,12 +211,13 @@ namespace Sidearm
                     return;
                 }
                 string dir = op == "save"
-                    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
+                    ? Native.DownloadsDir()
                     : Path.Combine(Path.GetTempPath(), "Sidearm");
                 Directory.CreateDirectory(dir);
                 string path = Path.Combine(dir, SafeName(url) + ext);
                 for (int i = 2; File.Exists(path) && op == "save"; i++) path = Path.Combine(dir, SafeName(url) + " (" + i + ")" + ext);
                 File.WriteAllBytes(path, bytes);
+                Native.MarkFromInternet(path, url);
                 if (op == "save") Toast("Saved to Downloads: " + Path.GetFileName(path) + " (kept as " + ext.TrimStart('.').ToUpperInvariant() + ")", null, null);
                 else
                 {

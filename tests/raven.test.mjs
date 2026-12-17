@@ -95,7 +95,7 @@ async function until(fn, ms = 4000) { const end = Date.now() + ms; while (Date.n
   ok(A4.all('incoming').length === 0, 'delivered messages are acked (not delivered twice)');
 
   // a message too long for the post office is refused before sending
-  let long = null; try { await B.core.send(a.key, { t: 'msg', text: 'ж'.repeat(5000) }); } catch (e) { long = e.message; }
+  let long = null; try { await B.core.send(a.key, { t: 'msg', text: 'ж'.repeat(9000) }); } catch (e) { long = e.message; }
   ok(long === 'too long', 'a very long message is refused before it\'s sent');
 
   // 0.9.5: pictures. Pushed without contents, fetched with "get", opened like any message

@@ -115,7 +115,7 @@
     b.addEventListener('click', function () {
       box.classList.add('editing');
       var f = el('form', 'pin-form');
-      var inp = el('input'); inp.type = 'text'; inp.placeholder = 'Address, e.g. hoyolab.com'; inp.spellcheck = false; inp.autocomplete = 'off';
+      var inp = el('input'); inp.type = 'text'; inp.placeholder = 'Address, e.g. wikipedia.org'; inp.spellcheck = false; inp.autocomplete = 'off';
       f.appendChild(inp);
       f.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -394,6 +394,7 @@
       ['Ctrl + Shift + C', 'Copy the selection as plain text; nothing selected copies a clean page link'],
       ['Right-click a link → Copy link', 'Copies it without utm_*, fbclid and other trackers'],
       ['Ctrl + C on the address', 'Clean link too'],
+      ['steam://, discord://, mailto: links', 'A click opens the app; a page that tries it by itself asks first, with Open on the toast'],
       ['Settings → Feel', 'Amnesia mode: every holster wipes history, cookies and recent searches']
     ]],
     ['Words', [

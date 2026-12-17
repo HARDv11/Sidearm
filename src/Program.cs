@@ -27,26 +27,36 @@ namespace Sidearm
 
         public static string AppDir, DataDir, UiDir;
 
+        /// <summary>«Полігон» (proving ground): a test copy that runs beside the real one and can be broken freely.
+        /// A file named proving-ground.txt next to Sidearm.exe turns it on: own instance, own data, own keys, no updates.</summary>
+        public static bool ProvingGround;
+        public const string ProvingGroundMarker = "proving-ground.txt";
+        static string Tag { get { return ProvingGround ? ".ProvingGround" : ""; } }
+        public static string InstanceName { get { return @"Local\Sidearm" + Tag + ".Instance"; } }
+        public static string DrawEventName { get { return @"Local\Sidearm" + Tag + ".Draw"; } }
+
         [STAThread]
         private static int Main(string[] args)
         {
             AppDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
+            ProvingGround = File.Exists(Path.Combine(AppDir, ProvingGroundMarker));
             WaitForOldCopy(args);
 
             bool firstInstance;
-            var mutex = new Mutex(true, @"Local\Sidearm.Instance", out firstInstance);
+            var mutex = new Mutex(true, InstanceName, out firstInstance);
             if (!firstInstance)
             {
                 // Already running: ask that instance to draw itself, then leave.
-                try { using (var ev = EventWaitHandle.OpenExisting(@"Local\Sidearm.Draw")) ev.Set(); }
+                try { using (var ev = EventWaitHandle.OpenExisting(DrawEventName)) ev.Set(); }
                 catch (Exception) { }
                 return 0;
             }
 
             Native.EnableDpiAwareness();
             DataDir = ResolveDataDir();
+            Log.Verbose = ProvingGround; // the test copy keeps a detailed log
             Log.Init(Path.Combine(DataDir, "sidearm.log"));
-            UiDir = Path.Combine(AppDir, "ui");
+            UiDir = Path.Combine(AppDir, "ui"); // before Updater.OnStartup, which cleans up in it
             if (Updater.OnStartup())
             {
                 // a fresh update that keeps failing was rolled back: start the old version again
@@ -60,7 +70,6 @@ namespace Sidearm
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            UiDir = Path.Combine(AppDir, "ui");
             if (!File.Exists(Path.Combine(UiDir, "chrome.html")))
             {
                 MessageBox.Show("The \"ui\" folder is missing next to Sidearm.exe.\nKeep the whole Sidearm folder together.", "Sidearm", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -88,13 +97,14 @@ namespace Sidearm
             try { System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)(3072 | 12288); } // TLS 1.2 + 1.3
             catch (Exception) { try { System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072; } catch (Exception) { } }
 
-            Log.Info("Sidearm " + Version + " starting. WebView2 runtime " + runtime + ". .NET " + Environment.Version + ". Data: " + DataDir);
+            Log.Info("Sidearm " + Version + (ProvingGround ? " [Proving Ground]" : "") + " starting. WebView2 runtime " + runtime + ". .NET " + Environment.Version + ". Data: " + DataDir);
             CrashCheck.Start(); // did the last session end normally? if not, copy Windows' crash record into the log
-            Migrate.OfferIfFirstRun(); // a new copy in a new folder: bring the old sign-ins and tabs along
+            if (!ProvingGround) Migrate.OfferIfFirstRun(); // a new copy in a new folder: bring the old sign-ins and tabs along (never into the test copy: it would clone the Raven identity)
             var settings = Settings.Load(Path.Combine(DataDir, "settings.json"));
+            if (ProvingGround && settings.IsFirstRun) ProvingGroundDefaults(settings);
             bool startInTray = Array.Exists(args, a => string.Equals(a, "--tray", StringComparison.OrdinalIgnoreCase));
 
-            using (var drawSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Sidearm.Draw"))
+            using (var drawSignal = new EventWaitHandle(false, EventResetMode.AutoReset, DrawEventName))
             {
                 var form = new MainForm(settings, drawSignal);
                 form.Boot(startInTray);
@@ -104,6 +114,27 @@ namespace Sidearm
             CrashCheck.End();
             Log.Info("Sidearm exited");
             return 0;
+        }
+
+        /// <summary>The test copy's first start: the same keys with Shift, so both copies can run at once, and no update checks.</summary>
+        static void ProvingGroundDefaults(Settings s)
+        {
+            s.hotkey = WithShift(s.hotkey);
+            s.ghostHotkey = WithShift(s.ghostHotkey);
+            s.quickHotkey = WithShift(s.quickHotkey);
+            s.updateCheck = false;
+            try { s.Save(); } catch (Exception ex) { Log.Error("Proving ground: saving settings", ex); }
+            Log.Info("Proving ground: first start. Keys " + s.hotkey + " / " + s.ghostHotkey + " / " + s.quickHotkey + ", update checks off");
+        }
+
+        /// <summary>"Alt+`" → "Alt+Shift+`". Keys that already use Shift stay as they are.</summary>
+        public static string WithShift(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return key;
+            var parts = key.Split('+');
+            if (Array.Exists(parts, p => string.Equals(p.Trim(), "Shift", StringComparison.OrdinalIgnoreCase))) return key;
+            int last = key.EndsWith("++") ? key.Length - 2 : key.LastIndexOf('+');
+            return last < 0 ? "Shift+" + key : key.Substring(0, last) + "+Shift" + key.Substring(last);
         }
 
         /// <summary>"--after-update 1234": the copy that just installed an update is still closing; let it finish.</summary>

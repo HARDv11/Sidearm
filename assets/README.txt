@@ -26,6 +26,13 @@ UPDATING
   By hand: copy the old "data" folder next to the new Sidearm.exe before its first start.
   Never send your data folder to anyone: it holds your sign-ins.
 
+NEW IN 0.9.8
+  Links to apps         a steam://, discord:// or mailto: link you click opens its app; a page that tries to open
+                        one by itself now asks first (a note with Open)
+  Updates               files a new version no longer has are cleaned up too (only Sidearm's own, never yours)
+  Start page            a new copy starts with Wikipedia and YouTube pinned (yours stay as they are)
+  Developer tools       F12 is off unless you turn it on: Settings -> Advanced
+
 NEW IN 0.9.7
   Prefixes              your own prefixes in Settings -> Search take any letters (Cyrillic too), save by themselves,
                         and say what's wrong with a row instead of just turning it red. Paste the address of a search

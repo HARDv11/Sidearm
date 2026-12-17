@@ -22,6 +22,7 @@ namespace Sidearm
             public string wordsEn = "", wordsUk = "";
             public long added, lastAt, reqAt;
             public int unread;
+            [System.Web.Script.Serialization.ScriptIgnore] // computed: kept out of friends.json (0.9.7 wrote it there)
             public string Shown { get { return alias.Length > 0 ? alias : name.Length > 0 ? name : "?"; } }
         }
 
@@ -233,8 +234,9 @@ namespace Sidearm
             Identity = null;
             Friends.Clear();
             history.Clear();
-            foreach (var p in new[] { IdPath, FriendsPath, HistoryPath }) try { if (File.Exists(p)) File.Delete(p); } catch (Exception) { }
-            try { if (Directory.Exists(PicDir)) Directory.Delete(PicDir, true); } catch (Exception) { }
+            // a leftover here means your Raven identity or history stayed on disk after you asked for it gone: say so in the log
+            foreach (var p in new[] { IdPath, FriendsPath, HistoryPath }) try { if (File.Exists(p)) File.Delete(p); } catch (Exception ex) { Log.Error("Raven: deleting " + Path.GetFileName(p), ex); }
+            try { if (Directory.Exists(PicDir)) Directory.Delete(PicDir, true); } catch (Exception ex) { Log.Error("Raven: deleting pictures", ex); }
         }
 
         void Write(string path, string text)

@@ -2,12 +2,15 @@
 # Runs Sidearm's tests on Linux. Needs node, Mono (mcs + mono), and for the UI test playwright-core + a Chromium.
 #   tests/run.sh          everything except the UI screenshots
 #   tests/run.sh ui       also the UI test (English and Ukrainian), screenshots land in tests/ui/shots/
-set -e
+# pipefail: every test is piped into tail or grep, and without it a failing test still ended in "== done"
+set -e -o pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 echo "== command bar (query.js)"
 node tests/query.test.js | tail -1
 node tests/money-timer.test.js | tail -1
+echo "== page script key (inject.js)"
+node tests/pagekey.test.js | tail -1
 echo "== shapes (gestures, the magic pen)"
 node tests/shapes.test.js | tail -1
 
@@ -17,7 +20,7 @@ cp build/Sidearm/Sidearm.exe build/Sidearm/*.dll "$W"/
 echo "== clean links"
 mcs -nologo src/CleanLinks.cs tests/shell/CleanLinksTest.cs -out:"$W/CleanLinksTest.exe" 2>&1 | grep -v warning || true
 mono "$W/CleanLinksTest.exe" | tail -1
-for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest; do
+for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest MessagesTest ProvingGroundTest; do
   mcs -nologo -r:"$W/Sidearm.exe" -r:System.Core.dll -r:System.Drawing.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll -r:System.Web.Extensions.dll \
     tests/shell/$t.cs -out:"$W/$t.exe" 2>&1 | grep -v warning || true
 done
@@ -36,6 +39,10 @@ echo "== Raven's files and settings"
 mono RavenTest.exe | tail -1
 echo "== drawings, pictures, gestures and the joystick (0.9.5)"
 mono DrawTest.exe | tail -1
+echo "== the test copy (Proving Ground)"
+mono ProvingGroundTest.exe | tail -1
+echo "== page key, message kinds, download names, settings ranges (0.9.8)"
+mono MessagesTest.exe | tail -1
 cd "$ROOT"
 # Raven end to end needs the post office: a local one from server/ (wrangler dev), if it can start
 echo "== Raven end to end (local post office)"

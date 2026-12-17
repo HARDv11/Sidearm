@@ -133,7 +133,7 @@ namespace Sidearm
             backgroundTabSuspendSeconds = 30;
             disableGpu = false;
             browserArguments = "";
-            devTools = true;
+            devTools = false; // 0.9.8: off unless you turn it on (Settings → Advanced)
             uiScale = 1.0;
             autoZoom = true;
             autoZoomBelow = 900;
@@ -194,7 +194,7 @@ namespace Sidearm
             return b;
         }
 
-        const int CurrentDefaults = 7;
+        const int CurrentDefaults = 8;
 
         /// <summary>What a gesture can do. "off" turns that stroke off.</summary>
         public static readonly string[] GestureActions =
@@ -268,7 +268,16 @@ namespace Sidearm
 
         static bool IsHex(string v) { return v != null && System.Text.RegularExpressions.Regex.IsMatch(v, "^#[0-9a-fA-F]{6}$"); }
 
-        public static Settings Load(string path)
+        public static Settings Load(string path) { return LoadCore(path, false); }
+
+        /// <summary>The file changed while Sidearm runs. Null if it doesn't parse (and the file is left alone).</summary>
+        public static Settings Reload(string path) { return LoadCore(path, true); }
+
+        /// <summary>
+        /// live = the file changed while Sidearm runs. A file that doesn't parse then gives null and is left alone:
+        /// a missing comma mustn't reset every setting (0.9.8). At start it still falls back to the defaults.
+        /// </summary>
+        static Settings LoadCore(string path, bool live)
         {
             Settings s = null;
             bool existed = File.Exists(path);
@@ -277,9 +286,11 @@ namespace Sidearm
                 try
                 {
                     s = new JavaScriptSerializer().Deserialize<Settings>(File.ReadAllText(path, Encoding.UTF8));
+                    if (s == null && live) return null; // an empty file, or just "null"
                 }
                 catch (Exception ex)
                 {
+                    if (live) { Log.Info("settings.json has a mistake, so it wasn't applied: " + ex.Message); return null; }
                     Log.Error("settings.json is not valid JSON; using defaults (your file is kept as settings.bad.json)", ex);
                     try { File.Copy(path, Path.ChangeExtension(path, ".bad.json"), true); } catch (Exception) { }
                 }
@@ -302,12 +313,46 @@ namespace Sidearm
                 }
             }
             if (s.bangs == null) s.bangs = DefaultBangs();
+            // migrations: once, by the version of the defaults the file was written with
+            if (s.zenPath == null) s.zenPath = "";
+            if (string.IsNullOrEmpty(s.browserPath) && s.zenPath.Length > 0) { s.browserPath = s.zenPath; if (s.defaultsVersion < 6) s.sendTo = "zen"; }
+            s.zenPath = "";
+            if (s.defaultsVersion < 6) { AddV6Bangs(s.bangs); s.spareTab = true; s.warmStart = true; }
+            if (s.defaultsVersion < 7)
+            {
+                // 0.9.5: ↓← opens a new tab and ↓→ the start page, unless you'd changed them
+                if (s.gestureDownRight == "zen") s.gestureDownRight = "home";
+                if (s.gestureDownLeft == "zenPrivate") s.gestureDownLeft = "newTab";
+            }
+            if (s.defaultsVersion < 2) AddV2Bangs(s.bangs);
+            if (s.defaultsVersion < 3 && s.claudeOpenIn == "tab") s.claudeOpenIn = "app"; // 0.2.0 wrote "tab" by mistake
+            if (s.defaultsVersion < 4) s.middleClickGlance = true; // new in 0.4
+            if (s.defaultsVersion < 8) s.devTools = false; // 0.9.8: every copy wrote true before; F12 is a switch in Settings now
+            s.Normalize();
+            s.defaultsVersion = CurrentDefaults;
+            s.FilePath = path;
+            s.IsFirstRun = !existed;
+            s.Save(); // writes defaults on first run and adds any new keys after an update
+            return s;
+        }
+
+        /// <summary>
+        /// 0.9.8: every range and allowed value in one place, run after loading the file and after each change from the
+        /// settings page (0.9.7 had the rules twice, and the settings page skipped the ranges for maxTabs, opacity,
+        /// uiScale, the timers, theme and tabsPosition).
+        /// </summary>
+        public void Normalize()
+        {
+            var s = this;
+            if (s.bangs == null) s.bangs = DefaultBangs();
             if (string.IsNullOrWhiteSpace(s.searchUrl) || !s.searchUrl.Contains("{q}")) s.searchUrl = new Settings().searchUrl;
             if (s.maxTabs < 1) s.maxTabs = 1;
             if (s.maxTabs > 10) s.maxTabs = 10;
             if (s.opacity < 0.3 || s.opacity > 1) s.opacity = 1;
-            if (s.suspendAfterHideSeconds < 1) s.suspendAfterHideSeconds = 1;
-            if (s.backgroundTabSuspendSeconds < 5) s.backgroundTabSuspendSeconds = 5;
+            // upper limits too: these become timer intervals in milliseconds, and a huge number overflows (0.9.8)
+            s.suspendAfterHideSeconds = Math.Max(1, Math.Min(86400, s.suspendAfterHideSeconds));
+            s.backgroundTabSuspendSeconds = Math.Max(5, Math.Min(86400, s.backgroundTabSuspendSeconds));
+            s.unloadAfterHideMinutes = Math.Max(0, Math.Min(1440, s.unloadAfterHideMinutes)); // 0 = never
             if (s.browserArguments == null) s.browserArguments = "";
             if (s.uiScale < 0.75 || s.uiScale > 2) s.uiScale = 1.0;
             if (s.claudeOpenIn != "browser" && s.claudeOpenIn != "tab") s.claudeOpenIn = "app";
@@ -315,8 +360,6 @@ namespace Sidearm
             if (s.theme != "light" && s.theme != "system") s.theme = "dark";
             if (s.tabsPosition != "bottom") s.tabsPosition = "top";
             if (s.zenPath == null) s.zenPath = "";
-            if (string.IsNullOrEmpty(s.browserPath) && s.zenPath.Length > 0) { s.browserPath = s.zenPath; if (s.defaultsVersion < 6) s.sendTo = "zen"; }
-            s.zenPath = "";
             if (s.browserPath == null) s.browserPath = "";
             if (Array.IndexOf(SendTargets, s.sendTo) < 0) s.sendTo = "auto";
             if (Array.IndexOf(AiIds, s.aiProvider) < 0) s.aiProvider = "claude";
@@ -328,7 +371,6 @@ namespace Sidearm
             if (!IsHex(s.accent2)) s.accent2 = "";
             s.tint = Math.Max(0, Math.Min(100, s.tint));
             s.grain = Math.Max(0, Math.Min(100, s.grain));
-            if (s.defaultsVersion < 6) { AddV6Bangs(s.bangs); s.spareTab = true; s.warmStart = true; }
             var d = new Settings();
             s.gestureLeft = ValidGesture(s.gestureLeft, d.gestureLeft);
             s.gestureRight = ValidGesture(s.gestureRight, d.gestureRight);
@@ -337,12 +379,6 @@ namespace Sidearm
             s.gestureUpDown = ValidGesture(s.gestureUpDown, d.gestureUpDown);
             s.gestureDownRight = ValidGesture(s.gestureDownRight, d.gestureDownRight);
             s.gestureDownLeft = ValidGesture(s.gestureDownLeft, d.gestureDownLeft);
-            if (s.defaultsVersion < 7)
-            {
-                // 0.9.5: ↓← opens a new tab and ↓→ the start page, unless you'd changed them
-                if (s.gestureDownRight == "zen") s.gestureDownRight = "home";
-                if (s.gestureDownLeft == "zenPrivate") s.gestureDownLeft = "newTab";
-            }
             s.gestureCircle = ValidGesture(s.gestureCircle, d.gestureCircle);
             s.gestureCircleBack = ValidGesture(s.gestureCircleBack, d.gestureCircleBack);
             s.gestureSquare = ValidGesture(s.gestureSquare, d.gestureSquare);
@@ -373,14 +409,6 @@ namespace Sidearm
             if (s.ravenServer == null) s.ravenServer = "";
             if (s.ravenPos == null) s.ravenPos = "";
             if (s.lastUpdateCheck == null) s.lastUpdateCheck = "";
-            if (s.defaultsVersion < 2) AddV2Bangs(s.bangs);
-            if (s.defaultsVersion < 3 && s.claudeOpenIn == "tab") s.claudeOpenIn = "app"; // 0.2.0 wrote "tab" by mistake
-            if (s.defaultsVersion < 4) s.middleClickGlance = true; // new in 0.4
-            s.defaultsVersion = CurrentDefaults;
-            s.FilePath = path;
-            s.IsFirstRun = !existed;
-            s.Save(); // writes defaults on first run and adds any new keys after an update
-            return s;
         }
 
         public static readonly string[] JoystickKeys = { "Alt+J", "Alt+Q", "CapsLock", "F2" };
@@ -403,6 +431,20 @@ namespace Sidearm
         }
 
         public static DateTime LastSelfSave = DateTime.MinValue;
+        /// <summary>0.9.8: exactly what Sidearm last wrote to settings.json, to tell its own saves from yours.</summary>
+        public static string LastSavedText;
+
+        /// <summary>0.9.8: the settings whose values differ from another copy's (window position and prefixes aside).</summary>
+        public List<string> Differs(Settings other)
+        {
+            var names = new List<string>();
+            foreach (var p in typeof(Settings).GetProperties())
+            {
+                if (!p.CanWrite || !p.CanRead || p.Name == "bangs" || p.Name.StartsWith("window", StringComparison.Ordinal)) continue;
+                if (!object.Equals(p.GetValue(this, null), p.GetValue(other, null))) names.Add(p.Name);
+            }
+            return names;
+        }
 
         /// <summary>Copies every setting from another instance (used when the file is edited outside Sidearm).</summary>
         public void CopyFrom(Settings other, bool includeWindow)
@@ -430,12 +472,10 @@ namespace Sidearm
                 else return false;
                 if (name.StartsWith("gesture", StringComparison.Ordinal) && p.PropertyType == typeof(string)
                     && Array.IndexOf(GestureActions, (string)v) < 0) return false;
-                if (name == "ghostOpacity") v = Math.Max(0.2, Math.Min(0.9, (double)v));
+                // values that are refused outright; ranges and clean-ups are Normalize's, below
+                if (name == "ghostOpacity") v = Math.Max(0.2, Math.Min(0.9, (double)v)); // a slider: clamp rather than reset
                 if ((name == "accent" || name == "accent2" || name == "selectColor") && (string)v != "" && !IsHex((string)v)) return false;
-                if (name == "joystickSpeed") v = Math.Max(1, Math.Min(10, (int)v));
-                if (name == "myGestures") v = CleanMyGestures((string)v);
                 if (name == "joystickKey" && (string)v != "" && Array.IndexOf(JoystickKeys, (string)v) < 0) return false;
-                if ((name == "tint" || name == "grain") ) v = Math.Max(0, Math.Min(100, (int)v));
                 if (name == "sendTo" && Array.IndexOf(SendTargets, (string)v) < 0) return false;
                 if (name == "aiProvider" && Array.IndexOf(AiIds, (string)v) < 0) return false;
                 if (name == "autoTranslate" && (string)v != "off" && (string)v != "offer" && (string)v != "always") return false;
@@ -445,12 +485,10 @@ namespace Sidearm
                 if (name == "translateMode" && (string)v != "proxy" && (string)v != "inplace") return false;
                 if (name == "ravenName" && Array.IndexOf(RavenNames, (string)v) < 0) return false;
                 if (name == "ravenHome" && (string)v != "pinned" && (string)v != "all" && (string)v != "off") return false;
-                if (name == "avatar") v = Math.Max(0, Math.Min(4, (int)v));
-                if (name == "callsign") v = CleanCallsign((string)v);
-                if (name == "quickReplies") v = CleanReplies((string)v);
                 if (name == "currency" && !System.Text.RegularExpressions.Regex.IsMatch((string)v, "^[A-Z]{3}$")) return false;
                 if ((name == "hotkey" || name == "ghostHotkey" || name == "quickHotkey") && ((string)v).Trim().Length == 0) return false;
                 p.SetValue(this, v, null);
+                Normalize();
                 return true;
             }
             catch (Exception) { return false; }
@@ -463,10 +501,8 @@ namespace Sidearm
             try
             {
                 string json = Json.Pretty(new JavaScriptSerializer().Serialize(this));
-                string tmp = FilePath + ".tmp";
-                File.WriteAllText(tmp, json, new UTF8Encoding(false));
-                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null);
-                else File.Move(tmp, FilePath);
+                Files.WriteSafe(FilePath, json);
+                LastSavedText = json;
             }
             catch (Exception ex) { Log.Error("Could not save settings", ex); }
         }
@@ -474,7 +510,9 @@ namespace Sidearm
 
     internal static class Json
     {
-        static readonly JavaScriptSerializer serializer = new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
+        // 0.9.8: 64 MB, not 8. Pictures travel as base64 inside messages (a whole-page screenshot, a drawing with
+        // its background), and past the limit a message was dropped without a word
+        static readonly JavaScriptSerializer serializer = new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 };
 
         public static string Serialize(object o) { return serializer.Serialize(o); }
 
@@ -546,10 +584,30 @@ namespace Sidearm
         }
     }
 
+    internal static class Files
+    {
+        /// <summary>
+        /// 0.9.8: writes a file through a ".tmp" copy, so a crash or a power cut mid-write leaves the old file whole
+        /// instead of half a new one. Throws like File.WriteAllText does.
+        /// </summary>
+        public static void WriteSafe(string path, string text)
+        {
+            string tmp = path + ".tmp";
+            File.WriteAllText(tmp, text, new UTF8Encoding(false));
+            if (File.Exists(path)) File.Replace(tmp, path, null);
+            else File.Move(tmp, path);
+        }
+    }
+
     internal static class Log
     {
         static string path;
         static readonly object gate = new object();
+
+        /// <summary>The test copy (Proving Ground) logs much more: TRACE lines, and the file may grow to 20 MB.</summary>
+        public static bool Verbose;
+        static readonly Dictionary<string, DateTime> lastTrace = new Dictionary<string, DateTime>();
+        static readonly Dictionary<string, int> skipped = new Dictionary<string, int>();
 
         public static void Init(string file)
         {
@@ -557,7 +615,7 @@ namespace Sidearm
             try
             {
                 var fi = new FileInfo(file);
-                if (fi.Exists && fi.Length > 1024 * 1024)
+                if (fi.Exists && fi.Length > (Verbose ? 20L * 1024 * 1024 : 1024 * 1024))
                 {
                     string old = file + ".old";
                     if (File.Exists(old)) File.Delete(old);
@@ -568,6 +626,28 @@ namespace Sidearm
         }
 
         public static void Info(string msg) { Write("INFO ", msg); }
+
+        /// <summary>Only in the test copy.</summary>
+        public static void Trace(string msg) { if (Verbose) Write("TRACE", msg); }
+
+        /// <summary>Like Trace, but one line per key every 2 s; the lines skipped in between are counted on the next one.</summary>
+        public static void TraceRate(string key, string msg)
+        {
+            if (!Verbose) return;
+            lock (gate)
+            {
+                DateTime last; var now = DateTime.UtcNow;
+                if (lastTrace.TryGetValue(key, out last) && (now - last).TotalSeconds < 2)
+                {
+                    int n; skipped.TryGetValue(key, out n); skipped[key] = n + 1;
+                    return;
+                }
+                if (lastTrace.Count > 2000) { lastTrace.Clear(); skipped.Clear(); }
+                lastTrace[key] = now;
+                int k; skipped.TryGetValue(key, out k); skipped.Remove(key);
+                Write("TRACE", msg + (k > 0 ? "  (+" + k + " more like it)" : ""));
+            }
+        }
 
         public static void Error(string msg, Exception ex)
         {

@@ -91,4 +91,5 @@ class T {
   var clock = mf.GetMethod("Clock", BF);
   Check("clock", (string)clock.Invoke(null, new object[]{300}) == "5:00" && (string)clock.Invoke(null, new object[]{5400}) == "1:30:00" && (string)clock.Invoke(null, new object[]{45}) == "0:45", clock.Invoke(null, new object[]{5400}));
   Console.WriteLine(fails == 0 ? "ALL PASSED" : fails + " FAILED");
+  Environment.Exit(fails == 0 ? 0 : 1);
 }}

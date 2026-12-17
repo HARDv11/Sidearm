@@ -132,10 +132,10 @@ namespace Sidearm
             return tabsView != null && tabsView.CoreWebView2 != null && sender == tabsView.CoreWebView2;
         }
 
-        void PostToTabsView(string json)
+        void PostToTabsView(string json, string kind)
         {
             if (!tabsReady || tabsView == null || tabsView.CoreWebView2 == null) return;
-            if (json.StartsWith("{\"type\":\"raven", StringComparison.Ordinal) || json.StartsWith("{\"type\":\"clips\"", StringComparison.Ordinal)) return; // the engine's keys and your copies stay in the strip
+            if (kind.StartsWith("raven", StringComparison.Ordinal) || kind == "clips") return; // the engine's keys and your copies stay in the strip
             try { tabsView.CoreWebView2.PostWebMessageAsJson(json); } catch (Exception) { }
         }
 

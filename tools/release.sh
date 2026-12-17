@@ -10,6 +10,7 @@
 set -e
 cd "$(dirname "$0")/.."
 [ -f build/Sidearm/Sidearm.exe ] || { echo "build first: ./build.sh"; exit 1; }
+[ -f build/Sidearm/proving-ground.txt ] && { echo "build/Sidearm has proving-ground.txt (the test copy marker): stop"; exit 1; }
 VER=$(sed -n 's/.*AssemblyInformationalVersion("\([^"]*\)").*/\1/p' src/Program.cs)
 OUT=build/release
 TMP=$(mktemp -d)

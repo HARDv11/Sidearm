@@ -29,7 +29,7 @@ namespace Sidearm
             if (d.Length > 0 && Path.IsPathRooted(d)) return d;
             string site = "site";
             try { site = Sites.Key(new Uri(pageUrl).Host); } catch (Exception) { }
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", SafeFileName(site, "site"));
+            return Path.Combine(Native.DownloadsDir(), SafeFileName(site, "site"));
         }
 
         string ShortPath(string p)
@@ -97,20 +97,21 @@ namespace Sidearm
             // the site's cookies for each address (read here, on the UI thread, where the engine lives)
             var cookies = new Dictionary<string, string>();
             var cm = tab.View != null && tab.View.CoreWebView2 != null ? tab.View.CoreWebView2.CookieManager : null;
+            // 0.9.8: one entry per host. It used to be one per file, cut off at 60, so the rest went out signed out
             foreach (var it in items)
             {
                 if (!IsWebUrl(it.Key) || cm == null) continue;
-                string origin;
-                try { origin = new Uri(it.Key).GetLeftPart(UriPartial.Path); } catch (Exception) { continue; }
-                if (cookies.ContainsKey(origin)) continue;
+                string origin = OriginOf(it.Key);
+                if (origin.Length == 0 || cookies.ContainsKey(origin)) continue;
+                if (cookies.Count >= 60) break;
                 try
                 {
-                    var list = await cm.GetCookiesAsync(it.Key);
+                    var list = await cm.GetCookiesAsync(origin + "/");
                     cookies[origin] = string.Join("; ", list.Select(c => c.Name + "=" + c.Value));
                 }
                 catch (Exception) { cookies[origin] = ""; }
-                if (cookies.Count > 60) break;
             }
+            Log.Info("Download box: cookies for " + cookies.Count(c => c.Value.Length > 0) + " of " + cookies.Count + " hosts");
             int done = 0, failed = 0, total = items.Count;
             DateTime lastPush = DateTime.MinValue;
             Action push = () =>
@@ -127,10 +128,7 @@ namespace Sidearm
                 await gate.WaitAsync();
                 try
                 {
-                    string origin = "";
-                    try { origin = new Uri(it.Key).GetLeftPart(UriPartial.Path); } catch (Exception) { }
-                    string cookie; cookies.TryGetValue(origin, out cookie);
-                    bool ok = await Task.Run(() => DownloadOne(it.Key, it.Value, dir, page, cookie, names));
+                    bool ok = await Task.Run(() => DownloadOne(it.Key, it.Value, dir, page, cookies, names));
                     if (ok) done++; else failed++;
                 }
                 catch (Exception) { failed++; }
@@ -152,8 +150,43 @@ namespace Sidearm
             { "application/x-rar-compressed", ".rar" }, { "application/java-archive", ".jar" }, { "text/plain", ".txt" }, { "application/json", ".json" }
         };
 
+        /// <summary>"https://host:port" of an address, or "".</summary>
+        static string OriginOf(string url)
+        {
+            try { return new Uri(url).GetLeftPart(UriPartial.Authority).ToLowerInvariant(); } catch (Exception) { return ""; }
+        }
+
+        /// <summary>
+        /// One request, redirects followed by hand (up to 8): each hop gets its own host's cookies and no one else's.
+        /// Left to itself, .NET would carry the first site's Cookie header along to wherever the redirect goes.
+        /// </summary>
+        static HttpWebResponse OpenFollowing(string url, string referer, Dictionary<string, string> cookies)
+        {
+            for (int hop = 0; ; hop++)
+            {
+                var req = (HttpWebRequest)WebRequest.Create(url);
+                req.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36 Edg/141.0.0.0";
+                req.Accept = "*/*";
+                if (referer != null && IsWebUrl(referer)) req.Referer = referer;
+                string cookie;
+                if (cookies != null && cookies.TryGetValue(OriginOf(url), out cookie) && !string.IsNullOrEmpty(cookie)) req.Headers[HttpRequestHeader.Cookie] = cookie;
+                req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+                req.Timeout = 30000; req.ReadWriteTimeout = 60000;
+                req.AllowAutoRedirect = false;
+                var res = (HttpWebResponse)req.GetResponse();
+                int code = (int)res.StatusCode;
+                string next = code >= 300 && code < 400 ? res.Headers["Location"] : null;
+                if (string.IsNullOrEmpty(next)) return res;
+                res.Close();
+                if (hop >= 8) throw new WebException("too many redirects");
+                Uri to;
+                if (!Uri.TryCreate(new Uri(url), next, out to) || !IsWebUrl(to.AbsoluteUri)) throw new WebException("redirect to something that isn't a web address");
+                url = to.AbsoluteUri;
+            }
+        }
+
         /// <summary>One file, streamed to disk (".part" until it's whole). Never replaces a file that's already there.</summary>
-        static bool DownloadOne(string url, string name, string dir, string referer, string cookie, HashSet<string> taken)
+        static bool DownloadOne(string url, string name, string dir, string referer, Dictionary<string, string> cookies, HashSet<string> taken)
         {
             string tmp = null;
             try
@@ -166,32 +199,22 @@ namespace Sidearm
                     string ext0; MimeExt.TryGetValue(mime, out ext0);
                     string p0 = UniquePath(dir, CleanName(name, "image"), ext0 ?? ".img", taken);
                     File.WriteAllBytes(p0, bytes);
+                    Native.MarkFromInternet(p0, referer);
                     return true;
                 }
-                var req = (HttpWebRequest)WebRequest.Create(url);
-                req.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36 Edg/141.0.0.0";
-                req.Accept = "*/*";
-                if (IsWebUrlStatic(referer)) req.Referer = referer;
-                if (!string.IsNullOrEmpty(cookie)) req.Headers[HttpRequestHeader.Cookie] = cookie;
-                req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
-                req.Timeout = 30000; req.ReadWriteTimeout = 60000;
-                req.AllowAutoRedirect = true; req.MaximumAutomaticRedirections = 8;
-                using (var res = (HttpWebResponse)req.GetResponse())
+                using (var res = OpenFollowing(url, referer, cookies))
                 {
                     if ((int)res.StatusCode >= 400) return false;
                     string type = (res.ContentType ?? "").Split(';')[0].Trim().ToLowerInvariant();
                     if (type == "text/html") return false; // a page, not the file (signed out, or a "download" button that goes to another page)
-                    string fromHeader = FileNameFromDisposition(res.Headers["Content-Disposition"]);
-                    string fname = !string.IsNullOrEmpty(fromHeader) ? fromHeader : !string.IsNullOrEmpty(name) ? name : Path.GetFileName(res.ResponseUri.AbsolutePath);
-                    string ext = Path.GetExtension(fname);
-                    string baseName = Path.GetFileNameWithoutExtension(fname);
-                    if (string.IsNullOrEmpty(ext) || ext.Length > 12) { string e2; ext = MimeExt.TryGetValue(type, out e2) ? e2 : ""; baseName = fname; }
-                    string path = UniquePath(dir, CleanName(baseName, "file"), ext, taken);
+                    var parts = NameFor(res.Headers["Content-Disposition"], name, res.ResponseUri.AbsolutePath, type);
+                    string path = UniquePath(dir, parts[0], parts[1], taken);
                     tmp = path + ".part";
                     using (var src = res.GetResponseStream())
                     using (var dst = File.Create(tmp)) src.CopyTo(dst, 81920);
                     File.Move(tmp, path);
                     tmp = null;
+                    Native.MarkFromInternet(path, url);
                     return true;
                 }
             }
@@ -203,7 +226,24 @@ namespace Sidearm
             finally { if (tmp != null) try { File.Delete(tmp); } catch (Exception) { } }
         }
 
-        static bool IsWebUrlStatic(string u) { return u != null && (u.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || u.StartsWith("http://", StringComparison.OrdinalIgnoreCase)); }
+
+        /// <summary>
+        /// { base name, extension } for a downloaded file: the server's Content-Disposition name first, then the name the
+        /// page gave, then the last part of the address. Public-ish (internal static) so tests can reach it.
+        /// </summary>
+        internal static string[] NameFor(string contentDisposition, string name, string urlPath, string contentType)
+        {
+            string fromHeader = FileNameFromDisposition(contentDisposition);
+            string fname = !string.IsNullOrEmpty(fromHeader) ? fromHeader : !string.IsNullOrEmpty(name) ? name : LastSegment(urlPath);
+            // 0.9.8: split the name ourselves. Path.GetExtension throws on a quote, < > or | in it, which
+            // used to fail the whole file before CleanName got to tidy the name
+            fname = CleanName(fname, "file");
+            int dot = fname.LastIndexOf('.');
+            string ext = dot > 0 ? fname.Substring(dot) : "";
+            string baseName = dot > 0 ? fname.Substring(0, dot) : fname;
+            if (ext.Length < 2 || ext.Length > 12 || ext.Contains(" ")) { string e2; ext = MimeExt.TryGetValue(contentType ?? "", out e2) ? e2 : ""; baseName = fname; }
+            return new[] { CleanName(baseName, "file"), ext };
+        }
 
         static string FileNameFromDisposition(string cd)
         {
@@ -212,6 +252,14 @@ namespace Sidearm
             if (m.Success) try { return Uri.UnescapeDataString(m.Groups[1].Value.Trim('"', ' ')); } catch (Exception) { }
             m = Regex.Match(cd, "filename\\s*=\\s*\"?([^\";]+)\"?");
             return m.Success ? m.Groups[1].Value.Trim() : null;
+        }
+
+        /// <summary>The file part of an address path ("/a/b/c.zip" → "c.zip"), without Path's checks.</summary>
+        static string LastSegment(string path)
+        {
+            path = (path ?? "").TrimEnd('/');
+            string seg = path.Substring(path.LastIndexOf('/') + 1);
+            try { return Uri.UnescapeDataString(seg); } catch (Exception) { return seg; }
         }
 
         static string CleanName(string n, string fallback)

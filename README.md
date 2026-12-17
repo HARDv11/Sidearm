@@ -67,7 +67,8 @@ The result is in `build/Sidearm/`. Layout:
 | `assets/` | Icon, manifest, README for the archive |
 | `lib/` | WebView2 SDK 1.0.3856.49 (Microsoft) |
 | `tests/` | Tests that run on Linux: `tests/run.sh` |
-| `docs/DEVELOPMENT.md` | Developer guide: architecture, message protocol, gotchas, changelog |
+| `docs/DEVELOPMENT.md` | Developer guide: architecture, message protocol, gotchas |
+| `docs/CHANGELOG.md` | What changed in each version |
 
 ## Third-party components
 

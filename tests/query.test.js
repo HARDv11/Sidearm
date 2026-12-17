@@ -48,3 +48,4 @@ for (const [inp, kind, val] of v09) {
   if (r.kind !== kind || (val !== undefined && r.filter !== val)) { fail++; console.log('FAIL', JSON.stringify(inp), '→', JSON.stringify(r)); }
 }
 console.log(fail ? fail+' failures' : 'all '+(cases.length+v08.length+v09.length)+' passed');
+process.exit(fail ? 1 : 0);

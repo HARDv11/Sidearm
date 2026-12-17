@@ -1,0 +1,9 @@
+Sidearm ships these files made by others.
+
+Microsoft.Web.WebView2.Core.dll, Microsoft.Web.WebView2.WinForms.dll, WebView2Loader.dll
+  From the Microsoft.Web.WebView2 SDK 1.0.3856.49 (NuGet package Microsoft.Web.WebView2).
+  Copyright (C) Microsoft Corporation. All rights reserved.
+  Licence: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3856.49/License
+  TODO before release: replace this line with the full text of LICENSE.txt from that package.
+
+The Microsoft Edge WebView2 Runtime itself is not part of Sidearm; Windows installs and updates it.

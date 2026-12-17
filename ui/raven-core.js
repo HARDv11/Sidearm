@@ -88,7 +88,7 @@
 
   var ECDSA = { name: 'ECDSA', namedCurve: 'P-256' }, ECDH = { name: 'ECDH', namedCurve: 'P-256' };
 
-  /** A new identity. Exported once so the shell can keep it (protected with Windows' DPAPI) in data\raven. */
+  /** A new identity. Exported once so the shell can keep it in data\raven (plain JSON on purpose: see DEVELOPMENT.md). */
   function newIdentity() {
     return Promise.all([subtle.generateKey(ECDSA, true, ['sign', 'verify']), subtle.generateKey(ECDH, true, ['deriveBits'])]).then(function (kp) {
       return Promise.all([subtle.exportKey('jwk', kp[0].privateKey), subtle.exportKey('jwk', kp[1].privateKey),
@@ -158,7 +158,7 @@
     var WS = opts.WebSocket || root.WebSocket || globalThis.WebSocket;
     var doFetch = opts.fetch || (root.fetch ? root.fetch.bind(root) : globalThis.fetch);
     var me = null, friends = {}, ws = null, stopped = true, skew = 0;
-    var retry = 0, retryTimer = 0, pingTimer = 0, pongTimer = 0, seen = {}, seenOrder = [], fetching = {};
+    var retry = 0, retryTimer = 0, pingTimer = 0, pongTimer = 0, seen = {}, seenOrder = [], fetching = {}, refetches = 0, picTries = {};
 
     function log(t) { emit({ op: 'log', text: t }); }
     function now() { return Date.now() + skew; }
@@ -241,8 +241,14 @@
       if (data === 'pong') { clearTimeout(pongTimer); ping(); return; }
       var m; try { m = JSON.parse(data); } catch (e) { return; }
       if (m.t === 'hello' || m.t === 'list') {
-        if (m.t === 'hello') { retry = 0; emit({ op: 'online', on: true }); }
+        if (m.t === 'hello') { retry = 0; refetches = 0; emit({ op: 'online', on: true }); }
         (m.list || []).forEach(handle);
+        // 0.9.8: the post office lists 200 at a time and keeps up to 500: a full list means there may be more.
+        // Ask again once these are opened and acknowledged (a few times at most, in case acks don't land)
+        if ((m.list || []).length >= 200 && refetches < 5) {
+          refetches++;
+          setTimeout(function () { if (ws && ws.readyState === 1) try { ws.send(JSON.stringify({ t: 'fetch' })); } catch (e) {} }, 3000);
+        }
       } else if (m.t === 'msg' && m.msg) handle(m.msg);
       else if (m.t === 'one' && m.msg) { delete fetching[m.msg.id]; handle(m.msg); }
       ping();
@@ -266,14 +272,23 @@
       if (msg.kind === 'pic' && !msg.ct) { fetchOne(msg.id); return; }
       remember(msg.id);
       var p = msg.kind === 'request' ? openRequest(msg) : openMessage(msg);
-      p.then(function (ev) { if (ev) emit(ev); }, function (e) { log('dropped a message from ' + String(msg.from).slice(0, 8) + '…: ' + e.message); })
-        .then(function () { ack([msg.id]); });
+      p.then(function (ev) { if (ev) emit(ev); return true; }, function (e) {
+        // 0.9.8: "not a friend" may only mean the friend list hasn't reached this engine yet (you accepted them a
+        // moment ago). Leave the message at the post office and look again with the next list; it used to be
+        // acknowledged, and so deleted, whatever went wrong. Anything else can't be opened later either.
+        if (/^not a friend/.test(e.message)) { delete seen[msg.id]; log('a message from ' + String(msg.from).slice(0, 8) + '… waits: not a friend yet'); return false; }
+        log('dropped a message from ' + String(msg.from).slice(0, 8) + '…: ' + e.message);
+        return true;
+      }).then(function (done) { if (done) ack([msg.id]); });
     }
 
     function fetchOne(id) {
       if (fetching[id] && Date.now() - fetching[id] < 30000) return;
       fetching[id] = Date.now();
       if (ws && ws.readyState === 1) try { ws.send(JSON.stringify({ t: 'get', id: id })); } catch (e) {}
+      // 0.9.8: no answer in 30 s (the connection dropped in between): ask again, three times at most
+      picTries[id] = (picTries[id] || 0) + 1;
+      if (picTries[id] <= 3) setTimeout(function () { if (!stopped && fetching[id] && !seen[id]) fetchOne(id); }, 31000);
     }
 
     function openMessage(msg) {
@@ -408,7 +423,8 @@
         return inboxOf(to).then(function (inbox) {
           return friendAes(f).then(function (aes) { return seal(aes, body, me.key + '>' + to + '|' + id); })
             .then(function (ct) {
-              if (ct.length > (pic ? MAX_CT_PIC : 8192)) throw new Error(pic ? 'picture too big' : 'too long');
+              // 0.9.8: 16,384, not 8,192: 2,000 Cyrillic letters are 4,000 bytes, and with a link they didn't fit
+              if (ct.length > (pic ? MAX_CT_PIC : 16384)) throw new Error(pic ? 'picture too big' : 'too long');
               return call('POST', '/v1/inbox/' + inbox + '/send', pic ? { id: id, ct: ct, pic: true } : { id: id, ct: ct });
             })
             .then(function (r) {

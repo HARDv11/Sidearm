@@ -51,6 +51,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // refusals
   ok((await call(B, 'POST', `/v1/inbox/${A.id}/send`, { id: rid(), ct: 'aGk' })).status === 403, 'stranger without invite: 403');
   ok((await call(B, 'GET', `/v1/inbox/${A.id}/messages`)).status === 403, "B can't read A's inbox: 403");
+  // 0.9.8: a signed "send" to an inbox nobody owns creates nothing and is answered 404
+  ok((await call(B, 'POST', `/v1/inbox/${'n'.repeat(26)}/send`, { id: rid(), ct: 'aGk' })).status === 404, 'an inbox nobody owns: 404');
   ok((await call(A, 'GET', `/v1/inbox/${A.id}/messages`, null, { unsigned: true })).status === 401, 'unsigned: 401');
   ok((await call(A, 'GET', `/v1/inbox/${A.id}/messages`, null, { time: Date.now() - 10 * 60000 })).status === 401, 'stale signature: 401');
   ok((await call(A, 'GET', `/v1/inbox/${A.id}/messages`, null, { forge: true })).status === 401, 'forged signature: 401');

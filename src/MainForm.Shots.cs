@@ -73,7 +73,6 @@ namespace Sidearm
             string kind = Json.Str(m, "kind"), op = Json.Str(m, "op") ?? "draw";
             try
             {
-                double dpr = Math.Max(0.5, Math.Min(4, Json.Num(m, "dpr", 1)));
                 var png = await Capture(tab, kind, Json.Num(m, "x", 0), Json.Num(m, "y", 0), Json.Num(m, "w", 0), Json.Num(m, "h", 0), Json.Num(m, "sx", 0), Json.Num(m, "sy", 0));
                 if (png == null) { Toast("Couldn't take the screenshot", null, null); return; }
                 Log.Info("Screenshot: " + kind + " → " + op + " (" + (png.Length / 1024) + " KB)");
@@ -106,7 +105,6 @@ namespace Sidearm
                 var cs = co as Dictionary<string, object>;
                 if (cs == null) { metrics.TryGetValue("contentSize", out co); cs = co as Dictionary<string, object>; }
                 double cw = Math.Max(1, Json.Num(cs, "width", 1200)), ch = Math.Max(1, Json.Num(cs, "height", 800));
-                object vo; metrics.TryGetValue("cssVisualViewport", out vo);
                 double dpr = 1;
                 try { dpr = Json.Num(Json.Parse(await core.ExecuteScriptAsync("JSON.stringify({d:window.devicePixelRatio})")), "d", 1); } catch (Exception) { }
                 // a very long page: smaller, not cut off (and never more than ~40 million pixels)

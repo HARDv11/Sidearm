@@ -548,7 +548,7 @@ window.SIDEARM_UK = {
 "Add": "Додати",
 "Pin a site": "Закріпити сайт",
 "Builds, codes, what to buy next… It saves by itself.": "Білди, коди, що купити далі… Зберігається саме.",
-"Address, e.g. hoyolab.com": "Адреса, напр. hoyolab.com",
+"Address, e.g. wikipedia.org": "Адреса, напр. wikipedia.org",
 "Remove from the start page": "Прибрати зі стартової сторінки",
 "Pin to start page": "Закріпити на стартовій сторінці",
 "Added to your notes on the start page": "Додано в нотатки на стартовій сторінці",
@@ -940,7 +940,14 @@ window.SIDEARM_UK = {
 "Give it a prefix": "Вкажіть префікс",
 "This prefix is already in the list": "Такий префікс уже є в списку",
 "The address starts with https://": "Адреса має починатися з https://",
-"Put {q} where your search goes (search for TEST on the site, paste that address, and swap TEST for {q})": "Поставте {q} там, де має бути запит (пошукайте на сайті TEST, вставте цю адресу й замініть TEST на {q})"
+"Put {q} where your search goes (search for TEST on the site, paste that address, and swap TEST for {q})": "Поставте {q} там, де має бути запит (пошукайте на сайті TEST, вставте цю адресу й замініть TEST на {q})",
+"The page keeps crashing, so Sidearm stopped reloading it": "Сторінка падає знову й знову, тож Sidearm більше не перезавантажує її",
+"settings.json has a mistake, so it wasn't applied. Fix it and save again": "У settings.json помилка, тому його не застосовано. Виправте й збережіть ще раз",
+"Bringing over your sign-ins and tabs…": "Переношу входи в акаунти й вкладки…",
+"steam://, discord://, mailto: links": "Посилання steam://, discord://, mailto:",
+"A click opens the app; a page that tries it by itself asks first, with Open on the toast": "Клік відкриває програму; якщо сторінка робить це сама, Sidearm спершу питає, з кнопкою «Відкрити»",
+"Updates are off in the test copy (Proving Ground)": "У тестовій копії (Полігон) оновлення вимкнено",
+"Open the log": "Відкрити лог"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],
@@ -973,6 +980,7 @@ window.SIDEARM_UK = {
 ["Send the Glance page (or this page) to {1}", "Надіслати сторінку Glance (або цю) в {1}"],
 ["Asks {1} (your pick in Settings → Ask AI)", "Питає {1} (ваш вибір у Налаштування → Запитати ШІ)"],
 ["Up to {1} pages can be popped out at once", "Водночас можна винести до {1} сторінок"],
+["This page wants to open another app ({1})", "Ця сторінка хоче відкрити іншу програму ({1})"],
 ["Found it in {1} but couldn't copy it: {2}", "Знайдено в {1}, але не вдалося скопіювати: {2}"],
 ["Cleared {1} overlays and scroll locks", "Прибрано накладок: {1}, і блок прокрутки"],
 ["Cleared {1} overlay and scroll locks", "Прибрано накладок: {1}, і блок прокрутки"],
