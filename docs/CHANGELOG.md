@@ -2,6 +2,35 @@
 
 Newest first. Every version name is in the log's `starting` line, so log entries can be matched to builds. Milestones 1–4 of the original plan map to 0.1, 0.3, 0.4 and 0.5.
 
+### 0.9.8 · Recon — not released yet (branch `0.9.8`)
+
+*Ships with everything from 0.9.7, which was never published on its own.*
+
+**Added**
+
+- **Music keeps playing** (`KeepAwake`): a tab you can hear (`IsDocumentPlayingAudio`, not muted) is never suspended (`ScheduleSuspend`, `SleepAll`), unloaded (`UnloadAll`) or recycled at the tab cap, and keeps the Normal memory level. Log: `Background tab kept awake: playing audio`, `kept N playing audio awake`.
+- **Media keys and the Windows flyout**: `--enable-features=HardwareMediaKeyHandling`, merged into a user's own `--enable-features` (`BrowserArgs`). Log: `Media keys: …`.
+- **Quick bar, several units at once** (`compound` in `query.js`): `5'11`, `5′11″`, `5 ft 11 in`, `5ft11`, `5 кг 50 г`, `1 год 20 хв`; one kind, biggest first, added up; `in …` picks the unit. Ukrainian unit names for every conversion, `в`/`у` as well as `in`/`to`.
+- **Raven**: ⋯ in a chat removes a friend or cancels a request; "This code is for one person" and **New code** on the invite.
+- **Drawing with a graphics tablet**: `touch-action: none`, pressure on pen, brush and eraser (`pr` strokes keep a width per point), the pen's eraser end, a steadier pen line, palm rejection, no point cap. Log: `Pen: pressure ok` / `no pressure (Windows Ink off…)`.
+- **Proving Ground** (`proving-ground.txt`), the test copy: see DEVELOPMENT.md → Testing.
+- A memory line (all Sidearm processes) in every copy's log: hourly and after holstering (at most every 10 min).
+
+**Changed**
+
+- Prefixes take any characters but spaces, up to 12 (`PrefixKey`); zero-width characters, BOM and soft hyphens are dropped and no-break spaces trimmed (`CleanText`, `visible()` in `settings.js`). A refused row is logged (`Prefix refused: …`).
+- The English version's exchange rate is open.er-api.com first ("International rate"); Ukrainian keeps the NBU first (`Rates.International`).
+- The joystick, gestures and the Alt + drag box take pointer events first (`onButton` in `inject.js`): a page that cancels `pointerdown` used to get them no mouse events at all.
+- The magic pen counts corners and the fill ratio before the template match (`cornerCount`, `fillRatio`): long rectangles no longer turn into ellipses; Ctrl+Z after magic gives back the hand-drawn stroke.
+- NV Jost gets і ї є ґ (`tools/jost_uk.py`), so Ukrainian labels stay in one font.
+- Example sites and test fixtures are neutral (no HoYoverse names).
+- From the 0.9.7 code review: the page script's key, Sidearm's own pages only as the top page, the download box (cookies per host, redirects, names, the from-the-internet mark), `settings.json` edited by hand, safe writes, the engine start retried, files a new version drops (`files.txt`), links to other apps (`handOff`), Raven and post-office limits.
+
+**Fixed**
+
+- Raven: a friend request the post office refused (a code someone else used first) left a "waiting" friend behind for good; it's taken back off the list and the message says each code is for one person.
+- The updater's dropped-file code under Mono on Linux (`Updater.Local`, `IsFullPath`).
+
 ### 0.9.7 · Recon — 2026-10-25
 
 **Fixed**

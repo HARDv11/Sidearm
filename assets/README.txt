@@ -27,6 +27,22 @@ UPDATING
   Never send your data folder to anyone: it holds your sign-ins.
 
 NEW IN 0.9.8
+  Music                 a tab you can hear keeps playing when you switch tabs or holster Sidearm: it never goes
+                        to sleep, isn't unloaded and isn't the tab recycled at the 5-tab limit
+  Media keys            Play/Pause, next and previous work for what's playing in Sidearm, and it shows in the
+                        Windows volume flyout
+  Prefixes              any characters but spaces (letters in any alphabet, symbols, emoji), up to 12; invisible
+                        characters pasted along with a prefix or an address are dropped
+  Raven                 ... in a chat removes a friend or cancels a request they never answered; a code is for
+                        one person (New code makes another); a code someone else used first no longer leaves a
+                        friend stuck on "waiting"
+  Quick bar             several units at once: 5'11, 5 ft 11 in, 5 кг 50 г, 1 год 20 хв (add "in m" to pick the
+                        unit); the English version uses the international exchange rate
+  Joystick and gestures work on web maps that kept the middle and right buttons to themselves
+  Drawing               a graphics tablet's pressure on the pen, brush and eraser, its eraser end, steadier lines;
+                        magic keeps squares square, and Ctrl + Z gives back what you drew by hand
+  Font                  the labels' font has Ukrainian і ї є ґ now (they used to come from another font)
+  Log                   a memory line (all of Sidearm's processes together) once an hour and after holstering
   Links to apps         a steam://, discord:// or mailto: link you click opens its app; a page that tries to open
                         one by itself now asks first (a note with Open)
   Updates               files a new version no longer has are cleaned up too (only Sidearm's own, never yours)
