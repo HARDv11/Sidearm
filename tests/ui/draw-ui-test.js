@@ -134,6 +134,33 @@ a.file{display:block;margin:6px 0;color:#1a5fb4}.tall{height:2400px;background:l
   await p.waitForTimeout(80);
   results.gestSquare = await p.evaluate(() => (window.__posted.filter(m => m.t === 'gesture').slice(-1)[0] || {}).a);
 
+  // 0.9.8: a web map that pans with any button and cancels pointerdown (no mouse events reach the page script
+  // at all): the joystick and gestures still work through pointer events
+  const MAP = `<!doctype html><html><body style="margin:0"><div id="map" style="height:3000px;background:repeating-linear-gradient(45deg,#9ab 0 20px,#bcd 20px 40px)"></div>
+<script>window.__pans=0;document.getElementById('map').addEventListener('pointerdown',e=>{e.preventDefault();window.__pans++;});</script></body></html>`;
+  const m = await ctx.newPage(); m.on('pageerror', e => errors.push('map: ' + e.message));
+  await m.route('http://map.test/**', r => r.fulfill({ contentType: 'text/html', body: MAP }));
+  await m.addInitScript(stub);
+  await m.addInitScript(injectScript());
+  await m.goto('http://map.test/');
+  await m.waitForTimeout(300);
+  await m.mouse.move(550, 300);
+  await m.mouse.down({ button: 'middle' });
+  results.mapJoyOn = await m.evaluate(() => !!document.querySelector('sidearm-joystick'));
+  await m.mouse.move(550, 500, { steps: 6 });
+  await m.waitForTimeout(500);
+  results.mapJoyScrolled = await m.evaluate(() => scrollY > 0);
+  await m.mouse.up({ button: 'middle' });
+  results.mapJoyGone = await m.evaluate(() => !document.querySelector('sidearm-joystick'));
+  results.mapNeverSawMiddle = await m.evaluate(() => window.__pans === 0);
+  await m.evaluate(() => scrollTo(0, 0));
+  await m.mouse.move(300, 200); await m.mouse.down({ button: 'right' });
+  for (const pt of [[300, 260], [300, 320], [360, 320], [430, 320]]) await m.mouse.move(pt[0], pt[1], { steps: 2 });
+  await m.mouse.up({ button: 'right' });
+  await m.waitForTimeout(80);
+  results.mapGesture = await m.evaluate(() => (window.__posted.filter(x => x.t === 'gesture').slice(-1)[0] || {}).a);
+  await m.close();
+
   // ── the drawing page: a blank sheet ──
   const d = await ctx.newPage(); d.on('pageerror', e => errors.push('draw: ' + e.message));
   await d.addInitScript(stub);

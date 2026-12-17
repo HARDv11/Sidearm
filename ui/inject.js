@@ -83,6 +83,40 @@
   }, { capture: true, passive: true });
   window.addEventListener('contextmenu', function (e) { ctx.x = e.clientX; ctx.y = e.clientY; }, true);
   window.addEventListener('blur', function () { altDown = false; clearTimeout(hoverTimer); });
+
+  // ───────────── 0.9.8: buttons through pointer events ─────────────
+  // The joystick, mouse gestures and the Alt + drag box used mouse events only. A page that cancels pointerdown
+  // (a web map that pans with the middle button) gets no mousedown, mousemove or mouseup for that press at all,
+  // so they never saw it. Now the pointer event comes first, in the capture phase on the window, before the page's
+  // own listeners. Each press is handled once: by the pointer event, or by the mouse event when there was none
+  // (a second button pressed while one is held fires only mousedown). A pen or a finger goes its own way:
+  // a pen's barrel button arrives as a right click and must not start a gesture.
+  var lastPointer = '';
+  window.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType || ''; }, true);
+  window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; } }, { capture: true, passive: true });
+  /** kind 'down' or 'up'; fn(e, eat): eat() keeps the press from the page (and its mouse event, when it follows). */
+  function onButton(kind, fn) {
+    var pending = null;
+    window.addEventListener(kind === 'down' ? 'pointerdown' : 'pointerup', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      var p = pending = { b: e.button, t: e.timeStamp, eat: false };
+      // not preventDefault: that would cancel the mouse event that follows, and with it the place where the
+      // engine's own default (autoscroll, a drag) is stopped
+      fn(e, function () { p.eat = true; e.stopPropagation(); });
+    }, true);
+    window.addEventListener(kind === 'down' ? 'mousedown' : 'mouseup', function (e) {
+      var p = pending; pending = null;
+      if (p && p.b === e.button && Math.abs(e.timeStamp - p.t) < 250) {
+        if (p.eat) { e.preventDefault(); e.stopPropagation(); }
+        return;
+      }
+      if (lastPointer === 'pen' || lastPointer === 'touch') return;
+      fn(e, function () { e.preventDefault(); e.stopPropagation(); });
+    }, true);
+  }
+  function onMouseMove(fn) {
+    window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') fn(e); }, true);
+  }
   window.addEventListener('dblclick', function (e) {
     if (!CFG.lookup || !CFG.dbl || typing(e.target) || inCard(e.target)) return;
     setTimeout(function () {
@@ -756,11 +790,11 @@
   }
 
   (function () {
-    window.addEventListener('mousedown', function (e) {
+    onButton('down', function (e) {
       if (!GEST || e.button !== 2 || viewer || joy) { gs = null; return; }
       gs = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, dirs: '', pts: [e.clientX + ',' + e.clientY], raw: [[e.clientX, e.clientY]], on: false, at: 0 };
-    }, true);
-    window.addEventListener('mousemove', function (e) {
+    });
+    onMouseMove(function (e) {
       if (!gs) return;
       if (!(e.buttons & 2)) { gs = null; trailEnd(0); return; }
       var x = e.clientX, y = e.clientY, dx = x - gs.ax, dy = y - gs.ay;
@@ -772,18 +806,18 @@
       if (gs.pts.length < 600) { gs.pts.push(x + ',' + y); gs.raw.push([x, y]); }
       if (!gs.on && Math.abs(x - gs.x) + Math.abs(y - gs.y) >= 40) gs.on = true;
       if (gs.on) trailDraw(x, y);
-    }, true);
-    window.addEventListener('mouseup', function (e) {
+    });
+    onButton('up', function (e, eat) {
       if (e.button !== 2 || !gs) return;
       var g = gs;
       gs = null;
       if (!g.on) return; // a plain right-click: the menu opens as usual
-      e.preventDefault(); e.stopPropagation();
+      eat();
       eatMenu = Date.now() + 800;
       var c = classify(g);
       trailEnd(c.a ? 420 : 300, c.a);
       if (c.a) runGesture(c.a, g.x, g.y);
-    }, true);
+    });
     window.addEventListener('contextmenu', function (e) {
       if (eatMenu > Date.now() || (gs && gs.on)) { e.preventDefault(); e.stopPropagation(); eatMenu = 0; }
     }, true);
@@ -861,10 +895,10 @@
 
   var joy = null, joyEat = 0;
   function joyCfg() { return CFG.joy || null; }
-  window.addEventListener('mousedown', function (e) {
+  onButton('down', function (e, eat) {
     if (joy) {
       // any button ends it; the click itself goes nowhere
-      e.preventDefault(); e.stopPropagation();
+      eat();
       if (e.button === 1) joyEat = Date.now() + 600;
       if (joy.mode === 'toggle' || e.button !== 1) { joyStop(); eatNextClick(e.button); }
       return;
@@ -873,19 +907,19 @@
     if (e.button !== 1 || !J || !J.on || viewer || typing(e.target)) return;
     if (linkOf(e.target) && CFG.middleGlance) return; // a link: the Glance, as always
     if (e.target && e.target.closest && e.target.closest('video, iframe, embed, object, canvas')) return;
-    e.preventDefault(); e.stopPropagation(); // the engine's own autoscroll doesn't start
+    eat(); // the engine's own autoscroll doesn't start, and the page doesn't pan
     joyStart(e.clientX, e.clientY, 'hold');
-  }, true);
-  window.addEventListener('mouseup', function (e) {
+  });
+  onButton('up', function (e, eat) {
     if (!joy || e.button !== 1) return;
-    e.preventDefault(); e.stopPropagation();
+    eat();
     joyEat = Date.now() + 600;
     if (joy.mode === 'hold') {
       var moved = Math.abs(joy.mx - joy.x) + Math.abs(joy.my - joy.y);
       if (Date.now() - joy.t0 < 350 && moved < 10) joy.mode = 'toggle'; // a click: stays on
       else joyStop();
     }
-  }, true);
+  });
   function eatNextClick(button) {
     var ev = button === 0 ? 'click' : button === 2 ? 'contextmenu' : 'auxclick';
     var eat = function (e) { e.preventDefault(); e.stopPropagation(); window.removeEventListener(ev, eat, true); };
@@ -961,6 +995,7 @@
   }
   var joySaveTimer = 0;
   window.addEventListener('mousemove', function (e) { if (joy) { joy.mx = e.clientX; joy.my = e.clientY; } }, true);
+  onMouseMove(function (e) { if (joy) { joy.mx = e.clientX; joy.my = e.clientY; } }); // 0.9.8: also when the page cancelled the press
 
   function joyTick(t) {
     if (!joy) return;
@@ -1031,12 +1066,12 @@
     };
   }
 
-  window.addEventListener('mousedown', function (e) {
+  onButton('down', function (e) {
     if (e.button !== 0 || !e.altKey || OURS || viewer || joy || shot || typing(e.target)) { sel = null; return; }
     sel = { x0: e.clientX, y0: e.clientY, on: false };
-  }, true);
+  });
   window.addEventListener('dragstart', function (e) { if (sel) { e.preventDefault(); } }, true); // Alt + drag on a link or picture: the box, not a drag
-  window.addEventListener('mousemove', function (e) {
+  onMouseMove(function (e) {
     if (!sel) return;
     if (!(e.buttons & 1)) { selEnd(null); return; }
     var x = e.clientX, y = e.clientY;
@@ -1054,14 +1089,16 @@
     sel.box.set(r.left, r.top, r.width, r.height);
     var now = Date.now();
     if (!sel.at || now - sel.at > 150) { sel.at = now; sel.found = collectIn(r); sel.box.label(sel.found.length ? '\u2193 ' + sel.found.length : ''); }
-  }, true);
-  window.addEventListener('mouseup', function (e) {
+  });
+  // the pointer's own move doesn't stop a text selection; the mouse event, when the page didn't cancel the press, does
+  window.addEventListener('mousemove', function (e) { if (sel && sel.on) e.preventDefault(); }, true);
+  onButton('up', function (e, eat) {
     if (!sel || e.button !== 0) return;
     if (!sel.on) { sel = null; return; }
-    e.preventDefault(); e.stopPropagation();
+    eat();
     selEat = Date.now() + 500;
     selEnd(selRect());
-  }, true);
+  });
   window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sel && sel.on) { e.preventDefault(); selEnd(null); } }, true);
 
   function selRect() {
