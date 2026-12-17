@@ -1,4 +1,4 @@
-SIDEARM 0.9.7 · "Recon" (Розвідка)
+SIDEARM 0.9.8 · "Recon" (Розвідка)
 "Switching to your sidearm is faster than opening a browser."
 
 START
