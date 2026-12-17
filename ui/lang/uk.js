@@ -532,7 +532,6 @@ window.SIDEARM_UK = {
 "10 min timer": "10 хв таймер",
 "or": "або",
 "Timer set": "Таймер запущено",
-"Market rate": "Ринковий курс",
 "The accent everywhere in Sidearm, and the window border. Pick a preset, or your own one or two colors.": "Акцент усюди в Sidearm і рамка вікна. Оберіть готовий колір або один-два власні.",
 "Your color": "Ваш колір",
 "Gradient color": "Колір градієнта",
@@ -954,7 +953,8 @@ window.SIDEARM_UK = {
 "Through Discord, Telegram or anywhere. It works for 24 hours.": "Через Discord, Telegram чи будь-де. Діє 24 години.",
 "This code is for one person. For another friend, make a new one.": "Цей код для однієї людини. Для іншого друга створіть новий.",
 "New code": "Новий код",
-"This code has been used already, or it’s more than a day old. Each code is for one person: ask your friend for a new one": "Цей код уже використано або йому більше доби. Кожен код для однієї людини: попросіть у друга новий"
+"This code has been used already, or it’s more than a day old. Each code is for one person: ask your friend for a new one": "Цей код уже використано або йому більше доби. Кожен код для однієї людини: попросіть у друга новий",
+"International rate": "Міжнародний курс"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],
@@ -1023,6 +1023,7 @@ window.SIDEARM_UK = {
 ["Open in {1} (Ctrl+Enter)", "Відкрити в {1} (Ctrl+Enter)"],
 ["Couldn't turn it on: {1}", "Не вдалося ввімкнути: {1}"],
 ["Downloading Sidearm {1}…", "Завантажую Sidearm {1}…"],
+["International rate · {1}", "Міжнародний курс · {1}"],
 ["Saved to Downloads: {1}", "Збережено в «Завантаження»: {1}"],
 ["Installing Sidearm {1}…", "Встановлюю Sidearm {1}…"],
 ["{1} isn't connected yet", "{1} ще не зʼєднався"],

@@ -225,7 +225,7 @@ namespace Sidearm
                 }
                 catch (Exception) { }
             };
-            Rates.Start();
+            Rates.Start(S.language != "uk");
         }
 
         // ───────────────────────── video pop-out ─────────────────────────

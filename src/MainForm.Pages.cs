@@ -569,6 +569,7 @@ namespace Sidearm
                     break;
                 case "language":
                     Lang.Load(S.language);
+                    Rates.SetInternational(S.language != "uk"); // 0.9.8: the NBU for Ukrainian, the international rate for English
                     if (tray != null) tray.ContextMenuStrip = BuildTrayMenu();
                     SendInit(); // the strip saves the new language and reloads itself
                     RefreshInjection();

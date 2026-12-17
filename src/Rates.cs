@@ -13,6 +13,7 @@ namespace Sidearm
     /// Exchange rates for "100 usd" in the bar: the National Bank of Ukraine's official rates
     /// (hryvnias for one unit of each currency), refreshed every few hours and kept in data\rates.json.
     /// If the NBU can't be reached, open.er-api.com is the fallback. Neither needs a key.
+    /// 0.9.8: the English version goes the other way round: the international rate first, the NBU as the fallback.
     /// </summary>
     internal static class Rates
     {
@@ -21,6 +22,10 @@ namespace Sidearm
         public static event Action Changed;
         static DateTime fetchedUtc = DateTime.MinValue;
         static bool busy;
+        /// <summary>0.9.8: true in the English version: open.er-api.com first.</summary>
+        public static bool International;
+        /// <summary>The source the language wants: "ER-API" in English, "NBU" in Ukrainian.</summary>
+        internal static string Preferred { get { return International ? "ER-API" : "NBU"; } }
 
         static string FilePath { get { return Path.Combine(Program.DataDir, "rates.json"); } }
 
@@ -32,8 +37,9 @@ namespace Sidearm
         }
 
         /// <summary>Load the saved copy, then refresh in the background if it's older than six hours.</summary>
-        public static void Start()
+        public static void Start(bool international)
         {
+            International = international;
             try
             {
                 if (File.Exists(FilePath))
@@ -52,7 +58,16 @@ namespace Sidearm
                 }
             }
             catch (Exception ex) { Log.Error("rates.json", ex); }
+            if (Uah != null && Source != Preferred) fetchedUtc = DateTime.MinValue; // a saved copy from the other source
             RefreshIfOld();
+        }
+
+        /// <summary>0.9.8: the language changed: fetch from the source it wants, unless that's what we have.</summary>
+        public static void SetInternational(bool on)
+        {
+            if (International == on) return;
+            International = on;
+            if (Source != Preferred) { fetchedUtc = DateTime.MinValue; RefreshIfOld(); }
         }
 
         public static void RefreshIfOld()
@@ -63,7 +78,7 @@ namespace Sidearm
             {
                 try
                 {
-                    if (FromNbu() || FromErApi())
+                    if (International ? FromErApi() || FromNbu() : FromNbu() || FromErApi())
                     {
                         fetchedUtc = DateTime.UtcNow;
                         Save();
