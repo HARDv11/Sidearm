@@ -77,6 +77,7 @@
   var host = null, root = null, card = null, current = null, seq = 0;
 
   window.addEventListener('mousemove', function (e) {
+    if (!e.isTrusted) return; // the joystick's own drag on a map
     mouse.x = e.clientX; mouse.y = e.clientY; pointerIn = true;
     if (altDown && !e.altKey && !altRelayed) altDown = false; // Alt was released outside the page
     if (altDown) schedule(260);
@@ -1051,7 +1052,7 @@
     joy.raf = requestAnimationFrame(joyTick);
   }
   var joySaveTimer = 0;
-  window.addEventListener('mousemove', function (e) { if (joy) { joy.mx = e.clientX; joy.my = e.clientY; } }, true);
+  window.addEventListener('mousemove', function (e) { if (joy && e.isTrusted) { joy.mx = e.clientX; joy.my = e.clientY; } }, true);
   onMouseMove(function (e) { if (joy) { joy.mx = e.clientX; joy.my = e.clientY; } }); // 0.9.8: also when the page cancelled the press
 
   function joyTick(t) {

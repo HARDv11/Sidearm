@@ -59,7 +59,10 @@ window.where=()=>[-ox,-oy];</script></body></html>`,
     await p.mouse.down({ button: 'middle' });
     r.joyOn = await p.evaluate(() => !!document.querySelector('sidearm-joystick'));
     await p.mouse.move(620, 470, { steps: 6 });
-    await p.waitForTimeout(500);
+    // it goes one way all the time: no jerking back and forth (its own made-up moves must not count as the mouse)
+    const track = [];
+    for (let i = 0; i < 12; i++) { track.push(await p.evaluate(() => where())); await p.waitForTimeout(60); }
+    r.steady = track.every((q, i) => i === 0 || q[0] >= track[i - 1][0] - 1e-9);
     await p.mouse.up({ button: 'middle' });
     await p.waitForTimeout(400);
     const after = await p.evaluate(() => where());
