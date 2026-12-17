@@ -288,6 +288,7 @@ namespace Sidearm
                         try { Clipboard.SetText(Json.Str(m, "text") ?? ""); } catch (Exception) { }
                         break;
                     case "invite":
+                        if (Json.Bool(m, "fresh")) Log.Info(RavenLog("made a new code"));
                         var inv = await RavenInvite();
                         ravenWin.Post(new { t = "invite", code = Json.Str(inv, "code"), expires = Json.Num(inv, "expires", 0) });
                         break;

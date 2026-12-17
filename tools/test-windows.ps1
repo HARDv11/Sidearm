@@ -1,4 +1,4 @@
-param([string[]]$Tests = @("TranslateUrlTest","LangTest","ShellTest","MigrateTest","UpdaterTest","RavenTest","DrawTest","MessagesTest"))
+param([string[]]$Tests = @("TranslateUrlTest","LangTest","ShellTest","MigrateTest","UpdaterTest","RavenTest","DrawTest","MessagesTest","ProvingGroundTest","Next098Test"))
 # A Windows stand-in for tests/run.sh: compiles Sidearm.exe with the .NET SDK's Roslyn compiler against .NET Framework 4.x
 # (no Mono needed) and runs the shell tests, then the Node tests. Not a release build: no icon, version info or PE stamp.
 #   powershell -ExecutionPolicy Bypass -File tools\test-windows.ps1

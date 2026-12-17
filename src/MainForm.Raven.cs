@@ -393,12 +393,15 @@ namespace Sidearm
             string key = Json.Str(c, "key"), dh = Json.Str(c, "dh");
             var f = raven.Find(key);
             if (f != null && f.status == "friend") throw new Exception("already a friend");
-            if (f == null)
+            bool isNew = f == null;
+            if (isNew)
             {
                 if (raven.Friends.Count >= RavenStore.MaxFriends) throw new Exception("64 friends is the limit");
                 f = new RavenStore.Friend { key = key, added = NowMs() };
                 raven.Friends.Add(f);
             }
+            // 0.9.8: what to put back if the post office refuses (a code someone else used first)
+            string oldDh = f.dh, oldStatus = f.status, oldAlias = f.alias, oldEn = f.wordsEn, oldUk = f.wordsUk;
             f.dh = dh;
             f.status = f.status == "request" ? "friend" : "waiting"; // they asked first and you had their code: done
             f.alias = Settings.CleanCallsign(alias);
@@ -406,8 +409,21 @@ namespace Sidearm
             var w = wo as Dictionary<string, object>;
             if (w != null) { f.wordsEn = JoinWords(w, "en"); f.wordsUk = JoinWords(w, "uk"); }
             RavenChanged(true, false);
-            await PushAllowed();
-            await RavenCall("request", new Dictionary<string, object> { { "code", code }, { "profile", Profile } });
+            try
+            {
+                await PushAllowed();
+                await RavenCall("request", new Dictionary<string, object> { { "code", code }, { "profile", Profile } });
+            }
+            catch (Exception ex)
+            {
+                // 0.9.8: no "waiting" friend left behind that will never answer
+                if (isNew) raven.Friends.Remove(f);
+                else { f.dh = oldDh; f.status = oldStatus; f.alias = oldAlias; f.wordsEn = oldEn; f.wordsUk = oldUk; }
+                RavenChanged(true, false);
+                try { await PushAllowed(); } catch (Exception) { }
+                Log.Info(RavenLog("friend request refused (" + ex.Message + "), took the friend back off the list"));
+                throw;
+            }
             Log.Info(RavenLog("sent a friend request"));
         }
 
@@ -425,6 +441,8 @@ namespace Sidearm
 
         async Task RavenRemove(string key)
         {
+            var f = raven.Find(key);
+            if (f != null) Log.Info(RavenLog(f.status == "waiting" ? "cancelled a friend request" : f.status == "request" ? "turned down a friend request" : "removed a friend"));
             raven.Forget(key);
             RavenChanged(true, true);
             try { await PushAllowed(); } catch (Exception ex) { Log.Info(RavenLog("couldn't update the friend list: " + ex.Message)); }

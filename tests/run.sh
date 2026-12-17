@@ -20,7 +20,7 @@ cp build/Sidearm/Sidearm.exe build/Sidearm/*.dll "$W"/
 echo "== clean links"
 mcs -nologo src/CleanLinks.cs tests/shell/CleanLinksTest.cs -out:"$W/CleanLinksTest.exe" 2>&1 | grep -v warning || true
 mono "$W/CleanLinksTest.exe" | tail -1
-for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest MessagesTest ProvingGroundTest; do
+for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest MessagesTest ProvingGroundTest Next098Test; do
   mcs -nologo -r:"$W/Sidearm.exe" -r:System.Core.dll -r:System.Drawing.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll -r:System.Web.Extensions.dll \
     tests/shell/$t.cs -out:"$W/$t.exe" 2>&1 | grep -v warning || true
 done
@@ -43,6 +43,8 @@ echo "== the test copy (Proving Ground)"
 mono ProvingGroundTest.exe | tail -1
 echo "== page key, message kinds, download names, settings ranges (0.9.8)"
 mono MessagesTest.exe | tail -1
+echo "== background music, media keys, prefixes (0.9.8)"
+mono Next098Test.exe | tail -1
 cd "$ROOT"
 # Raven end to end needs the post office: a local one from server/ (wrangler dev), if it can start
 echo "== Raven end to end (local post office)"

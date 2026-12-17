@@ -191,7 +191,7 @@ Everything the user can change lives in `data\settings.json`, and the settings p
 | `settings.json` | All settings, window position, `videoBounds` of the pop-out |
 | `session.json` | Open tabs and the active one (empty in amnesia mode) |
 | `sites.json` | Per-site choices: `allowAds`, `autoFog`, `forceDark`, `readerSize`, `noLookup`, `autoTranslate` |
-| `zoom.json` | Per-site zoom (`hoyolab.com`); per-host entries from before 0.8 still win for their host |
+| `zoom.json` | Per-site zoom (`wikipedia.org`); per-host entries from before 0.8 still win for their host |
 | `notes.txt` | 0.8: the start page's notes box (amnesia mode doesn't touch it) |
 | `pins.json` | 0.8: pinned sites, `[{ title, url, icon }]`; missing = the two examples |
 | `raven\identity.json` | 0.9: Raven's keys (two P-256 key pairs as JWK, made by `raven-core.js`). Whoever has this file can write as you. Not DPAPI-protected on purpose: CryptUnprotectData is what password stealers call, and scanners judge by it |
@@ -235,7 +235,7 @@ Each of these cost a build to learn. Read them before changing the area they tou
 - **Renaming a running exe is allowed; overwriting it isn't.** The updater renames every replaced file to `.old`, moves the new one in, and only deletes the `.old` files after the new version has run 30 s. It closes the page engine first so nothing in `ui\` is held open.
 - **Never dispose a view inside an engine event, or mid-suspend (0.8.1).** Disposing a WebView2 while the engine is still busy with it (a new-window request being answered, a `TrySuspendAsync` in flight) crashed the whole process in `EmbeddedBrowserWebView.dll` with an access violation, with nothing in our log. Close views only through `RetireView`: it hides the view and takes it off the window at once, and disposes it a moment later, after any suspend has finished. A page's new window always gets a fresh engine, never the spare.
 - **The engine's own link bubble can get stuck** when the pointer leaves the page for the strip (a separate window), so `IsStatusBarEnabled` is off and `inject.js` shows its own bubble; the strip sends `away` when the pointer reaches it.
-- **A page may close only a tab it opened (0.9).** `window.close()` raises `WindowCloseRequested`. After an unload or a restart a tab has a one-entry history, and Chromium lets any script close such a window: HoYoLAB's interactive map closed its own tab that way. Now only a tab made for a page's new-window request, in its first engine, honors it; every close and every refusal is logged.
+- **A page may close only a tab it opened (0.9).** `window.close()` raises `WindowCloseRequested`. After an unload or a restart a tab has a one-entry history, and Chromium lets any script close such a window: a game's interactive web map closed its own tab that way. Now only a tab made for a page's new-window request, in its first engine, honors it; every close and every refusal is logged.
 - **Moving a view between windows (0.9).** A pop-out takes the tab's own `WebView2` control: `content.Controls.Remove`, then the pop-out's `Controls.Add`. WinForms re-parents the window; in case it ever makes a new handle, `RepairParent` points the controller's `ParentWindow` at it. Before a pop-out closes, the view is taken out (`Release`), or closing the form would dispose it inside the close.
 - **Raven keeps the strip awake (0.9).** The engine and its WebSocket live in the strip page, so `SleepAll` skips the strip view while Raven runs. It's one idle page; nothing else changes.
 - **The post office needs CORS (0.9).** Sidearm's pages are on `https://sidearm.example`, so the browser asks first (OPTIONS) before a call with the `X-Sidearm-*` headers. The Worker answers with `Access-Control-Allow-*` and exposes `Date` (a client whose clock is off by more than 5 minutes fixes itself from it once). Node doesn't do CORS, so `tests/ui/raven-ui-test.js` runs the engine inside the real strip page to check it.
@@ -358,7 +358,7 @@ In [`CHANGELOG.md`](CHANGELOG.md), newest first. Every version name is in the lo
 - [ ] 0.9: a popped-out page keeps running and painting in its own window (look for "the view got a new window handle").
 - [ ] 0.9: Raven's side tabs stay glued to the window while it moves, and don't take the focus when clicked.
 - [ ] 0.9: Raven reconnects after the PC sleeps; real request counts in Cloudflare's metrics.
-- [ ] 0.9: the HoYoLAB map tab is kept now ("A page asked to close its tab, kept it" in the log).
+- [ ] 0.9: a web map tab that closed itself is kept now ("A page asked to close its tab, kept it" in the log).
 - [ ] 0.9.5: the pop-out strip drags, resizes from every edge, and its wheel changes the opacity.
 - [ ] 0.9.5: Raven's side tabs draw with smooth edges (layered window) and still don't take the focus; they go away with Sidearm.
 - [ ] 0.9.5: screenshots of the whole page on long pages (lazy images, sticky headers); "Screenshot: … → …" in the log.

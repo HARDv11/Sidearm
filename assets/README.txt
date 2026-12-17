@@ -89,8 +89,8 @@ NEW IN 0.9.0
                         Enter copies one again. Kept in memory only, never saved
   Glance buttons        round buttons beside a Glance: close, open here, new tab, your browser, copy link,
                         send to a friend
-  Fixed                 a page could close its own tab after a long holster or a restart (HoYoLAB's
-                        interactive map did): only a tab a page opened itself, in that session, may be closed
+  Fixed                 a page could close its own tab after a long holster or a restart (a game's
+                        web map did): only a tab a page opened itself, in that session, may be closed
                         by the page now. Failed page loads say why in the log
 
 NEW IN 0.8.2
@@ -116,7 +116,7 @@ NEW IN 0.8.0
   Notes                 a notes box on the start page that saves itself. In either bar, n <text>
                         (or note / н / нотатка) adds a line stamped with the time, without opening anything
   Pinned sites          tiles on the start page: + adds one, right-click a page -> Pin to start page,
-                        drag to reorder, x to remove (up to 12). HoYoLAB and LIGA:ZAKON are there as examples
+                        drag to reorder, x to remove (up to 12). A few sites are there as examples
   Wrong layout          typed нщгегиу? The bar offers "youtube" (and ghbdsn -> привіт)
   Quick bar             stretches out from your mouse, and leans a little toward it
   YouTube ads           muted, skipped to the end and Skip pressed (Settings -> Pages; uBlock Lite does

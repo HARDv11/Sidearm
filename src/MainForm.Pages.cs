@@ -349,10 +349,15 @@ namespace Sidearm
                             foreach (var kv in dict)
                             {
                                 var b = kv.Value as Dictionary<string, object>;
-                                string k = (kv.Key ?? "").Trim().ToLowerInvariant().TrimStart('!');
-                                string url = Json.Str(b, "url");
-                                if (k.Length == 0 || k.Length > 12 || k.Contains(" ") || url == null || !url.Contains("{q}") || !IsWebUrl(url.Replace("{q}", "x").Replace("{tl}", "uk").Replace("{sl}", "en"))) continue;
-                                bangs[k] = new Bang(Json.Str(b, "name") ?? k, url);
+                                string k = PrefixKey(kv.Key);
+                                string url = CleanText(Json.Str(b, "url"));
+                                if (k == null || url.Length == 0 || !url.Contains("{q}") || !IsWebUrl(url.Replace("{q}", "x").Replace("{tl}", "uk").Replace("{sl}", "en")))
+                                {
+                                    Log.Info("Prefix refused: " + Trim(kv.Key ?? "", 20) + " → " + Trim(url, 60));
+                                    continue;
+                                }
+                                string name = CleanText(Json.Str(b, "name"));
+                                bangs[k] = new Bang(name.Length > 0 ? name : k, url);
                             }
                             S.bangs = bangs;
                             S.Save();

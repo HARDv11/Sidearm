@@ -113,7 +113,8 @@ namespace Sidearm
         {
             if (tabs.Count >= S.maxTabs)
             {
-                var victim = tabs.Where(t => t != active).OrderBy(t => t.LastActive).FirstOrDefault();
+                // 0.9.8: a tab that's playing sound is never the one recycled
+                var victim = tabs.Where(t => t != active && !KeepAwake(t)).OrderBy(t => t.LastActive).FirstOrDefault();
                 if (victim != null)
                 {
                     Log.Info("Recycled a tab at the " + S.maxTabs + "-tab cap: " + HostOf(victim.Url));
@@ -171,7 +172,7 @@ namespace Sidearm
             {
                 if (other == tab || other.View == null) continue;
                 SetViewVisible(other.View, false);
-                SetMemoryLow(other, true); // background tabs give memory back straight away
+                SetMemoryLow(other, !KeepAwake(other)); // background tabs give memory back straight away, unless they're playing
                 bool asleep = other.View.CoreWebView2 != null && other.View.CoreWebView2.IsSuspended;
                 if (!asleep && other.SuspendTimer == null) ScheduleSuspend(other);
             }
@@ -265,11 +266,22 @@ namespace Sidearm
             {
                 StopSuspendTimer(tab);
                 if (tab == active || tab.View == null || tab.Closed) return;
+                if (KeepAwake(tab)) { Log.Info("Background tab kept awake: playing audio (" + Trim(tab.Title, 40) + ")"); return; } // rescheduled when it goes quiet
                 bool ok = await TrySuspend(tab.View);
                 if (ok) Log.Info("Background tab asleep: " + Trim(tab.Title, 40));
             };
             tab.SuspendTimer = timer;
             timer.Start();
+        }
+
+        /// <summary>
+        /// 0.9.8: a page you can hear (music, a video, a stream) is never put to sleep, unloaded or recycled,
+        /// and keeps the normal memory level, so background music doesn't stutter or stop when Sidearm is holstered.
+        /// A muted tab doesn't count: nobody is listening to it.
+        /// </summary>
+        static bool KeepAwake(Tab tab)
+        {
+            return tab != null && tab.Audible && !tab.Muted && !tab.Closed;
         }
 
         static void StopSuspendTimer(Tab tab)
@@ -356,6 +368,35 @@ namespace Sidearm
                 if (active != null && active.View != null) active.View.Focus();
             }
             catch (Exception ex) { Log.Error("Navigate", ex); }
+        }
+
+        /// <summary>
+        /// 0.9.8: text pasted from a chat or a web page can carry characters nobody sees (zero-width space, joiners,
+        /// a byte-order mark, a soft hyphen) and no-break spaces. They're dropped, and a no-break space counts as a space.
+        /// </summary>
+        internal static string CleanText(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new System.Text.StringBuilder(s.Length);
+            foreach (char c in s)
+            {
+                if (c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\u200E' || c == '\u200F' || c == '\u2060' || c == '\uFEFF' || c == '\u00AD') continue;
+                sb.Append(c == '\u00A0' || c == '\u202F' || c == '\u2007' ? ' ' : c);
+            }
+            return sb.ToString().Trim();
+        }
+
+        /// <summary>
+        /// 0.9.8: a prefix is any 1–12 characters without a space: letters in any alphabet, digits, symbols, emoji
+        /// ("yt", "ютуб", "♪", "c#"). A leading "!" is dropped, as you'd type it. Null when it can't be a prefix.
+        /// </summary>
+        internal static string PrefixKey(string raw)
+        {
+            string k = CleanText(raw).ToLowerInvariant().TrimStart('!');
+            if (k.Length == 0) return null;
+            foreach (char c in k) if (char.IsWhiteSpace(c) || char.IsControl(c)) return null;
+            if (new System.Globalization.StringInfo(k).LengthInTextElements > 12) return null;
+            return k;
         }
 
         static bool IsWebUrl(string url)
@@ -501,8 +542,8 @@ namespace Sidearm
                 if (tab == active) SetFullscreen(core.ContainsFullScreenElement);
             };
             // 0.9: a page may close only a tab that a page opened, and only in that first engine. After an unload or a
-            // restart the tab has a one-entry history, so Chromium lets any script close it: HoYoLAB's interactive map
-            // did exactly that, and the tab vanished.
+            // restart the tab has a one-entry history, so Chromium lets any script close it: a game's interactive web
+            // map did exactly that in a tester's log, and the tab vanished.
             bool mayClose = tab.IsGlance || tab.ForNewWindow && !tab.HadView;
             core.WindowCloseRequested += (sender, e) =>
             {
@@ -857,7 +898,7 @@ namespace Sidearm
             catch (Exception ex) { Log.Error("Save zoom", ex); }
         }
 
-        /// <summary>Zoom belongs to the whole site (wiki.hoyolab.com and www.hoyolab.com share it). Entries saved
+        /// <summary>Zoom belongs to the whole site (en.wikipedia.org and uk.wikipedia.org share it). Entries saved
         /// per host before 0.8 still win for their host.</summary>
         bool TryGetZoom(string host, out double z)
         {

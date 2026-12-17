@@ -60,7 +60,7 @@ Newest first. Every version name is in the log's `starting` line, so log entries
 
 **Fixed**
 
-- A page could close its own tab after a long holster or a restart (HoYoLAB's interactive map did, in a tester's log): see the gotcha. Failed page loads now say why (`WebErrorStatus`).
+- A page could close its own tab after a long holster or a restart (a game's interactive web map did, in a tester's log): see the gotcha. Failed page loads now say why (`WebErrorStatus`).
 
 **Server**
 
@@ -102,7 +102,7 @@ Newest first. Every version name is in the log's `starting` line, so log entries
 
 - **Updates from GitHub** (`Updater.cs`, `MainForm.Update.cs`): once a day Sidearm asks `api.github.com/repos/HARDv11/Sidearm/releases/latest`. A newer release shows a toast with an Update button (and a row in Settings → General with the release notes). Update downloads the `*-share-uk.zip`, checks it against the SHA-256 GitHub publishes for the asset (`digest`, or a `<zip>.sha256` asset), unpacks it into `data\update`, closes the page engine, swaps the files in (each replaced file kept as `.old`), and restarts with `--after-update <pid>`. The new copy deletes the `.old` files after 30 s; two failed starts put them back. `data\` is never touched.
 - **Notes** on the start page (one box, saved to `data\notes.txt`), and `n` / `note` / `н` / `нотатка` in both bars adds a time-stamped line.
-- **Pinned sites** on the start page (`data\pins.json`): a + tile, right-click a page → Pin to start page, drag to reorder, × to remove, up to 12. HoYoLAB and LIGA:ZAKON as examples.
+- **Pinned sites** on the start page (`data\pins.json`): a + tile, right-click a page → Pin to start page, drag to reorder, × to remove, up to 12. Two example sites.
 - **Wrong-layout fix** in `query.js` (`layoutFix`): `нщгегиу` offers `youtube`, `ghbdsn` offers `привіт`, judged by common letter pairs and vowels.
 - **Quick bar animation**: it stretches out from the pointer (ease-out with a slight overshoot) and leans toward the mouse while hovered. Off when Windows' animations are off.
 - **YouTube ad skipper** in `inject.js` (`youtubeAds`, only with Sidearm's own blocker): mutes the ad, jumps to its end, presses Skip.

@@ -31,9 +31,9 @@ console.log(Q.prettyNumber(1234567.891), Q.resolve('5 ft in cm',cfg).label);
 const v08 = [
  ['n buy potions','note','buy potions'], ['note call Vlad','note','call Vlad'], ['н купити зілля','note','купити зілля'],
  ['нотатка подзвонити','note','подзвонити'], ['n','search',null], ['нщгегиу','search','youtube'], ['нщгегиуюсщь','search','youtube.com'],
- ['путіршт','search','genshin'], ['рщнщдфи','search','hoyolab'], ['ghbdsn','search','привіт'], ['kfcrf','search','ласка'],
+ ['іеуфь','search','steam'], ['ащкяф','search','forza'], ['ghbdsn','search','привіт'], ['kfcrf','search','ласка'],
  ['привіт','search',null], ['текст','search',null], ['угу','search',null], ['hello','search',null], ['reddit','search',null],
- ['Ліга закон','search',null], ['genshin impact','search',null],
+ ['Ліга закон','search',null], ['forza horizon','search',null],
 ];
 for (const [inp, kind, val] of v08) {
   const r = Q.resolve(inp, cfg);

@@ -189,7 +189,7 @@ namespace Sidearm
             return (int)pid;
         }
 
-        /// <summary>The foreground app's process name, for log lines ("explorer", "GenshinImpact"); "?" if unknown.</summary>
+        /// <summary>The foreground app's process name, for log lines ("explorer", "ForzaHorizon5"); "?" if unknown.</summary>
         public static string ForegroundProcessName()
         {
             try { return System.Diagnostics.Process.GetProcessById(ForegroundProcessId()).ProcessName; }

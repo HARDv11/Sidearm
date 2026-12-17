@@ -198,6 +198,35 @@ namespace Sidearm
             return initTask;
         }
 
+        const string MediaKeysFeature = "HardwareMediaKeyHandling";
+
+        /// <summary>
+        /// The engine's command line. 0.9.8: media keys (Play/Pause, next, previous) and the Windows media flyout
+        /// reach the page that's playing. Chromium reads only the last --enable-features, so ours is merged into
+        /// one the user wrote in settings.json instead of being added beside it.
+        /// </summary>
+        internal static string BrowserArgs(string user, bool disableGpu)
+        {
+            var parts = new List<string>();
+            var features = new List<string> { MediaKeysFeature };
+            foreach (var p in (user ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (p.StartsWith("--enable-features=", StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (var f in p.Substring("--enable-features=".Length).Split(','))
+                        if (f.Length > 0 && !features.Contains(f)) features.Add(f);
+                }
+                else parts.Add(p);
+            }
+            // someone who switched it off on purpose keeps it off
+            bool off = System.Linq.Enumerable.Any(parts, p => p.StartsWith("--disable-features=", StringComparison.OrdinalIgnoreCase)
+                && Array.IndexOf(p.Substring("--disable-features=".Length).Split(','), MediaKeysFeature) >= 0);
+            if (off) features.Remove(MediaKeysFeature);
+            if (disableGpu && !parts.Contains("--disable-gpu")) parts.Add("--disable-gpu");
+            if (features.Count > 0) parts.Add("--enable-features=" + string.Join(",", features));
+            return string.Join(" ", parts);
+        }
+
         async Task InitializeAsync()
         {
             try
@@ -209,8 +238,8 @@ namespace Sidearm
                     ui = null; uiReady = false; env = null;
                     try { Controls.Remove(old); old.Dispose(); } catch (Exception) { }
                 }
-                string args = (S.browserArguments ?? "").Trim();
-                if (S.disableGpu) args = (args + " --disable-gpu").Trim();
+                string args = BrowserArgs(S.browserArguments, S.disableGpu);
+                Log.Info("Media keys: " + (args.Contains("HardwareMediaKeyHandling") ? "Play/Pause and the Windows media flyout go to the playing page" : "off"));
                 var options = new CoreWebView2EnvironmentOptions(args.Length > 0 ? args : null);
                 options.AreBrowserExtensionsEnabled = true; // Modern for Wikipedia, uBlock Origin Lite
                 if (S.language == "uk") options.Language = "uk"; // pages (Google first of all) answer in Ukrainian, not Windows' language
@@ -400,14 +429,20 @@ namespace Sidearm
             if (ui != null && !S.raven) views.Add(ui); // 0.9: with Raven on, the strip stays awake (it holds the connection)
             if (tabsView != null) views.Add(tabsView);
             if (glance != null && glance.View != null) views.Add(glance.View);
-            foreach (var t in tabs) if (t.View != null) views.Add(t.View);
+            int playing = 0;
+            foreach (var t in tabs)
+            {
+                if (t.View == null) continue;
+                if (KeepAwake(t)) { playing++; continue; } // 0.9.8: music keeps playing while holstered
+                views.Add(t.View);
+            }
             foreach (var f in Floats()) if (!f.Visible && f.View != null) views.Add(f.View); // hidden with Sidearm (Settings)
             foreach (var v in views)
             {
                 if (Visible) return;
                 if (await TrySuspend(v)) count++;
             }
-            Log.Info("Holstered: suspended " + count + " of " + views.Count + " views");
+            Log.Info("Holstered: suspended " + count + " of " + views.Count + " views" + (playing > 0 ? ", kept " + playing + " playing audio awake" : ""));
         }
 
         /// <summary>Views with a suspend in flight: closing one of those mid-suspend is a way to crash the engine.</summary>
@@ -459,11 +494,17 @@ namespace Sidearm
             if (Visible) return;
             CloseGlance();
             int n = 0;
-            foreach (var t in tabs) if (t.View != null) { DisposeView(t); n++; }
+            int kept = 0;
+            foreach (var t in tabs)
+            {
+                if (t.View == null) continue;
+                if (KeepAwake(t)) { kept++; continue; } // 0.9.8: an hour of music in the background is a normal evening
+                DisposeView(t); n++;
+            }
             if (quick != null && !quick.Visible) DropQuick(); // it's rebuilt the next time you call it up
             DropRavenWindow();
             unloaded = true;
-            Log.Info("Long holster: unloaded " + n + " tab views");
+            Log.Info("Long holster: unloaded " + n + " tab views" + (kept > 0 ? ", kept " + kept + " playing audio" : ""));
             GC.Collect();
         }
 

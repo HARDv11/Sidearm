@@ -127,7 +127,7 @@ namespace Sidearm
         static List<Pin> DefaultPins()
         {
             // two examples so the row isn't empty on day one; remove them with the ×
-            // 0.9.8: neutral ones that suit anyone (0.9.7 had HoYoLAB and LIGA:ZAKON); Wikipedia in your language
+            // 0.9.8: neutral ones that suit anyone (0.9.7 had two sites that were too particular); Wikipedia in your language
             string wiki = Lang.Code == "uk" ? "https://uk.wikipedia.org/" : "https://en.wikipedia.org/";
             return new List<Pin>
             {
