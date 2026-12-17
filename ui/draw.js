@@ -450,6 +450,7 @@
       var item = shaped.kind === 'line' || shaped.kind === 'arrow' ? extend(base, { k: shaped.kind, a: shaped.from, b: shaped.to })
         : shaped.kind === 'triangle' ? extend(base, { k: 'tri', pts: shaped.pts })
         : extend(base, { k: shaped.kind, x: shaped.x, y: shaped.y, w: shaped.w, h: shaped.h });
+      rawOf.set(item, it); // 0.9.8: Ctrl+Z gives back what you drew by hand
       commit(item, true);
       sparkle(item);
       return;
@@ -584,8 +585,21 @@
 
   // ───────────── undo, state ─────────────
 
-  function undo() { if (!doc.items.length) return; redoStack.push(doc.items.pop()); renderAll(); updateUndo(); setDirty(true); }
-  function redo() { if (!redoStack.length) return; doc.items.push(redoStack.pop()); renderAll(); updateUndo(); setDirty(true); }
+  // 0.9.8: undoing a shape the magic pen made puts your own stroke back first; the next undo takes that away
+  var rawOf = typeof WeakMap === 'function' ? new WeakMap() : { get: function () {}, set: function () {} };
+  function undo() {
+    if (!doc.items.length) return;
+    var last = doc.items[doc.items.length - 1], raw = rawOf.get(last);
+    if (raw) { doc.items[doc.items.length - 1] = raw; redoStack.push({ swapBack: last }); }
+    else redoStack.push(doc.items.pop());
+    renderAll(); updateUndo(); setDirty(true);
+  }
+  function redo() {
+    if (!redoStack.length) return;
+    var x = redoStack.pop();
+    if (x.swapBack) doc.items[doc.items.length - 1] = x.swapBack; else doc.items.push(x);
+    renderAll(); updateUndo(); setDirty(true);
+  }
   function updateUndo() { $('undo').disabled = !doc.items.length; $('redo').disabled = !redoStack.length; }
   $('undo').addEventListener('click', undo);
   $('redo').addEventListener('click', redo);

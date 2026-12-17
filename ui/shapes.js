@@ -136,12 +136,48 @@ var SidearmShapes = (function () {
     if (hook) return hook;
     var closed = chord < big * 0.3;
     if (!closed) return null;
+    // 0.9.8: before the template match, two plain measures that tell a square from a circle (the match alone
+    // turned hand-drawn squares into circles): how many sharp corners, and how much of its box the shape fills
+    // (a rectangle ~1, an ellipse ~0.785, a triangle ~0.5)
+    var corners = cornerCount(raw), fill = fillRatio(raw, b);
+    if (corners >= 4 && corners <= 5 && fill > 0.8) return { kind: 'rect', x: b.x, y: b.y, w: b.w, h: b.h };
+    if (corners === 3 && fill < 0.68) return { kind: 'triangle', pts: triangleCorners(raw) };
+    if (corners <= 1 && fill > 0.68 && fill < 0.88) return { kind: 'ellipse', x: b.x, y: b.y, w: b.w, h: b.h };
     var r = recognize(raw, null);
     if (!r || r.score < 0.72) return null;
-    if (r.name === 'circle' || r.name === 'circleBack') return { kind: 'ellipse', x: b.x, y: b.y, w: b.w, h: b.h };
+    if (r.name === 'circle' || r.name === 'circleBack') return corners >= 3 ? null : { kind: 'ellipse', x: b.x, y: b.y, w: b.w, h: b.h };
     if (r.name === 'square') return { kind: 'rect', x: b.x, y: b.y, w: b.w, h: b.h };
     if (r.name === 'triangle') return { kind: 'triangle', pts: triangleCorners(raw) };
     return null;
+  }
+
+  /** Sharp turns along a closed stroke: the direction changes by more than ~55° over a short stretch. */
+  function cornerCount(raw) {
+    var n = 64, p = (resample(raw.concat([raw[0]]), n + 1) || []).slice(0, n), k = 3, turn = [], i;
+    if (p.length < n) return 0;
+    for (i = 0; i < n; i++) {
+      var a = p[(i - k + n) % n], m = p[i], z = p[(i + k) % n];
+      var a1 = Math.atan2(m[1] - a[1], m[0] - a[0]), a2 = Math.atan2(z[1] - m[1], z[0] - m[0]);
+      var d = Math.abs(a2 - a1); if (d > Math.PI) d = 2 * Math.PI - d;
+      turn.push(d);
+    }
+    var count = 0, inside = false, start = -1;
+    // start counting where the stroke is straight, so a corner at the seam isn't counted twice
+    for (i = 0; i < n; i++) if (turn[i] < 0.5) { start = i; break; }
+    if (start < 0) return 0;
+    for (var j = 0; j < n; j++) {
+      var t = turn[(start + j) % n];
+      if (!inside && t > 0.96) { count++; inside = true; }
+      else if (inside && t < 0.6) inside = false;
+    }
+    return count;
+  }
+
+  /** The shape's area over its bounding box's. */
+  function fillRatio(raw, b) {
+    var area = 0, n = raw.length;
+    for (var i = 0; i < n; i++) { var a = raw[i], z = raw[(i + 1) % n]; area += a[0] * z[1] - z[0] * a[1]; }
+    return b.w * b.h > 0 ? Math.abs(area) / 2 / (b.w * b.h) : 0;
   }
 
   /** A line drawn and then a short stroke back at an angle: the tip of an arrow. */
@@ -177,6 +213,6 @@ var SidearmShapes = (function () {
     return [p1, p2, p3];
   }
 
-  return { N: N, normalize: normalize, recognize: recognize, tidy: tidy, resample: resample };
+  return { N: N, normalize: normalize, recognize: recognize, tidy: tidy, resample: resample, cornerCount: cornerCount, fillRatio: fillRatio };
 })();
 /*EXPORT*/if (typeof module !== 'undefined' && module.exports) module.exports = SidearmShapes;
