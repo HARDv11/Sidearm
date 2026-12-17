@@ -208,15 +208,15 @@
       c.beginPath(); c.arc(p[0][0], p[0][1], (p[0][2] || it.size) / 2, 0, Math.PI * 2); c.fill();
       return;
     }
-    if (it.tool === 'brush' || it.rainbow && it.tool !== 'marker') {
+    if (it.tool === 'brush' || it.pr || it.rainbow && it.tool !== 'marker') {
       var along = 0;
       for (var i = 1; i < p.length; i++) {
         var a = p[i - 1], b = p[i];
         along += Math.hypot(b[0] - a[0], b[1] - a[1]);
         c.strokeStyle = it.rainbow ? hue(it, along) : col;
-        c.lineWidth = it.tool === 'brush' ? ((a[2] || it.size) + (b[2] || it.size)) / 2 : it.size;
+        c.lineWidth = it.tool === 'brush' || it.pr ? ((a[2] || it.size) + (b[2] || it.size)) / 2 : it.size;
         c.beginPath();
-        if (i > 1 && it.tool !== 'brush') { var m0 = mid(p[i - 2], a), m1 = mid(a, b); c.moveTo(m0[0], m0[1]); c.quadraticCurveTo(a[0], a[1], m1[0], m1[1]); }
+        if (i > 1 && it.tool !== 'brush' && !it.pr) { var m0 = mid(p[i - 2], a), m1 = mid(a, b); c.moveTo(m0[0], m0[1]); c.quadraticCurveTo(a[0], a[1], m1[0], m1[1]); }
         else { c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
         c.stroke();
       }
@@ -349,8 +349,19 @@
   // ───────────── pointer ─────────────
 
   var cur = null, hover = null, panning = null, spaceDown = false;
+  // 0.9.8: graphics tablets. penAt: the last time a pen touched or hovered (palm rejection: a finger or palm on a
+  // touch screen is ignored while the pen is near); penSeen: the first pen event is reported once, for the log
+  var penAt = 0, penSeen = false;
+  stage.addEventListener('pointermove', function (e) { if (e.pointerType === 'pen') penAt = performance.now(); }, true);
+
+  /** The pen's pressure through a gentle curve: a light touch still leaves a line, a hard press doesn't blow up. */
+  function pressureOf(e) { return e.pointerType === 'pen' && e.pressure > 0 ? Math.pow(e.pressure, 0.75) : 0; }
 
   stage.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'pen') {
+      penAt = performance.now();
+      if (!penSeen) { penSeen = true; send({ t: 'draw-pen', pressure: e.pressure > 0 && e.pressure !== 0.5, eraser: !!(e.buttons & 32) }); }
+    } else if (e.pointerType === 'touch' && performance.now() - penAt < 600) { e.preventDefault(); return; } // the palm
     if (textBox) { commitText(); if (tool === 'text') return; }
     closePops();
     if (e.button === 1) return; // the middle button: Sidearm's scroll joystick
@@ -359,14 +370,18 @@
       stage.classList.add('panning'); stage.setPointerCapture(e.pointerId);
       return;
     }
-    if (e.button !== 0) return;
+    // the pen's eraser end (buttons 32, button 5) erases whatever tool is picked; its barrel button (2) does nothing here
+    var penEraser = e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32));
+    if (e.button !== 0 && !penEraser) return;
     var p = toDoc(e.clientX, e.clientY);
-    if (tool === 'text') { e.preventDefault(); openText(p, e.clientX, e.clientY); return; }
-    if (tool === 'stamp') { placeStamp(p); return; }
+    if (!penEraser && tool === 'text') { e.preventDefault(); openText(p, e.clientX, e.clientY); return; }
+    if (!penEraser && tool === 'stamp') { placeStamp(p); return; }
     e.preventDefault();
     stage.setPointerCapture(e.pointerId);
-    var it = { k: 'stroke', tool: tool, color: currentColor(), size: sizeOf(), pts: [], rainbow: rainbow && tool !== 'eraser', hue: Math.floor(Math.random() * 360) };
-    cur = { it: it, last: null, t: performance.now(), shift: e.shiftKey, w: it.size };
+    var t = penEraser ? 'eraser' : tool;
+    var it = { k: 'stroke', tool: t, color: currentColor(), size: penEraser ? sizeOf('eraser') : sizeOf(), pts: [], rainbow: rainbow && t !== 'eraser', hue: Math.floor(Math.random() * 360) };
+    if (e.pointerType === 'pen' && t !== 'marker') it.pr = 1; // widths per point, from the pen's pressure
+    cur = { it: it, last: null, t: performance.now(), shift: e.shiftKey, w: it.size, pen: e.pointerType === 'pen', sx: 0, sy: 0 };
     addPoint(e, p);
     $('empty').classList.add('gone');
   });
@@ -388,22 +403,29 @@
 
   function addPoint(e, p) {
     var it = cur.it, pts = it.pts, last = pts[pts.length - 1];
+    // 0.9.8: a pen's line is steadied a little (a tablet reports every tremble); the mouse is drawn as it moves
+    if (cur.pen && last) { p = [cur.sx + (p[0] - cur.sx) * 0.55, cur.sy + (p[1] - cur.sy) * 0.55]; }
+    if (cur.pen) { cur.sx = p[0]; cur.sy = p[1]; }
     if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.6 * unit) return;
-    var w = it.size;
+    var w = it.size, pr = pressureOf(e);
     if (it.tool === 'brush') {
       // slow = more paint: width follows speed, smoothed; a pen tablet's pressure wins when there is one
       var now = performance.now(), dt = Math.max(1, now - cur.t), v = last ? Math.hypot(p[0] - last[0], p[1] - last[1]) / dt / unit : 0;
       cur.t = now;
-      var target = e.pointerType === 'pen' && e.pressure > 0 ? it.size * (0.3 + e.pressure * 1.3) : it.size * Math.max(0.35, Math.min(1.5, 1.5 - v * 0.55));
+      var target = pr ? it.size * (0.3 + pr * 1.3) : it.size * Math.max(0.35, Math.min(1.5, 1.5 - v * 0.55));
       cur.w = last ? cur.w + (target - cur.w) * 0.3 : it.size * 0.6;
       w = cur.w;
-    } else if (e.pointerType === 'pen' && e.pressure > 0 && it.tool === 'pen') w = it.size * (0.5 + e.pressure);
-    pts.push([round1(p[0]), round1(p[1]), round1(w)]);
-    if (pts.length > 6000) return;
+    } else if (pr && (it.tool === 'pen' || it.tool === 'eraser')) {
+      // 0.9.8: pressure on the pen and the eraser too, eased so one jumpy reading doesn't make a blob
+      var tw = it.size * (0.35 + pr * 1.05);
+      cur.w = last ? cur.w + (tw - cur.w) * 0.5 : tw;
+      w = cur.w;
+    }
+    pts.push([round1(p[0]), round1(p[1]), round1(w)]); // 0.9.8: no cap on points: a long stroke keeps drawing
     // what's drawn so far: straight onto the ink (pen, brush, eraser); the marker on the live layer (it's see-through as a whole)
     if (it.tool === 'marker') { var c = liveCtx(); draw(c, it); return; }
     if (pts.length >= 2) {
-      var c2 = inkCtx(), seg = { k: 'stroke', tool: it.tool, color: it.color, size: it.size, rainbow: it.rainbow, hue: it.hue, pts: pts.slice(Math.max(0, pts.length - 3)) };
+      var c2 = inkCtx(), seg = { k: 'stroke', tool: it.tool, color: it.color, size: it.size, rainbow: it.rainbow, hue: it.hue, pr: it.pr, pts: pts.slice(Math.max(0, pts.length - 3)) };
       if (it.rainbow) seg.hue = (it.hue + pathLen(pts.slice(0, Math.max(1, pts.length - 2))) * 0.45) % 360;
       draw(c2, seg);
     } else draw(inkCtx(), it);

@@ -107,6 +107,7 @@ body.draw {
     radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 1.4px) 0 0 / 22px 22px,
     var(--page);
   outline: none;
+  touch-action: none; /* 0.9.8: a pen stroke is a stroke, never a pan or a scroll the browser takes for itself */
 }
 .dw-stage.pan { cursor: grab; }
 .dw-stage.panning { cursor: grabbing; }

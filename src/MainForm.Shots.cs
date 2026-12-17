@@ -291,6 +291,10 @@ namespace Sidearm
                     case "draw-close":
                         CloseTab(tab, true);
                         break;
+                    case "draw-pen":
+                        // 0.9.8: no pressure usually means Windows Ink is off in the tablet's driver
+                        Log.Info("Pen: " + (Json.Bool(m, "pressure") ? "pressure ok" : "no pressure (Windows Ink off in the tablet driver?)") + (Json.Bool(m, "eraser") ? ", eraser end" : ""));
+                        break;
                 }
             }
             catch (Exception ex)
