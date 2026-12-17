@@ -543,7 +543,7 @@ namespace Sidearm
             };
             // 0.9: a page may close only a tab that a page opened, and only in that first engine. After an unload or a
             // restart the tab has a one-entry history, so Chromium lets any script close it: a game's interactive web
-            // map did exactly that in a tester's log, and the tab vanished.
+            // map did exactly that, and the tab vanished.
             bool mayClose = tab.IsGlance || tab.ForNewWindow && !tab.HadView;
             core.WindowCloseRequested += (sender, e) =>
             {

@@ -19,7 +19,7 @@ const friends = [
   { key: K('d'), name: 'Тарас', callsign: 'Тарас', alias: '', av: 2, pinned: false, status: 'waiting', unread: 0, lastAt: 0, last: '' },
   { key: K('e'), name: '?', callsign: 'Борис', alias: '', av: 2, pinned: false, status: 'request', unread: 0, lastAt: 0, last: '', wordsEn: 'lizard · mole · needle · mill', wordsUk: 'ящірка · кріт · голка · млин' }
 ];
-const state = { t: 'state', on: true, online: true, ready: true, title: LANG === 'uk' ? 'Ворон' : 'Raven', me: { name: 'Knight', av: 0, key: K('z') },
+const state = { t: 'state', on: true, online: true, ready: true, title: LANG === 'uk' ? 'Ворон' : 'Raven', me: { name: 'Scout', av: 0, key: K('z') },
   friends, replies: LANG === 'uk' ? ['Так', 'Ні', '5 хв'] : ['Yes', 'No', '5 min'], lang: LANG, page: { url: 'https://en.wikipedia.org/wiki/Kyiv', title: 'Kyiv - Wikipedia' } };
 const chat = { t: 'chat', key: K('a'), msgs: [
   { id: '1', mine: false, text: 'Ти вже бачив новий патч?', at: now - 3600000, state: '' },
@@ -103,7 +103,7 @@ const results = {};
   await n.addInitScript(stub);
   await n.goto(BASE + 'newtab.html');
   await n.evaluate(() => {
-    window.__deliver({ t: 'pins', list: [{ title: 'Wikipedia', url: 'https://uk.wikipedia.org/', icon: '' }, { title: 'LIGA:ZAKON', url: 'https://ligazakon.net/', icon: '' }] });
+    window.__deliver({ t: 'pins', list: [{ title: 'Wikipedia', url: 'https://uk.wikipedia.org/', icon: '' }, { title: 'YouTube', url: 'https://www.youtube.com/', icon: '' }] });
     window.__deliver({ t: 'notes', text: '' });
   });
   await n.evaluate(h => window.__deliver({ t: 'raven-home', raven: h }), { on: true, title: state.title, requests: 1, total: 3,
@@ -127,7 +127,7 @@ const results = {};
   await s.setViewportSize({ width: 900, height: 900 });
   await s.addInitScript(stub);
   await s.goto(BASE + 'settings.html');
-  await s.evaluate(([lang, title]) => window.__deliver({ t: 'settings', s: { raven: true, ravenName: 'raven', callsign: 'Knight', avatar: 0, ravenHome: 'pinned', ravenTabs: true, quickReplies: '', theme: 'dark', language: lang, bangs: {}, searchUrl: '' },
+  await s.evaluate(([lang, title]) => window.__deliver({ t: 'settings', s: { raven: true, ravenName: 'raven', callsign: 'Scout', avatar: 0, ravenHome: 'pinned', ravenTabs: true, quickReplies: '', theme: 'dark', language: lang, bangs: {}, searchUrl: '' },
     version: '0.9.0', raven: { on: true, online: true, ready: true, title, friends: 3, requests: 1 }, sites: {}, update: { current: '0.9.0', status: 'Up to date' }, shortcuts: {} }), [LANG, state.title]);
   await s.waitForTimeout(250);
   const box = await s.evaluate(() => { const r = document.getElementById('raven').getBoundingClientRect(); return { y: r.top + scrollY, h: r.height }; });

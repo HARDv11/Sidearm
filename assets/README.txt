@@ -330,7 +330,7 @@ FILES
   data\extensions\      your imported copy of Modern for Wikipedia
   data\raven\          Raven: your keys (identity.json), friends and messages (pictures in pics\). Never share it
   data\notes\drawings\ drawings and marked-up screenshots (each: .json to keep editing, .png, a thumbnail)
-  data\sidearm.log      what happened; send me this when something breaks
+  data\sidearm.log      what happened; attach it to a bug report on GitHub Issues
   data\webview\         browser profile (cookies, cache). Separate from your main browser.
   ui\                   everything you see. ui\sidearm.css is the whole theme (dark + light).
   ui\fonts\             NV Bitter, NV Jost, Sourcerer (eBook Fonts by Nico Verbruggen, OFL)
@@ -349,7 +349,7 @@ ADS AND TRACKERS
 
 KNOWN LIMITS IN THIS BUILD
   Ghost mode makes the window layered (that's how Windows does see-through + click-through). If pages
-  go blank in ghost mode, tell me: there's another way to draw it.
+  go blank in ghost mode, please report it on GitHub Issues: there's another way to draw it.
   Gestures that start inside some embedded frames (a YouTube player) may not register; start outside.
   Browsers are found through the registry and the usual install folders; if Ctrl+Enter opens your
   default browser instead of the one you picked, paste its .exe path in Settings -> Links.

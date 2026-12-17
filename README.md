@@ -80,6 +80,10 @@ The result is in `build/Sidearm/`. Layout:
 - Exchange rates: the National Bank of Ukraine
 - Raven's avatars: four by the Sidearm project, the waves on the shore by **soikach**
 
+## License
+
+Sidearm's own code is under the [MIT License](LICENSE). The third-party components above keep their own licenses.
+
 ---
 
 ## Українська
@@ -151,7 +155,8 @@ Sidearm збирається компілятором Mono під .NET Framework
 | `assets/` | Іконка, маніфест, README для архіву |
 | `lib/` | WebView2 SDK 1.0.3856.49 (Microsoft) |
 | `tests/` | Тести, що запускаються на Linux: `tests/run.sh` |
-| `docs/DEVELOPMENT.md` | Посібник розробника (англійською): архітектура, протокол повідомлень, підводні камені, історія змін |
+| `docs/DEVELOPMENT.md` | Посібник розробника (англійською): архітектура, протокол повідомлень, підводні камені |
+| `docs/CHANGELOG.md` | Що змінилося в кожній версії |
 
 ### Сторонні компоненти
 
@@ -162,3 +167,7 @@ Sidearm збирається компілятором Mono під .NET Framework
 - [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPLv3): лише якщо обрати його в налаштуваннях; завантажується з офіційного GitHub
 - Курси валют: Національний банк України
 - Аватари Ворона: чотири від проєкту Sidearm, хвилі на березі малювала **soikach**
+
+### Ліцензія
+
+Власний код Sidearm поширюється за [ліцензією MIT](LICENSE). Сторонні компоненти вище мають власні ліцензії.

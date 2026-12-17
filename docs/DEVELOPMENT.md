@@ -261,7 +261,7 @@ Each of these cost a build to learn. Read them before changing the area they tou
 **Tooling**
 
 - **Mono, not dotnet:** `mcs` compiles C# up to about version 7 and nothing can be fetched from NuGet, so stick to the framework and the three WebView2 DLLs.
-- **Headless Chromium** for UI tests needs `--headless=new` and the binary at `/opt/pw-browsers/chromium`.
+- **Headless Chromium** for UI tests needs `--headless=new`. The tests look for the browser in the `CHROMIUM` environment variable (Playwright's own Chromium works).
 - **CSS edits are dangerous:** a replace once matched the light-theme block instead of the base and wiped most of `sidearm.css`. Check counts before replacing, and keep a backup copy.
 - **A page that cancels `pointerdown` gets no mouse events at all (0.9.8).** That's the Pointer Events spec: no `mousedown`, `mousemove` or `mouseup` for that press. Web maps do it, so the joystick and gestures, listening for mouse events, never saw the press. `inject.js` listens for `pointerdown`/`pointerup` (mouse only) in the capture phase on the window first, and for the mouse event as the fallback (a second button pressed while one is held fires only `mousedown`); `onButton` makes sure each press is handled once. On the pointer event it calls only `stopPropagation`, never `preventDefault`: that would cancel the mouse event that follows, which is where the engine's autoscroll is stopped.
 - **Chromium reads only the last `--enable-features` (0.9.8).** Sidearm's own features are merged into the one in `browserArguments` (`BrowserArgs`); a feature in `--disable-features` stays off.
@@ -280,7 +280,7 @@ WebView2 doesn't run on Linux, so the shell itself is only exercised on Windows.
 | Clean links | A Mono test that compiles `src/CleanLinks.cs` with 18 cases (utm, fbclid, YouTube `si`, Google and Facebook redirects, Amazon `/ref=`) | all pass |
 | Shell logic by reflection | A Mono test that loads `Sidearm.exe`: `TranslateUrl` / `OriginalOf`, `Lang.T` on new strings, settings validation, `VideoEmbedUrl`, `TranslateBatch` with a fake `Lookup.Fetch`, NBU and ER-API parsing with a fake `Rates.Fetch`, the chime WAV, `Clock` | all pass |
 | Filter engine, look-up parsing | Mono harnesses with the real lists and canned API responses | correct block / allow; about 0.5 s to build the engine |
-| The strip, quick bar, start page, settings, page script | Playwright-core with `/opt/pw-browsers/chromium --headless=new`, serving `ui/` from `python3 -m http.server` on 127.0.0.1 (localStorage needs a real origin) with a stub `window.chrome.webview` that records `postMessage` and replays shell messages; run once in English and once with `sidearm.lang = uk` | screenshots look right; zero DOM mutations in `#tabs` over 20 busy `tabs` messages; the recorded messages match the protocol |
+| The strip, quick bar, start page, settings, page script | Playwright-core with headless Chromium (`CHROMIUM`, `--headless=new`), serving `ui/` from `python3 -m http.server` on 127.0.0.1 (localStorage needs a real origin) with a stub `window.chrome.webview` that records `postMessage` and replays shell messages; run once in English and once with `sidearm.lang = uk` | screenshots look right; zero DOM mutations in `#tabs` over 20 busy `tabs` messages; the recorded messages match the protocol |
 | Raven end to end | `tests/raven.test.mjs` against `wrangler dev --local` (the `server/` folder): two Sidearms pair with a code, compare words, talk both ways, offline delivery, acks, refusals, too-long messages | all pass |
 | Raven's files and settings | `tests/shell/RavenTest.cs` by reflection: the store's save / load / caps / cleaning, call sign and quick-reply cleaning, setting fallbacks, the wing's SVG path | all pass |
 | Shapes | `tests/shapes.test.js`: circles both ways, squares, triangles, ticks, Z and zigzags drawn by a shaky hand from different starts; straight flicks and L-strokes that must not be shapes; a custom gesture; the magic pen's line, arrow, ellipse, box and triangle | all pass |
@@ -329,7 +329,7 @@ Since 0.8, Sidearm updates itself from this repository's **GitHub Releases**. No
 2. Bump the version: the three assembly attributes and `Version` in `src/Program.cs`, the title of `assets/README.txt` and its "NEW IN" section, and `docs/CHANGELOG.md`. Build again.
 3. `tools/release.sh`. Upload the four files it made (two zips, two `.sha256`), not older copies: each `.sha256` belongs to its own zip.
 4. Commit and push to `main`.
-5. On GitHub: Releases → Draft a new release → tag `v<ver>` on `main` → title `Sidearm <ver> · <name>` → notes → attach the four files → **Publish release**. (A Claude session can push code but gets 403 when it tries to create a release, so this step is done by hand. A GitHub Actions workflow that builds and publishes on a tag push would remove it; not tried yet.)
+5. On GitHub: Releases → Draft a new release → tag `v<ver>` on `main` → title `Sidearm <ver> · <name>` → notes → attach the four files → **Publish release**. This step is manual for now; a GitHub Actions workflow that builds and publishes on a tag push could automate it.
 6. Check that it arrived: in a running copy, Settings → General → Updates → Check now should say the new version is out. Then read `data\sidearm.log` after the update: `Update <ver>: … files swapped in`, then `Updated from <old> to <ver>` about 30 s after the restart.
 
 **If an update goes wrong on someone's PC.** Install failures put every file back and leave `data\update\failed.txt`, which the old version shows as a tray message at its next start. A new version that fails to start twice in a row is rolled back by itself (its log says `didn't start properly twice`). Replaced files sit next to the new ones as `*.old` until the new version has run for 30 s.
@@ -340,39 +340,17 @@ In [`CHANGELOG.md`](CHANGELOG.md), newest first. Every version name is in the lo
 
 ## Roadmap
 
-**Unconfirmed on Windows** (check the logs)
+**Still to confirm on Windows** (from the logs; bugs and requests go to [GitHub Issues](https://github.com/HARDv11/Sidearm/issues))
 
-- [ ] Ghost mode renders pages while see-through. If they go blank, replace the layered window with a DWM-thumbnail overlay.
-- [ ] Gestures suppress the right-click menu after a stroke on a real mouse.
-- [ ] Gemini fill-in still finds the prompt box (it depends on Gemini's page layout).
-- [ ] Browser detection on other PCs (App Paths, Start-menu registration, usual folders).
-- [ ] Warm start and the spare tab: is the memory cost acceptable in practice?
-- [ ] 0.7: the strip no longer flickers when pinned over a game.
-- [ ] 0.7: dragging the strip with the Windows move loop, including a quick click that shouldn't start a move.
-- [ ] 0.7: the quick bar hides and hands focus back to a full-screen game. Alt+Space is taken by PowerToys Run where it's installed; the key can be changed in Settings.
-- [ ] 0.7: Google's batch translate keeps one line per text, and a long page doesn't hit the 429 limit.
-- [ ] 0.7: re-scan the new zip on VirusTotal.
-- [ ] 0.8: the strip and quick bar paint after a draw with hardware acceleration off (look for "kicked it" in the log).
-- [ ] 0.8: the first real update (0.8.0 → 0.8.1): download, swap, restart, `.old` files gone after 30 s.
-- [ ] 0.8: the quick bar's stretch animation looks smooth with a web view inside (it resizes the window ~10 times).
-- [ ] 0.8: Alt relayed from the command bar reaches the page (mouse events keep coming while the bar has focus).
-- [ ] 0.8: the YouTube ad skipper still finds YouTube's player classes.
-- [ ] 0.9: the first update through the Update button (0.8.2 → 0.9.0): "files swapped in", then "Updated from 0.8.2 to 0.9.0".
-- [ ] 0.9: a popped-out page keeps running and painting in its own window (look for "the view got a new window handle").
-- [ ] 0.9: Raven's side tabs stay glued to the window while it moves, and don't take the focus when clicked.
-- [ ] 0.9: Raven reconnects after the PC sleeps; real request counts in Cloudflare's metrics.
-- [ ] 0.9: a web map tab that closed itself is kept now ("A page asked to close its tab, kept it" in the log).
-- [ ] 0.9.5: the pop-out strip drags, resizes from every edge, and its wheel changes the opacity.
-- [ ] 0.9.5: Raven's side tabs draw with smooth edges (layered window) and still don't take the focus; they go away with Sidearm.
-- [ ] 0.9.5: screenshots of the whole page on long pages (lazy images, sticky headers); "Screenshot: … → …" in the log.
-- [ ] 0.9.5: the download box with real sign-ins (GitHub release assets, a mod site, Google Images originals); "Download box: N saved" in the log.
-- [ ] 0.9.5: the joystick replaces Chromium's own middle-button autoscroll everywhere (no double scrolling).
-- [ ] 0.9.5: a quick quit after an update no longer counts ("quit before the engine started; this start doesn't count").
+- Ghost mode keeps rendering pages while see-through. If they go blank, replace the layered window with a DWM-thumbnail overlay.
+- Gestures suppress the right-click menu after a stroke on a real mouse.
+- Gemini fill-in and the YouTube ad skipper still match those sites' current layouts.
+- Browser detection on other PCs (App Paths, Start-menu registration, usual folders).
+- Raven reconnects after the PC sleeps.
 
 **Ideas on the table**
 
 - Glance's round buttons with smooth edges too (they're a child control: a layered child window or a painted backdrop).
-
 - Code signing (for example SignPath's free open-source plan): the real fix for SmartScreen and scanner guesses.
 - Translate whole sentences in place even when they contain links or bold words (needs an HTML-aware endpoint).
 - A redesign of the icons and layouts.

@@ -1042,7 +1042,7 @@
     var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
     return m ? 'rgba(' + parseInt(m[1], 16) + ',' + parseInt(m[2], 16) + ',' + parseInt(m[3], 16) + ',' + a + ')' : 'rgba(212,162,76,' + a + ')';
   }
-  /** The box from Knight's sketch: a light fill and four thick corner brackets. */
+  /** The box from the design sketch: a light fill and four thick corner brackets. */
   function cornerBox(color) {
     var host = document.createElement('sidearm-select');
     host.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483646;pointer-events:none;display:block;';

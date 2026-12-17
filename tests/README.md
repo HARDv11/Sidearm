@@ -7,7 +7,7 @@ tests/run.sh       # query.js, clean links, translate URLs, Ukrainian strings, s
 tests/run.sh ui    # + the UI test in English and Ukrainian (screenshots in tests/ui/shots/)
 ```
 
-Needs `node`, Mono (`mcs`, `mono`) and the build tools from `build.sh`. The UI test also needs `playwright-core` (installed on first run) and a Chromium. It looks in `/opt/pw-browsers/chromium` unless you set `CHROMIUM=/path/to/chrome`. The UI test serves `ui/` on `http://127.0.0.1:8765` because localStorage needs a real origin.
+Needs `node`, Mono (`mcs`, `mono`) and the build tools from `build.sh`. The UI test also needs `playwright-core` (installed on first run) and a Chromium. Point it at one with `CHROMIUM=/path/to/chrome` (Playwright's own Chromium works). The UI test serves `ui/` on `http://127.0.0.1:8765` because localStorage needs a real origin.
 
 | File | What it checks |
 | --- | --- |

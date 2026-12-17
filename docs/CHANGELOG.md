@@ -89,7 +89,7 @@ Newest first. Every version name is in the log's `starting` line, so log entries
 
 **Fixed**
 
-- A page could close its own tab after a long holster or a restart (a game's interactive web map did, in a tester's log): see the gotcha. Failed page loads now say why (`WebErrorStatus`).
+- A page could close its own tab after a long holster or a restart (a game's interactive web map did): see the gotcha. Failed page loads now say why (`WebErrorStatus`).
 
 **Server**
 
