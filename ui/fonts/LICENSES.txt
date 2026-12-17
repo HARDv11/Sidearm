@@ -4,6 +4,9 @@ https://github.com/nicoverbruggen/ebook-fonts
 NV Bitter: based on Bitter by Sol Matas. NV Jost: based on Jost by Owen Earl (indestructible type*).
 Sourcerer: based on Source Serif 4 by Adobe. All are licensed under the SIL Open Font License 1.1.
 
+Sidearm 0.9.8 added the Ukrainian letters NV Jost lacks (І і Ї ї Є є Ґ ґ), built from its own Latin I i Ï ï,
+a mirrored Э э and Г г with an upturn (tools/jost_uk.py). The modified files stay under the same licence.
+
 NV_Bitter: Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro)
 NV_Jost: Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
 Sourcerer: Source Serif 4 (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
