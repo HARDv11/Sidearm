@@ -15,6 +15,7 @@
   var drafts = {};       // key → what you were typing
   var addTab = 'invite', invite = null, codeInfo = null, codeText = '', aliasText = '', busy = false, errorText = '';
   var peekTimer = 0, peekHeld = false;
+  var friendMenu = 0;      // 0.9.8: 0 closed, 1 the menu, 2 asking to confirm
 
   // ───────────── little helpers ─────────────
 
@@ -67,7 +68,7 @@
   function close() { send({ t: 'close' }); }
   function setMode(mode, key, focus) {
     view.mode = mode; view.key = key || null;
-    errorText = '';
+    errorText = ''; friendMenu = 0;
     if (mode !== 'peek') stopPeekTimer();
     send({ t: 'mode', mode: mode, key: key || null, focus: !!focus });
     render();
@@ -190,8 +191,15 @@
     var pin = iconButton('rv-icon' + (f.pinned ? ' on' : ''), 'rv-star', f.pinned ? T('Pinned: their messages come first on the start page') : T('Pin: their messages come first on the start page'),
       function () { send({ t: 'pin', key: f.key, on: !f.pinned }); });
     who.appendChild(pin);
+    // 0.9.8: ⋯ → remove the friend, or cancel a request they never answered
+    var dots = button('rv-icon rv-dots' + (friendMenu ? ' on' : ''), null, function () { friendMenu = friendMenu ? 0 : 1; render(); },
+      f.status === 'waiting' ? T('Cancel the request') : T('More'));
+    dots.appendChild(el('i')); dots.appendChild(el('i')); dots.appendChild(el('i'));
+    dots.setAttribute('aria-expanded', friendMenu ? 'true' : 'false');
+    who.appendChild(dots);
     who.appendChild(iconButton('rv-icon', 'rv-x', T('Close (Esc)'), close));
     wrap.appendChild(who);
+    if (friendMenu) wrap.appendChild(friendMenuBox(f));
 
     var thread = el('div', 'rv-thread');
     var msgs = chats[f.key] || [], lastDay = '';
@@ -250,6 +258,27 @@
     SidearmPicture.fromBlob(blob).then(function (r) {
       send({ t: 'sendPic', key: key, data: r.data, w: r.w, h: r.h, text: caption || '' });
     }, function (e) { errorText = T(e.message === 'too big' ? 'This picture is too big to send' : 'That isn\u2019t a picture Sidearm can send'); render(); });
+  }
+
+  /** 0.9.8: the ⋯ menu under a friend's name: one action, then "are you sure?". */
+  function friendMenuBox(f) {
+    var waiting = f.status === 'waiting';
+    var box = el('div', 'rv-menu');
+    var go = function () { send({ t: 'remove', key: f.key }); setMode('list', null, true); };
+    if (friendMenu === 1) {
+      box.appendChild(button('rv-btn small danger', waiting ? 'Cancel the request' : 'Remove from friends', function () { friendMenu = 2; render(); }));
+    } else {
+      var q = el('p', 'rv-note');
+      q.textContent = (waiting ? T('Cancel the request to {1}? You can add them again with a new code.')
+        : T('Remove {1} from friends? Your messages with them are deleted on this PC.')).replace('{1}', f.name);
+      q.setAttribute('data-raw', '');
+      box.appendChild(q);
+      var acts = el('div', 'rv-actions');
+      acts.appendChild(button('rv-btn small danger', waiting ? 'Cancel the request' : 'Remove from friends', go));
+      acts.appendChild(button('rv-btn small', 'Keep', function () { friendMenu = 0; render(); }));
+      box.appendChild(acts);
+    }
+    return box;
   }
 
   // ───────────── all friends ─────────────
@@ -349,7 +378,12 @@
       var cp = iconButton('rv-copyb', 'rv-copy', T('Copy the code'), function () { if (invite) { send({ t: 'copy', text: invite.code }); cp.classList.add('done'); setTimeout(function () { cp.classList.remove('done'); }, 1200); } });
       row.appendChild(cp);
       body.appendChild(row);
-      body.appendChild(el('p', 'rv-note', 'Through Discord, Telegram or anywhere. It works once, for 24 hours.'));
+      body.appendChild(el('p', 'rv-note', 'Through Discord, Telegram or anywhere. It works for 24 hours.'));
+      // 0.9.8: a second friend who used the same code was never seen; say it plainly and make another easy
+      var one = el('div', 'rv-one');
+      one.appendChild(el('p', 'rv-note strong', 'This code is for one person. For another friend, make a new one.'));
+      one.appendChild(button('rv-btn small', 'New code', function () { if (busy || !S.ready) return; busy = true; invite = null; send({ t: 'invite', fresh: true }); render(); }));
+      body.appendChild(one);
       body.appendChild(step(2, 'Compare four words'));
       body.appendChild(el('p', 'rv-note', 'When your friend uses the code, their request shows up here with four words. Read them to each other out loud: the same words mean it really is your friend.'));
       if (!invite && !busy && S.ready) { busy = true; send({ t: 'invite' }); }
@@ -576,7 +610,7 @@
     var map = {
       'not a code': 'That isn’t a whole code. Copy all of it, starting with SA1',
       'your own code': 'That’s your own code. Send it to your friend instead',
-      'invite unknown or expired': 'This code has been used or is more than a day old. Ask for a new one',
+      'invite unknown or expired': 'This code has been used already, or it\u2019s more than a day old. Each code is for one person: ask your friend for a new one',
       'already a friend': 'You’re friends already',
       'too many open invites': 'Ten codes are waiting already. Use one of those, or wait a day',
       'slow down': 'Too many at once. Wait a minute'

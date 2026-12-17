@@ -134,6 +134,33 @@ a.file{display:block;margin:6px 0;color:#1a5fb4}.tall{height:2400px;background:l
   await p.waitForTimeout(80);
   results.gestSquare = await p.evaluate(() => (window.__posted.filter(m => m.t === 'gesture').slice(-1)[0] || {}).a);
 
+  // 0.9.8: a web map that pans with any button and cancels pointerdown (no mouse events reach the page script
+  // at all): the joystick and gestures still work through pointer events
+  const MAP = `<!doctype html><html><body style="margin:0"><div id="land" style="height:3000px;background:repeating-linear-gradient(45deg,#9ab 0 20px,#bcd 20px 40px)"></div>
+<script>window.__pans=0;document.getElementById('land').addEventListener('pointerdown',e=>{e.preventDefault();window.__pans++;});</script></body></html>`;
+  const m = await ctx.newPage(); m.on('pageerror', e => errors.push('map: ' + e.message));
+  await m.route('http://map.test/**', r => r.fulfill({ contentType: 'text/html', body: MAP }));
+  await m.addInitScript(stub);
+  await m.addInitScript(injectScript());
+  await m.goto('http://map.test/');
+  await m.waitForTimeout(300);
+  await m.mouse.move(550, 300);
+  await m.mouse.down({ button: 'middle' });
+  results.mapJoyOn = await m.evaluate(() => !!document.querySelector('sidearm-joystick'));
+  await m.mouse.move(550, 500, { steps: 6 });
+  await m.waitForTimeout(500);
+  results.mapJoyScrolled = await m.evaluate(() => scrollY > 0);
+  await m.mouse.up({ button: 'middle' });
+  results.mapJoyGone = await m.evaluate(() => !document.querySelector('sidearm-joystick'));
+  results.mapNeverSawMiddle = await m.evaluate(() => window.__pans === 0);
+  await m.evaluate(() => scrollTo(0, 0));
+  await m.mouse.move(300, 200); await m.mouse.down({ button: 'right' });
+  for (const pt of [[300, 260], [300, 320], [360, 320], [430, 320]]) await m.mouse.move(pt[0], pt[1], { steps: 2 });
+  await m.mouse.up({ button: 'right' });
+  await m.waitForTimeout(80);
+  results.mapGesture = await m.evaluate(() => (window.__posted.filter(x => x.t === 'gesture').slice(-1)[0] || {}).a);
+  await m.close();
+
   // ── the drawing page: a blank sheet ──
   const d = await ctx.newPage(); d.on('pageerror', e => errors.push('draw: ' + e.message));
   await d.addInitScript(stub);
@@ -189,6 +216,25 @@ a.file{display:block;margin:6px 0;color:#1a5fb4}.tall{height:2400px;background:l
   await d.evaluate(() => window.__deliver({ t: 'draw-saved', id: '20261025-120000-abcdef', req: 1 }));
   await d.waitForTimeout(250);
   await d.screenshot({ path: OUT + 'draw-saved-' + tag + '.png' });
+  // 0.9.8: a graphics tablet's pen: pressure changes the width, and the first pen event is reported for the log
+  {
+    const cdp = await d.context().newCDPSession(d);
+    const [x0, y0] = at(0.15, 0.55), [x1, y1] = at(0.45, 0.6);
+    const pen = (type, x, y, force, buttons) => cdp.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: buttons, clickCount: type === 'mouseMoved' ? 0 : 1, pointerType: 'pen', force, modifiers: 8 }); // Shift: no magic, the stroke stays a stroke
+    await d.click('[data-tool="pen"]');
+    await pen('mouseMoved', x0, y0, 0, 0);
+    await pen('mousePressed', x0, y0, 0.1, 1);
+    for (let i = 1; i <= 20; i++) await pen('mouseMoved', x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * i / 20, 0.1 + 0.85 * i / 20, 1);
+    await pen('mouseReleased', x1, y1, 0, 0);
+    await d.waitForTimeout(80);
+    results.penReported = await d.evaluate(() => (window.__posted.filter(m => m.t === 'draw-pen')[0] || {}).pressure);
+    await d.keyboard.press('Control+s');
+    await d.waitForTimeout(80);
+    const last = await d.evaluate(() => { const s = window.__posted.filter(m => m.t === 'draw-save').slice(-1)[0]; const it = JSON.parse(s.doc).items.slice(-1)[0]; return it; });
+    const ws = (last.pts || []).map(q => q[2]);
+    results.penPressure = !!last.pr && ws.length > 5 && ws[ws.length - 1] > ws[1] * 1.5;
+    await d.evaluate(() => window.__deliver({ t: 'draw-saved', id: '20261025-120000-abcdef', req: 2 }));
+  }
   // undo takes the text away, redo brings it back
   await d.keyboard.press('Control+z');
   const afterUndo = await d.evaluate(() => document.getElementById('redo').disabled);

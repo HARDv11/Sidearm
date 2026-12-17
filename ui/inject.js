@@ -11,6 +11,10 @@
   var CFG = /*SIDEARM_CFG*/{};
   /*SIDEARM_SHAPES*/
   var wv = window.chrome.webview;
+  // 0.9.8: the shell only listens to messages that carry this key. It lives in this closure and nowhere else, and
+  // the sender is taken now, before any of the page's scripts run, so the page can neither read it nor listen in.
+  var KEY = CFG.key; delete CFG.key;
+  var rawPost = wv.postMessage.bind(wv);
   var OURS = location.hostname === 'sidearm.example';
   var SITE = siteOf(location.hostname);
   function siteOf(h) {
@@ -32,7 +36,8 @@
   // look-up switched off for this site only (shield panel): Alt then offers to turn it back on instead of doing nothing
   var SITE_OFF = !OURS && CFG.lookup && listed(CFG.noLookup);
   if (OURS || listed(CFG.noLookup)) CFG.lookup = false;
-  function post(m) { try { wv.postMessage(m); } catch (e) {} }
+  // an object literal on purpose: assigning the key to an existing object could run a setter the page planted
+  function post(m) { try { rawPost(KEY ? { k: KEY, m: m } : m); } catch (e) {} }
   function typing(t) {
     if (!t) return false;
     if (t.isContentEditable) return true;
@@ -72,12 +77,48 @@
   var host = null, root = null, card = null, current = null, seq = 0;
 
   window.addEventListener('mousemove', function (e) {
+    if (!e.isTrusted) return; // the joystick's own drag on a map
     mouse.x = e.clientX; mouse.y = e.clientY; pointerIn = true;
     if (altDown && !e.altKey && !altRelayed) altDown = false; // Alt was released outside the page
     if (altDown) schedule(260);
   }, { capture: true, passive: true });
   window.addEventListener('contextmenu', function (e) { ctx.x = e.clientX; ctx.y = e.clientY; }, true);
   window.addEventListener('blur', function () { altDown = false; clearTimeout(hoverTimer); });
+
+  // ───────────── 0.9.8: buttons through pointer events ─────────────
+  // The joystick, mouse gestures and the Alt + drag box used mouse events only. A page that cancels pointerdown
+  // (a web map that pans with the middle button) gets no mousedown, mousemove or mouseup for that press at all,
+  // so they never saw it. Now the pointer event comes first, in the capture phase on the window, before the page's
+  // own listeners. Each press is handled once: by the pointer event, or by the mouse event when there was none
+  // (a second button pressed while one is held fires only mousedown). A pen or a finger goes its own way:
+  // a pen's barrel button arrives as a right click and must not start a gesture.
+  var lastPointer = '';
+  window.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType || ''; }, true);
+  window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' && e.isTrusted) { mouse.x = e.clientX; mouse.y = e.clientY; } }, { capture: true, passive: true });
+  /** kind 'down' or 'up'; fn(e, eat): eat() keeps the press from the page (and its mouse event, when it follows). */
+  function onButton(kind, fn) {
+    var pending = null;
+    window.addEventListener(kind === 'down' ? 'pointerdown' : 'pointerup', function (e) {
+      if (e.pointerType !== 'mouse' || !e.isTrusted) return;
+      var p = pending = { b: e.button, t: e.timeStamp, eat: false };
+      // not preventDefault: that would cancel the mouse event that follows, and with it the place where the
+      // engine's own default (autoscroll, a drag) is stopped
+      fn(e, function () { p.eat = true; e.stopPropagation(); });
+    }, true);
+    window.addEventListener(kind === 'down' ? 'mousedown' : 'mouseup', function (e) {
+      if (!e.isTrusted) return; // the joystick's own drag on a map
+      var p = pending; pending = null;
+      if (p && p.b === e.button && Math.abs(e.timeStamp - p.t) < 250) {
+        if (p.eat) { e.preventDefault(); e.stopPropagation(); }
+        return;
+      }
+      if (lastPointer === 'pen' || lastPointer === 'touch') return;
+      fn(e, function () { e.preventDefault(); e.stopPropagation(); });
+    }, true);
+  }
+  function onMouseMove(fn) {
+    window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' && e.isTrusted) fn(e); }, true);
+  }
   window.addEventListener('dblclick', function (e) {
     if (!CFG.lookup || !CFG.dbl || typing(e.target) || inCard(e.target)) return;
     setTimeout(function () {
@@ -751,11 +792,11 @@
   }
 
   (function () {
-    window.addEventListener('mousedown', function (e) {
+    onButton('down', function (e) {
       if (!GEST || e.button !== 2 || viewer || joy) { gs = null; return; }
       gs = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, dirs: '', pts: [e.clientX + ',' + e.clientY], raw: [[e.clientX, e.clientY]], on: false, at: 0 };
-    }, true);
-    window.addEventListener('mousemove', function (e) {
+    });
+    onMouseMove(function (e) {
       if (!gs) return;
       if (!(e.buttons & 2)) { gs = null; trailEnd(0); return; }
       var x = e.clientX, y = e.clientY, dx = x - gs.ax, dy = y - gs.ay;
@@ -767,18 +808,18 @@
       if (gs.pts.length < 600) { gs.pts.push(x + ',' + y); gs.raw.push([x, y]); }
       if (!gs.on && Math.abs(x - gs.x) + Math.abs(y - gs.y) >= 40) gs.on = true;
       if (gs.on) trailDraw(x, y);
-    }, true);
-    window.addEventListener('mouseup', function (e) {
+    });
+    onButton('up', function (e, eat) {
       if (e.button !== 2 || !gs) return;
       var g = gs;
       gs = null;
       if (!g.on) return; // a plain right-click: the menu opens as usual
-      e.preventDefault(); e.stopPropagation();
+      eat();
       eatMenu = Date.now() + 800;
       var c = classify(g);
       trailEnd(c.a ? 420 : 300, c.a);
       if (c.a) runGesture(c.a, g.x, g.y);
-    }, true);
+    });
     window.addEventListener('contextmenu', function (e) {
       if (eatMenu > Date.now() || (gs && gs.on)) { e.preventDefault(); e.stopPropagation(); eatMenu = 0; }
     }, true);
@@ -856,10 +897,10 @@
 
   var joy = null, joyEat = 0;
   function joyCfg() { return CFG.joy || null; }
-  window.addEventListener('mousedown', function (e) {
+  onButton('down', function (e, eat) {
     if (joy) {
       // any button ends it; the click itself goes nowhere
-      e.preventDefault(); e.stopPropagation();
+      eat();
       if (e.button === 1) joyEat = Date.now() + 600;
       if (joy.mode === 'toggle' || e.button !== 1) { joyStop(); eatNextClick(e.button); }
       return;
@@ -867,20 +908,21 @@
     var J = joyCfg();
     if (e.button !== 1 || !J || !J.on || viewer || typing(e.target)) return;
     if (linkOf(e.target) && CFG.middleGlance) return; // a link: the Glance, as always
-    if (e.target && e.target.closest && e.target.closest('video, iframe, embed, object, canvas')) return;
-    e.preventDefault(); e.stopPropagation(); // the engine's own autoscroll doesn't start
+    if (e.target && e.target.closest && e.target.closest('video, iframe, embed, object')) return;
+    if (e.target && e.target.closest && e.target.closest('canvas') && !mapAt(e.target, e.clientX, e.clientY)) return; // a game or a drawing app
+    eat(); // the engine's own autoscroll doesn't start, and the page doesn't pan
     joyStart(e.clientX, e.clientY, 'hold');
-  }, true);
-  window.addEventListener('mouseup', function (e) {
+  });
+  onButton('up', function (e, eat) {
     if (!joy || e.button !== 1) return;
-    e.preventDefault(); e.stopPropagation();
+    eat();
     joyEat = Date.now() + 600;
     if (joy.mode === 'hold') {
       var moved = Math.abs(joy.mx - joy.x) + Math.abs(joy.my - joy.y);
       if (Date.now() - joy.t0 < 350 && moved < 10) joy.mode = 'toggle'; // a click: stays on
       else joyStop();
     }
-  }, true);
+  });
   function eatNextClick(button) {
     var ev = button === 0 ? 'click' : button === 2 ? 'contextmenu' : 'auxclick';
     var eat = function (e) { e.preventDefault(); e.stopPropagation(); window.removeEventListener(ev, eat, true); };
@@ -900,6 +942,55 @@
   }, true);
   window.addEventListener('blur', function () { if (joy && joy.mode === 'hold') joyStop(); });
 
+  // 0.9.8: a web map doesn't scroll, it pans by dragging. There the joystick drags the map instead: a left-button
+  // drag that it makes itself on the map, moving by what it would have scrolled. The real mouse stays with the
+  // joystick (its moves don't reach the page until it ends).
+  var MAPS = '.leaflet-container, .ol-viewport, .mapboxgl-map, .maplibregl-map, .gm-style, .esri-view, .cesium-widget, [class*="map-container" i], [id="map" i]';
+  function mapAt(t, x, y) {
+    var m = t && t.closest ? t.closest(MAPS) : null;
+    if (m) return m;
+    // no known map: a canvas that covers most of a page that doesn't scroll (a game map, a viewer)
+    if (!t || !t.closest || !t.closest('canvas') || pageScrolls()) return null;
+    var r = t.getBoundingClientRect();
+    return r.width * r.height > innerWidth * innerHeight * 0.5 ? t : null;
+  }
+  function pageScrolls() {
+    var d = document.scrollingElement || document.documentElement, b = document.body;
+    var hidden = function (el) { var cs = el && getComputedStyle(el); return !cs || cs.overflowY === 'hidden' || cs.overflowY === 'clip'; };
+    return d.scrollHeight > d.clientHeight + 4 && !(hidden(d) || hidden(b)) || d.scrollWidth > d.clientWidth + 4 && !hidden(d);
+  }
+  function synthDrag(p, kind, x, y) {
+    var o = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y,
+      screenX: x + (window.screenX || 0), screenY: y + (window.screenY || 0), button: 0, buttons: kind === 'up' ? 0 : 1 };
+    var pe = { pointerId: 1, pointerType: 'mouse', isPrimary: true, width: 1, height: 1, pressure: kind === 'up' ? 0 : 0.5 };
+    for (var k in o) pe[k] = o[k];
+    var el = p.el.isConnected ? p.el : document.elementFromPoint(p.x0, p.y0) || document.body;
+    try {
+      el.dispatchEvent(new PointerEvent('pointer' + kind, pe));
+      el.dispatchEvent(new MouseEvent('mouse' + kind, o));
+    } catch (e) {}
+  }
+  function panBy(sx, sy) {
+    var p = joy.pan;
+    if (!p.down) { synthDrag(p, 'down', p.px, p.py); p.down = true; }
+    p.px -= sx; p.py -= sy; // dragging the map up shows what's below
+    synthDrag(p, 'move', p.px, p.py);
+  }
+  function panEnd() {
+    var p = joy && joy.pan;
+    if (!p || !p.down) return;
+    p.down = false;
+    synthDrag(p, 'up', p.px, p.py); // a made-up press and release make no click
+  }
+  // while the joystick drags a map, the real mouse is the joystick's alone
+  ['pointermove', 'mousemove'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (!joy || !joy.pan || !e.isTrusted) return;
+      joy.mx = e.clientX; joy.my = e.clientY;
+      e.stopImmediatePropagation();
+    }, true);
+  });
+
   function scrollTargets(x, y) {
     var ys = null, xs = null, n = document.elementFromPoint(x, y);
     while (n && n !== document.body && n !== document.documentElement) {
@@ -916,7 +1007,13 @@
   function joyStart(x, y, mode) {
     if (joy) joyStop();
     var J = joyCfg() || { speed: 5 };
-    joy = { x: x, y: y, mx: x, my: y, mode: mode, t0: Date.now(), last: 0, speed: J.speed || 5, tgt: scrollTargets(x, y), fx: 0, fy: 0, raf: 0, shown: 0 };
+    var under = document.elementFromPoint(x, y), map = mapAt(under, x, y);
+    if (!map && under && !pageScrolls()) { // nothing scrolls here at all: a full-page map without a known name
+      var ts = scrollTargets(x, y), d = document.scrollingElement || document.documentElement;
+      if (ts.y === d && ts.x === d) map = under;
+    }
+    joy = { x: x, y: y, mx: x, my: y, mode: mode, t0: Date.now(), last: 0, speed: J.speed || 5, tgt: scrollTargets(x, y), fx: 0, fy: 0, raf: 0, shown: 0,
+      pan: map ? { el: under, x0: x, y0: y, px: x, py: y, down: false } : null };
     loadFonts();
     var host = document.createElement('sidearm-joystick');
     host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:block;cursor:all-scroll;';
@@ -955,7 +1052,8 @@
     joy.raf = requestAnimationFrame(joyTick);
   }
   var joySaveTimer = 0;
-  window.addEventListener('mousemove', function (e) { if (joy) { joy.mx = e.clientX; joy.my = e.clientY; } }, true);
+  window.addEventListener('mousemove', function (e) { if (joy && e.isTrusted) { joy.mx = e.clientX; joy.my = e.clientY; } }, true);
+  onMouseMove(function (e) { if (joy) { joy.mx = e.clientX; joy.my = e.clientY; } }); // 0.9.8: also when the page cancelled the press
 
   function joyTick(t) {
     if (!joy) return;
@@ -968,7 +1066,8 @@
     var sx = Math.trunc(joy.fx), sy = Math.trunc(joy.fy);
     if (sx || sy) {
       joy.fx -= sx; joy.fy -= sy;
-      try {
+      if (joy.pan) panBy(sx, sy);
+      else try {
         if (joy.tgt.y === joy.tgt.x) joy.tgt.y.scrollBy(sx, sy);
         else { if (sy) joy.tgt.y.scrollBy(0, sy); if (sx) joy.tgt.x.scrollBy(sx, 0); }
       } catch (e) {}
@@ -990,6 +1089,7 @@
     if (!joy) return;
     cancelAnimationFrame(joy.raf);
     clearTimeout(joy.spTimer);
+    panEnd();
     if (joy.host) joy.host.remove();
     joy = null;
   }
@@ -1002,7 +1102,7 @@
     var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
     return m ? 'rgba(' + parseInt(m[1], 16) + ',' + parseInt(m[2], 16) + ',' + parseInt(m[3], 16) + ',' + a + ')' : 'rgba(212,162,76,' + a + ')';
   }
-  /** The box from Knight's sketch: a light fill and four thick corner brackets. */
+  /** The box from the design sketch: a light fill and four thick corner brackets. */
   function cornerBox(color) {
     var host = document.createElement('sidearm-select');
     host.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483646;pointer-events:none;display:block;';
@@ -1026,12 +1126,12 @@
     };
   }
 
-  window.addEventListener('mousedown', function (e) {
+  onButton('down', function (e) {
     if (e.button !== 0 || !e.altKey || OURS || viewer || joy || shot || typing(e.target)) { sel = null; return; }
     sel = { x0: e.clientX, y0: e.clientY, on: false };
-  }, true);
+  });
   window.addEventListener('dragstart', function (e) { if (sel) { e.preventDefault(); } }, true); // Alt + drag on a link or picture: the box, not a drag
-  window.addEventListener('mousemove', function (e) {
+  onMouseMove(function (e) {
     if (!sel) return;
     if (!(e.buttons & 1)) { selEnd(null); return; }
     var x = e.clientX, y = e.clientY;
@@ -1049,14 +1149,16 @@
     sel.box.set(r.left, r.top, r.width, r.height);
     var now = Date.now();
     if (!sel.at || now - sel.at > 150) { sel.at = now; sel.found = collectIn(r); sel.box.label(sel.found.length ? '\u2193 ' + sel.found.length : ''); }
-  }, true);
-  window.addEventListener('mouseup', function (e) {
+  });
+  // the pointer's own move doesn't stop a text selection; the mouse event, when the page didn't cancel the press, does
+  window.addEventListener('mousemove', function (e) { if (sel && sel.on) e.preventDefault(); }, true);
+  onButton('up', function (e, eat) {
     if (!sel || e.button !== 0) return;
     if (!sel.on) { sel = null; return; }
-    e.preventDefault(); e.stopPropagation();
+    eat();
     selEat = Date.now() + 500;
     selEnd(selRect());
-  }, true);
+  });
   window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sel && sel.on) { e.preventDefault(); selEnd(null); } }, true);
 
   function selRect() {

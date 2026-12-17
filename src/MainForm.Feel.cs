@@ -51,6 +51,7 @@ namespace Sidearm
         {
             if (on == ghost) { if (floats) SetFloatsGhost(on); return; }
             if (on && (!Visible || fullscreen)) return;
+            if (Log.Verbose) Log.Trace("Ghost " + (on ? "on" : "off"));
             try
             {
                 deactivateTimer.Stop();
@@ -104,6 +105,13 @@ namespace Sidearm
                 core.IsDocumentPlayingAudioChanged += (s, e) =>
                 {
                     tab.Audible = core.IsDocumentPlayingAudio;
+                    // 0.9.8: a background tab that starts playing gets its memory level back; one that goes quiet
+                    // may sleep again after the usual wait
+                    if (tab != active && tab.View != null && !tab.Closed)
+                    {
+                        if (KeepAwake(tab)) SetMemoryLow(tab, false);
+                        else if (Visible && tab.SuspendTimer == null && !core.IsSuspended) { SetMemoryLow(tab, true); ScheduleSuspend(tab); }
+                    }
                     if (tab.Audible && tab.Muted && !tab.MuteHinted && (tab == active || tab == glance))
                     {
                         tab.MuteHinted = true;

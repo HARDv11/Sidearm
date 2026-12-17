@@ -106,7 +106,7 @@ namespace Sidearm
                 }
                 if (tabs.Count >= S.maxTabs)
                 {
-                    var victim = tabs.Where(t => t != active).OrderBy(t => t.LastActive).FirstOrDefault();
+                    var victim = tabs.Where(t => t != active && !KeepAwake(t)).OrderBy(t => t.LastActive).FirstOrDefault();
                     if (victim != null) { Log.Info("Recycled a tab at the " + S.maxTabs + "-tab cap: " + HostOf(victim.Url)); RemoveTab(victim, true); }
                 }
                 int at = active != null ? tabs.IndexOf(active) + 1 : tabs.Count;

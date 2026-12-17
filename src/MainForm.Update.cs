@@ -39,7 +39,7 @@ namespace Sidearm
 
         void CheckUpdatesNow(Tab settingsTab)
         {
-            if (updateCheck != null) return;
+            if (updateCheck != null || Updater.Busy) return; // not while an update is downloading: a check resets what it's installing
             updateCheck = Task.Run(() => Updater.Check());
             updateCheck.ContinueWith(t =>
             {

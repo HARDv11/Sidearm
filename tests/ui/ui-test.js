@@ -77,7 +77,7 @@ const results = {};
   await q.evaluate(() => window.__deliver({ type: 'show', ox: 280 }));
   await q.waitForTimeout(100);
   await q.screenshot({ path: OUT + 'quick-empty-' + LANG + '.png', clip: { x: 0, y: 0, width: 560, height: 120 } });
-  for (const [text, name] of [['100 usd in eur', 'money'], ['w kyiv', 'bang'], ['timer 3 min respawn', 'timer'], ['2^10', 'calc'], ['нотатка код GENSHINGIFT', 'note'], ['рщнщдфи', 'layout']]) {
+  for (const [text, name] of [['100 usd in eur', 'money'], ['w kyiv', 'bang'], ['timer 3 min respawn', 'timer'], ['2^10', 'calc'], ['нотатка код SUMMERGIFT', 'note'], ['рщнщдфи', 'layout']]) {
     await q.fill('#q', text);
     await q.waitForTimeout(80);
     const h = await q.evaluate(() => Math.ceil(document.getElementById('qb').getBoundingClientRect().height));

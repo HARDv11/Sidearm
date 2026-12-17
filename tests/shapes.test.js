@@ -80,6 +80,17 @@ const t4 = S.tidy(hand([[0, 0], [1, 0], [1, 0.6], [0, 0.6], [0, 0]], 150, 4, 0))
 check('tidy rect', t4 && t4.kind === 'rect', JSON.stringify(t4));
 const t5 = S.tidy(hand([[0.5, 0], [1, 0.9], [0, 0.9], [0.5, 0]], 150, 4, 0));
 check('tidy triangle', t5 && t5.kind === 'triangle', JSON.stringify(t5));
+
+// 0.9.8: a hand-drawn rectangle (long, from any corner, a little tilted) stays a rectangle, never an ellipse
+for (let k = 0; k < 12; k++) {
+  const st = k % 4, sq = [[0, 0], [1.6, 0], [1.6, 0.7], [0, 0.7]], o = sq.slice(st).concat(sq.slice(0, st)); o.push(o[0]);
+  const t = S.tidy(hand(o, 120 + k * 8, 6, (k % 3 - 1) * 0.06));
+  check('long rectangle ' + k + ' stays a rectangle', t && t.kind === 'rect', JSON.stringify(t && t.kind));
+}
+check('corners: square 4', S.cornerCount(hand([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], 150, 3, 0)) === 4);
+check('corners: circle 0', S.cornerCount(hand(circ(0.3, false, 1, 1, 1), 100, 3, 0)) <= 1);
+const fr = S.fillRatio(hand(circ(0.3, false, 1, 1, 1), 100, 0, 0), { w: 200, h: 200 });
+check('fill: circle ~0.785', Math.abs(fr - 0.785) < 0.05, fr);
 const t6 = S.tidy(hand([[0, 0], [0.3, 0.5], [0.1, 0.9], [0.8, 0.4]], 150, 4, 0));
 check('scribble stays', !t6 || t6.kind === 'line' && false, JSON.stringify(t6));
 console.log((fail ? 'FAILED ' : 'ok ') + pass + ' passed, ' + fail + ' failed');

@@ -67,6 +67,7 @@ namespace Sidearm
             core.SetVirtualHostNameToFolderMapping(MainForm.Host, Program.UiDir, CoreWebView2HostResourceAccessKind.DenyCors);
             core.NavigationStarting += (sender, e) => { if (!e.Uri.StartsWith(MainForm.UiOrigin + "raven.html", StringComparison.OrdinalIgnoreCase)) e.Cancel = true; };
             core.NewWindowRequested += (sender, e) => e.Handled = true;
+            MainForm.TraceDevTools(core, "Raven's window");
             core.WebMessageReceived += (sender, e) =>
             {
                 if (!e.Source.StartsWith(MainForm.UiOrigin + "raven.html", StringComparison.OrdinalIgnoreCase)) return;

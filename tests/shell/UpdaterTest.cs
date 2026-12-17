@@ -74,6 +74,22 @@ class U {
     Ok(!(bool)onStart.Invoke(null, null), "and the next start carries on");
     cleanExit.Invoke(null, new object[] { true });
     Ok(!File.Exists(Path.Combine(data, "update", "pending.json")) && !File.Exists(Path.Combine(app, "Sidearm.exe.old")), "a clean quit after the engine started confirms the update");
+    // 0.9.8: files.txt; a file the new version dropped goes (and comes back on a rollback), a file you added stays
+    File.WriteAllText(Path.Combine(app, "files.txt"), "Sidearm.exe\nui/chrome.html\nui/gone.css\n");
+    File.WriteAllText(Path.Combine(app, "ui", "gone.css"), "old css"); File.WriteAllText(Path.Combine(app, "ui", "mine.css"), "my own");
+    var files2 = new Dictionary<string, string> { { "Sidearm/Sidearm.exe", "newer exe" }, { "Sidearm/ui/chrome.html", "newer ui" }, { "Sidearm/files.txt", "Sidearm.exe\nui/chrome.html\nfiles.txt\n" } };
+    Zip(z1, files2); got = (string)unpack.Invoke(null, new object[] { z1, Sha(z1), un });
+    up.GetMethod("Apply", BF).Invoke(null, new object[] { got });
+    Ok(!File.Exists(Path.Combine(app, "ui", "gone.css")) && File.Exists(Path.Combine(app, "ui", "gone.css.old")), "dropped file set aside as .old");
+    Ok(File.ReadAllText(Path.Combine(app, "ui", "mine.css")) == "my own", "a file you added stays");
+    Ok(!(bool)onStart.Invoke(null, null) && !(bool)onStart.Invoke(null, null) && (bool)onStart.Invoke(null, null), "two failed starts, rollback");
+    Ok(File.ReadAllText(Path.Combine(app, "ui", "gone.css")) == "old css", "rollback brings the dropped file back");
+    Zip(z1, files2); got = (string)unpack.Invoke(null, new object[] { z1, Sha(z1), un });
+    up.GetMethod("Apply", BF).Invoke(null, new object[] { got });
+    Ok(!(bool)onStart.Invoke(null, null), "start after the second try"); up.GetMethod("Confirm", BF).Invoke(null, null);
+    Ok(!File.Exists(Path.Combine(app, "ui", "gone.css")) && !File.Exists(Path.Combine(app, "ui", "gone.css.old")), "confirmed: dropped file gone for good");
+    Ok(File.ReadAllText(Path.Combine(app, "ui", "mine.css")) == "my own" && File.ReadAllText(Path.Combine(data, "settings.json")) == "mine", "yours and data still there");
     Console.WriteLine(fail == 0 ? "ALL PASSED" : fail + " FAILED");
+    Environment.Exit(fail == 0 ? 0 : 1);
   }
 }

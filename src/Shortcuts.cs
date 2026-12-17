@@ -13,7 +13,7 @@ namespace Sidearm
     /// </summary>
     internal static class Shortcuts
     {
-        public const string Name = "Sidearm.lnk";
+        public static string Name { get { return Program.ProvingGround ? "Sidearm Proving Ground.lnk" : "Sidearm.lnk"; } }
 
         public static string DesktopPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Name); } }
         public static string StartMenuPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Name); } }

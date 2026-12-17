@@ -40,6 +40,7 @@ namespace Sidearm
         public bool InPlace;              // translated where it stands (Settings → Translation → In place)
         public int TrBatches;
         public bool HasVideo;             // the page played a video (offers Pop out)
+        public DateTime LastCrash = DateTime.MinValue; // 0.9.8: when its page last crashed
 
         public bool IsNewTab { get { return Url == null || Url.StartsWith(MainForm.NewTabUrl, StringComparison.OrdinalIgnoreCase); } }
     }
@@ -91,14 +92,15 @@ namespace Sidearm
 
         void SaveSession()
         {
-            if (initTask == null) return; // never drawn this run: the tabs were never loaded, so don't overwrite the saved ones
+            // never drawn this run, or the engine never started: the tabs were never loaded, so don't overwrite the saved ones
+            if (initTask == null || (tabs.Count == 0 && !PoppedTabs.Any())) return;
             try
             {
                 // amnesia keeps nothing between sessions
                 // popped-out pages come back as tabs next time
                 var list = S.amnesia ? new List<object>() : tabs.Concat(PoppedTabs).Select(t => (object)new { url = t.Url, title = t.Title }).ToList();
                 string json = Json.Pretty(Json.Serialize(new { active = Math.Max(0, tabs.IndexOf(active)), tabs = list }));
-                File.WriteAllText(SessionPath, json);
+                Files.WriteSafe(SessionPath, json);
             }
             catch (Exception ex) { Log.Error("Could not save session", ex); }
         }
@@ -111,7 +113,8 @@ namespace Sidearm
         {
             if (tabs.Count >= S.maxTabs)
             {
-                var victim = tabs.Where(t => t != active).OrderBy(t => t.LastActive).FirstOrDefault();
+                // 0.9.8: a tab that's playing sound is never the one recycled
+                var victim = tabs.Where(t => t != active && !KeepAwake(t)).OrderBy(t => t.LastActive).FirstOrDefault();
                 if (victim != null)
                 {
                     Log.Info("Recycled a tab at the " + S.maxTabs + "-tab cap: " + HostOf(victim.Url));
@@ -169,7 +172,7 @@ namespace Sidearm
             {
                 if (other == tab || other.View == null) continue;
                 SetViewVisible(other.View, false);
-                SetMemoryLow(other, true); // background tabs give memory back straight away
+                SetMemoryLow(other, !KeepAwake(other)); // background tabs give memory back straight away, unless they're playing
                 bool asleep = other.View.CoreWebView2 != null && other.View.CoreWebView2.IsSuspended;
                 if (!asleep && other.SuspendTimer == null) ScheduleSuspend(other);
             }
@@ -263,11 +266,22 @@ namespace Sidearm
             {
                 StopSuspendTimer(tab);
                 if (tab == active || tab.View == null || tab.Closed) return;
+                if (KeepAwake(tab)) { Log.Info("Background tab kept awake: playing audio (" + Trim(tab.Title, 40) + ")"); return; } // rescheduled when it goes quiet
                 bool ok = await TrySuspend(tab.View);
                 if (ok) Log.Info("Background tab asleep: " + Trim(tab.Title, 40));
             };
             tab.SuspendTimer = timer;
             timer.Start();
+        }
+
+        /// <summary>
+        /// 0.9.8: a page you can hear (music, a video, a stream) is never put to sleep, unloaded or recycled,
+        /// and keeps the normal memory level, so background music doesn't stutter or stop when Sidearm is holstered.
+        /// A muted tab doesn't count: nobody is listening to it.
+        /// </summary>
+        static bool KeepAwake(Tab tab)
+        {
+            return tab != null && tab.Audible && !tab.Muted && !tab.Closed;
         }
 
         static void StopSuspendTimer(Tab tab)
@@ -356,6 +370,35 @@ namespace Sidearm
             catch (Exception ex) { Log.Error("Navigate", ex); }
         }
 
+        /// <summary>
+        /// 0.9.8: text pasted from a chat or a web page can carry characters nobody sees (zero-width space, joiners,
+        /// a byte-order mark, a soft hyphen) and no-break spaces. They're dropped, and a no-break space counts as a space.
+        /// </summary>
+        internal static string CleanText(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new System.Text.StringBuilder(s.Length);
+            foreach (char c in s)
+            {
+                if (c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\u200E' || c == '\u200F' || c == '\u2060' || c == '\uFEFF' || c == '\u00AD') continue;
+                sb.Append(c == '\u00A0' || c == '\u202F' || c == '\u2007' ? ' ' : c);
+            }
+            return sb.ToString().Trim();
+        }
+
+        /// <summary>
+        /// 0.9.8: a prefix is any 1–12 characters without a space: letters in any alphabet, digits, symbols, emoji
+        /// ("yt", "ютуб", "♪", "c#"). A leading "!" is dropped, as you'd type it. Null when it can't be a prefix.
+        /// </summary>
+        internal static string PrefixKey(string raw)
+        {
+            string k = CleanText(raw).ToLowerInvariant().TrimStart('!');
+            if (k.Length == 0) return null;
+            foreach (char c in k) if (char.IsWhiteSpace(c) || char.IsControl(c)) return null;
+            if (new System.Globalization.StringInfo(k).LengthInTextElements > 12) return null;
+            return k;
+        }
+
         static bool IsWebUrl(string url)
         {
             Uri u;
@@ -384,7 +427,13 @@ namespace Sidearm
                 (tab.IsGlance ? (Control)glanceHost : content).Controls.Add(v);
                 v.KeyDown += OnViewKeyDown;
                 var forceHandle = v.Handle; // a hidden control would otherwise never initialise
-                await v.EnsureCoreWebView2Async(env);
+                try { await v.EnsureCoreWebView2Async(env); }
+                catch (Exception)
+                {
+                    // 0.9.8: don't leave a dead control on the window
+                    try { if (v.Parent != null) v.Parent.Controls.Remove(v); v.Dispose(); } catch (Exception) { }
+                    throw;
+                }
             }
             if (tab.Closed) { RetireView(v, "closed while opening"); return; }
             var core = v.CoreWebView2;
@@ -402,6 +451,19 @@ namespace Sidearm
         }
 
         static readonly string[] HandOffSchemes = { "mailto", "tel", "steam", "discord", "tg", "spotify", "magnet", "zoommtg", "msteams", "slack" };
+        DateTime lastHandOff = DateTime.MinValue;
+        string pendingHandOff;
+
+        /// <summary>The toast's "Open" for a link to another app that a page opened by itself.</summary>
+        void OpenPendingHandOff()
+        {
+            string uri = pendingHandOff;
+            pendingHandOff = null;
+            Uri u;
+            if (uri == null || !Uri.TryCreate(uri, UriKind.Absolute, out u) || Array.IndexOf(HandOffSchemes, u.Scheme.ToLowerInvariant()) < 0) return;
+            lastHandOff = DateTime.UtcNow;
+            try { Process.Start(uri); } catch (Exception ex) { Log.Error("Open " + u.Scheme + ": link", ex); }
+        }
 
         void ConfigureContent(CoreWebView2 core, Tab tab)
         {
@@ -416,6 +478,7 @@ namespace Sidearm
 
             core.NavigationStarting += (sender, e) =>
             {
+                if (Log.Verbose) TraceNavStart(e);
                 Uri u;
                 if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out u)) return;
                 string scheme = u.Scheme.ToLowerInvariant();
@@ -428,12 +491,23 @@ namespace Sidearm
                 }
                 e.Cancel = true;
                 // mailto:, steam://, discord:// and friends go to the app that owns them; anything else is dropped
-                if (Array.IndexOf(HandOffSchemes, scheme) >= 0)
-                    try { Process.Start(e.Uri); } catch (Exception) { }
-                else Log.Info("Blocked navigation to " + scheme + ": link");
+                if (Array.IndexOf(HandOffSchemes, scheme) < 0) { Log.Info("Blocked navigation to " + scheme + ": link"); return; }
+                // 0.9.8: only a link you clicked starts another app straight away; a page that goes there by itself has to ask
+                if (e.IsUserInitiated && (DateTime.UtcNow - lastHandOff).TotalSeconds >= 1.5)
+                {
+                    lastHandOff = DateTime.UtcNow;
+                    try { Process.Start(e.Uri); } catch (Exception ex) { Log.Error("Opening a " + scheme + ": link", ex); } // no app for it, usually
+                }
+                else if (tab == active || tab == glance)
+                {
+                    pendingHandOff = e.Uri;
+                    Log.Info("A page on " + HostOf(tab.Url) + " wanted to open a " + scheme + ": link by itself; asked first");
+                    Toast("This page wants to open another app (" + scheme + ")", "Open", "handOff");
+                }
             };
             core.NavigationCompleted += (sender, e) =>
             {
+                if (Log.Verbose) TraceNavDone(core, e);
                 tab.Loading = false;
                 OnPageLoaded(tab, e.IsSuccess, e.IsSuccess ? null : e.WebErrorStatus.ToString());
                 if (pendingGeminiPrompt != null) FillGemini(tab);
@@ -468,8 +542,8 @@ namespace Sidearm
                 if (tab == active) SetFullscreen(core.ContainsFullScreenElement);
             };
             // 0.9: a page may close only a tab that a page opened, and only in that first engine. After an unload or a
-            // restart the tab has a one-entry history, so Chromium lets any script close it: HoYoLAB's interactive map
-            // did exactly that, and the tab vanished.
+            // restart the tab has a one-entry history, so Chromium lets any script close it: a game's interactive web
+            // map did exactly that, and the tab vanished.
             bool mayClose = tab.IsGlance || tab.ForNewWindow && !tab.HadView;
             core.WindowCloseRequested += (sender, e) =>
             {
@@ -482,14 +556,28 @@ namespace Sidearm
                 Log.Info("A page closed the tab it opened: " + HostOf(tab.Url));
                 CloseTab(tab, true);
             };
-            core.NewWindowRequested += (sender, e) => OnNewWindow(e);
+            core.NewWindowRequested += (sender, e) =>
+            {
+                if (Log.Verbose) Log.Trace("New window → " + ShortUrl(e.Uri) + (e.IsUserInitiated ? " (click)" : " (by the page)"));
+                OnNewWindow(e);
+            };
             core.WebMessageReceived += (sender, e) => OnContentMessage(tab, e);
             core.ProcessFailed += (sender, e) =>
             {
                 Log.Info("Tab process failed (" + e.ProcessFailedKind + ") on " + tab.Url);
+                if (Log.Verbose) Log.Trace("  exit code " + e.ExitCode + " · " + e.ProcessDescription + " · " + e.Reason);
                 if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited
                     || e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
                 {
+                    // 0.9.8: a page that crashes again right after a reload is left alone, not reloaded forever
+                    bool again = (DateTime.UtcNow - tab.LastCrash).TotalSeconds < 60;
+                    tab.LastCrash = DateTime.UtcNow;
+                    if (again)
+                    {
+                        Log.Info("It crashed twice within a minute; not reloading it again");
+                        if (tab == active) Toast("The page keeps crashing, so Sidearm stopped reloading it", null, null);
+                        return;
+                    }
                     if (tab == active) Toast("The page crashed, reloading", null, null);
                     try { core.Reload(); } catch (Exception) { }
                 }
@@ -524,27 +612,63 @@ namespace Sidearm
 
         DateTime lastPageAction = DateTime.MinValue;
 
+        /// <summary>
+        /// 0.9.8: the page script wraps what it sends as { k: key, m: message }. A web page's own scripts share
+        /// chrome.webview with it but don't know the key, so whatever they post comes out keyed = false and is
+        /// dropped by the caller. An unwrapped message is returned as it is, also with keyed = false.
+        /// </summary>
+        internal static Dictionary<string, object> Unwrap(Dictionary<string, object> m, string key, out bool keyed)
+        {
+            keyed = false;
+            object inner;
+            if (m != null && m.TryGetValue("m", out inner) && inner is Dictionary<string, object>)
+            {
+                keyed = !string.IsNullOrEmpty(key) && Json.Str(m, "k") == key;
+                return (Dictionary<string, object>)inner;
+            }
+            return m;
+        }
+
         void OnContentMessage(Tab tab, CoreWebView2WebMessageReceivedEventArgs e)
         {
             var m = Json.Parse(e.WebMessageAsJson);
+            if (m == null)
+            {
+                int len = 0;
+                try { len = (e.WebMessageAsJson ?? "").Length; } catch (Exception) { }
+                if (len > 100000) Log.Info("A message of " + (len / 1024) + " KB from " + HostOf(tab.Url) + " couldn't be read and was dropped");
+                return;
+            }
+            bool keyed;
+            m = Unwrap(m, pageKey, out keyed);
             string t = Json.Str(m, "t");
+            if (Log.Verbose && t != null) Log.TraceRate("page " + t, "Page → shell: " + t + " · " + HostOf(tab.Url) + (keyed ? "" : " · without the key"));
             if (t == null) return;
             // the start page keeps its notes and pinned sites through the shell; web pages can't touch them
+            // 0.9.8: each of these also needs the tab itself to be on Sidearm's page (IsOwnTop). The sender's address
+            // alone isn't enough: a site could put our page in a frame, and the answers go to the tab's top page.
             if (t == "home-get" || t == "raven-open" || t.StartsWith("notes-", StringComparison.Ordinal) || t.StartsWith("pins-", StringComparison.Ordinal) || t.StartsWith("drawings-", StringComparison.Ordinal))
             {
-                if (IsStartPage(e.Source)) OnHomeMessage(tab, m);
+                if (IsStartPage(e.Source) && IsOwnTop(tab, t)) OnHomeMessage(tab, m);
                 return;
             }
             // our own settings page may change settings; web pages never can
             if (t.StartsWith("settings-", StringComparison.Ordinal))
             {
-                if (IsTrustedPage(e.Source)) OnSettingsMessage(tab, m);
+                if (IsTrustedPage(e.Source) && IsOwnTop(tab, t)) OnSettingsMessage(tab, m);
                 return;
             }
             // 0.9.5: the drawing page keeps drawings with the notes and copies, saves and sends them
             if (t.StartsWith("draw-", StringComparison.Ordinal))
             {
-                if (IsDrawPage(e.Source)) OnDrawMessage(tab, m);
+                if (IsDrawPage(e.Source) && IsOwnTop(tab, t)) OnDrawMessage(tab, m);
+                return;
+            }
+            // everything below comes from the page script (inject.js), which signs with the key. Two exceptions: the
+            // reader's two harmless reports (reader.js is run separately), and Sidearm's own pages
+            if (!keyed && t != "reader-size" && t != "reader-none" && !TopIsOurs(tab))
+            {
+                if (!unkeyedLogged) { unkeyedLogged = true; Log.Info("Dropped \"" + Trim(t, 24) + "\" sent by a page's own script on " + HostOf(tab.Url) + " (no key)"); }
                 return;
             }
             // 0.9.5: screenshots, the Alt + drag box and the joystick's speed (each checked inside)
@@ -618,7 +742,30 @@ namespace Sidearm
             }
         }
 
-        bool lookupLogged, ytAdLogged;
+        bool lookupLogged, ytAdLogged, framedLogged;
+
+        /// <summary>
+        /// 0.9.8: is the tab's own (top-level) page one of Sidearm's? A message from Sidearm's page inside a frame on
+        /// someone else's site doesn't count: the shell's answers go to the top page, which would be that site.
+        /// </summary>
+        bool IsOwnTop(Tab tab, string what)
+        {
+            if (TopIsOurs(tab)) return true;
+            if (!framedLogged) { framedLogged = true; Log.Info("Refused \"" + what + "\" from Sidearm's page inside a frame on " + HostOf(TopOf(tab))); }
+            return false;
+        }
+
+        static string TopOf(Tab tab)
+        {
+            try { return tab.View != null && tab.View.CoreWebView2 != null ? tab.View.CoreWebView2.Source ?? "" : ""; }
+            catch (Exception) { return ""; }
+        }
+
+        static bool TopIsOurs(Tab tab) { return TopOf(tab).StartsWith(UiOrigin, StringComparison.OrdinalIgnoreCase); }
+
+        /// <summary>0.9.8: one key per run, baked into the page script; see OnContentMessage.</summary>
+        static readonly string pageKey = NewMsgId() + NewMsgId();
+        bool unkeyedLogged;
 
         async void DoLookup(Tab tab, int id, string text)
         {
@@ -722,6 +869,7 @@ namespace Sidearm
         // ───────────────────────── zoom ─────────────────────────
 
         Dictionary<string, double> siteZoom;
+        bool zoomDirty;
         string ZoomPath { get { return Path.Combine(Program.DataDir, "zoom.json"); } }
 
         Dictionary<string, double> SiteZoom
@@ -745,11 +893,12 @@ namespace Sidearm
 
         void SaveSiteZoom()
         {
-            try { File.WriteAllText(ZoomPath, Json.Pretty(Json.Serialize(SiteZoom))); }
+            zoomDirty = false;
+            try { Files.WriteSafe(ZoomPath, Json.Pretty(Json.Serialize(SiteZoom))); }
             catch (Exception ex) { Log.Error("Save zoom", ex); }
         }
 
-        /// <summary>Zoom belongs to the whole site (wiki.hoyolab.com and www.hoyolab.com share it). Entries saved
+        /// <summary>Zoom belongs to the whole site (en.wikipedia.org and uk.wikipedia.org share it). Entries saved
         /// per host before 0.8 still win for their host.</summary>
         bool TryGetZoom(string host, out double z)
         {
@@ -760,9 +909,11 @@ namespace Sidearm
         {
             SiteZoom.Remove(host);
             SiteZoom[Sites.Key(host)] = z;
-            SaveSiteZoom();
+            zoomDirty = true; // 0.9.8: written by the save timer, not on every tick of Ctrl + wheel
+            SaveSettingsSoon();
         }
 
+        // Adblock.HostOf is a hand-written parser for its hot path (every request); this one is for the odd lookup
         static string HostOf(string url)
         {
             Uri u;

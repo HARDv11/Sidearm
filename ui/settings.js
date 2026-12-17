@@ -526,17 +526,22 @@
     } catch (e) {}
     return url;
   }
+  // 0.9.8: characters nobody sees (zero-width, joiners, BOM, soft hyphen) go; a no-break space is a space
+  function visible(s) {
+    return String(s || '').replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g, '').replace(/[\u00A0\u202F\u2007]/g, ' ').trim();
+  }
   function checkBangs() {
     var bangs = {}, problems = [], seen = {};
     $('bangs').querySelectorAll('tbody tr').forEach(function (tr) {
       var i = tr.querySelectorAll('input');
-      var k = i[0].value.trim().toLowerCase().replace(/^!/, ''), url = i[2].value.trim();
+      var k = visible(i[0].value).toLowerCase().replace(/^!/, ''), url = visible(i[2].value);
       if (!k && (!url || url === 'https://')) { tr.classList.remove('bad'); tr.title = ''; return; } // the empty new row
       var fixed = withQ(url);
       if (fixed !== url && document.activeElement !== i[2]) { i[2].value = fixed; url = fixed; }
       else url = fixed;
       var why = '';
-      if (!/^[\p{L}\p{N}]{1,12}$/u.test(k)) why = T(k ? 'A prefix is one word: letters or digits, up to 12' : 'Give it a prefix');
+      // 0.9.8: any characters but spaces (letters, digits, symbols, emoji), up to 12
+      if (!k || /[\s\p{Cc}]/u.test(k) || Array.from(k).length > 12) why = T(k ? 'A prefix is one word without spaces, up to 12 characters' : 'Give it a prefix');
       else if (seen[k]) why = T('This prefix is already in the list');
       else if (!/^https?:\/\/[^\s{}]+/.test(url)) why = T('The address starts with https://');
       else if (url.indexOf('{q}') < 0) why = T('Put {q} where your search goes (search for TEST on the site, paste that address, and swap TEST for {q})');
@@ -544,7 +549,7 @@
       tr.title = why;
       if (why) { problems.push((k || '…') + ': ' + why); return; }
       seen[k] = 1;
-      bangs[k] = { name: i[1].value.trim() || k, url: url };
+      bangs[k] = { name: visible(i[1].value) || k, url: url };
     });
     $('bangsMsg').textContent = problems.join('  ·  ');
     $('bangsMsg').hidden = !problems.length;

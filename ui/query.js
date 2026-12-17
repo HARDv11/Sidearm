@@ -170,6 +170,14 @@
   unit('area', 4046.8564224, 'acre acres ac');
   unit('area', 0.09290304, 'ft2 sqft ft²');
   unit('area', 2589988.110336, 'mi2 sqmi mi²');
+  // 0.9.8: Ukrainian names and the typographic foot and inch marks, as other names for the same units
+  function alias(canon, names) { names.split(' ').forEach(function (n) { U[n] = U[canon]; }); }
+  alias('mm', 'мм'); alias('cm', 'см'); alias('m', 'м'); alias('km', 'км');
+  alias('ft', '′ фут фути футів'); alias('in', '″ дюйм дюйми дюймів'); alias('mi', 'миля милі миль');
+  alias('mg', 'мг'); alias('g', 'г грам грами грамів'); alias('kg', 'кг кіло'); alias('t', 'т тонна тонни тонн');
+  alias('ml', 'мл'); alias('l', 'л літр літри літрів');
+  alias('s', 'с сек секунда секунди секунд'); alias('min', 'хв хвилина хвилини хвилин'); alias('h', 'год година години годин');
+  alias('day', 'доба доби діб дн день дні днів'); alias('week', 'тиж тиждень тижні тижнів');
   var TEMP = { c: 'c', celsius: 'c', f: 'f', fahrenheit: 'f', k: 'k', kelvin: 'k' };
 
   function normUnit(u) {
@@ -181,8 +189,51 @@
   function fromKelvin(v, u) { return u === 'c' ? v - 273.15 : u === 'f' ? (v - 273.15) * 9 / 5 + 32 : v; }
   var TEMP_LABEL = { c: '°C', f: '°F', k: 'K' };
 
+  // ───────────── 0.9.8: several units at once: 5'11, 5 ft 11 in, 5 кг 50 г, 1 год 20 хв ─────────────
+  // The parts are one kind (all lengths, all weights…) and are added up. Without "in …" the answer is in:
+  // centimetres or metres for feet and inches, kilograms for pounds and stones, minutes (or hours) for time,
+  // and otherwise the biggest unit you typed.
+  var NEXT_UNIT = { ft: 'in', st: 'lb', lb: 'oz' }; // 5'11: the bare number after feet is inches
+  var IMPERIAL = { in: 1, ft: 1, yd: 1, mi: 1, oz: 1, lb: 1, st: 1 };
+  function compound(text) {
+    var t = String(text || '').trim().toLowerCase().replace(/′′|''/g, '″');
+    var target = null, m = /^(.*?)\s+(?:in|to|into|as|в|у|->|→|=)\s+(\S+)$/.exec(t);
+    if (m) { t = m[1]; target = m[2]; }
+    var re = /\s*(\d+(?:[.,]\d+)?)\s*(['"′″]|[a-zа-яіїєґ²/.]+)?/gy, parts = [], p, end = 0;
+    while (end < t.length && (p = re.exec(t))) { parts.push({ n: parseFloat(p[1].replace(',', '.')), u: p[2] || '' }); end = re.lastIndex; }
+    if (end !== t.length || parts.length < 2) return null;
+    var cat = null, total = 0, names = [], biggest = null;
+    for (var i = 0; i < parts.length; i++) {
+      var u = parts[i].u ? normUnit(parts[i].u) : '';
+      if (!u) { // a bare number counts only right after feet (inches), stones (pounds) or pounds (ounces), and last
+        var prev = i > 0 && U[normUnit(parts[i - 1].u || '')];
+        u = prev && NEXT_UNIT[prev.name] && i === parts.length - 1 ? NEXT_UNIT[prev.name] : '';
+      }
+      var d = U[u];
+      if (!d || (cat && d.cat !== cat) || names.indexOf(d.name) >= 0) return null; // "5 kg 3 kg" isn't a compound
+      if (i > 0 && d.f >= U[names[i - 1]].f) return null; // biggest first: 5 ft 11 in, not 11 in 5 ft
+      cat = d.cat; names.push(d.name); total += parts[i].n * d.f;
+      if (!biggest || d.f > biggest.f) biggest = d;
+    }
+    var to, toLabel;
+    if (target) { to = U[normUnit(target)]; toLabel = target; if (!to || to.cat !== cat) return null; }
+    else {
+      var imperial = names.some(function (n) { return IMPERIAL[n]; });
+      var key = cat === 'length' && imperial ? (total < 3 ? 'cm' : 'm') : cat === 'mass' && imperial ? 'kg'
+        : cat === 'time' ? (total >= 7200 ? 'h' : total >= 120 ? 'min' : 's') : biggest.name;
+      // answer in the script you typed in: 1 год 20 хв = 80 хв
+      var uk = /[а-яіїєґ]/.test(t);
+      var UKN = { cm: 'см', m: 'м', kg: 'кг', h: 'год', min: 'хв', s: 'с', g: 'г', mm: 'мм', km: 'км', t: 'т', l: 'л', ml: 'мл', mg: 'мг', day: 'дн', week: 'тиж' };
+      to = U[key]; toLabel = uk && UKN[to.name] ? UKN[to.name] : to.name;
+    }
+    var v = total / to.f;
+    var from = parts.map(function (q, i) { return fmtUnitNum(q.n) + (q.u === "'" || q.u === '′' || q.u === '"' || q.u === '″' ? q.u : ' ' + (q.u || names[i])); })
+      .join(' ').replace(/ (['"′″])/g, '$1');
+    return { value: v, from: from, to: fmtUnitNum(v) + ' ' + toLabel };
+  }
+
   function units(text) {
-    var m = /^\s*(-?\d+(?:[.,]\d+)?)\s*(.+?)\s+(?:in|to|into|as|->|→|=)\s+(.+?)\s*$/i.exec(text);
+    var m = /^\s*(-?\d+(?:[.,]\d+)?)\s*(.+?)\s+(?:in|to|into|as|в|у|->|→|=)\s+(.+?)\s*$/i.exec(text);
     if (!m) return null;
     var n = parseFloat(m[1].replace(',', '.'));
     var a = normUnit(m[2]), b = normUnit(m[3]);
@@ -275,7 +326,7 @@
       label: fmtMoney(n) + ' ' + from + ' = ' + shown,
       // the NBU sets Monday's rate on Friday: it's the rate *for* that day, not the day it was fetched
       note: config.rates.source && config.rates.source !== 'NBU'
-        ? 'Market rate' + (config.rates.date ? ' · ' + config.rates.date : '')
+        ? 'International rate' + (config.rates.date ? ' · ' + config.rates.date : '')
         : config.rates.date ? 'NBU rate for ' + String(config.rates.date).replace(/^(\d{1,2}\.\d{1,2})\.\d{4}$/, '$1') : 'NBU rate'
     };
   }
@@ -460,7 +511,7 @@
     var tm = timer(t);
     if (tm && tm.cancel) return { kind: 'timer', cancel: true, display: 'off' };
     if (tm) return { kind: 'timer', seconds: tm.seconds, label: tm.label, display: clock(tm.seconds) };
-    var u = units(t);
+    var u = compound(t) || units(t);
     if (u) return { kind: 'units', value: u.value, label: u.from + ' = ' + u.to, copy: fmtUnitNum(u.value), display: u.to };
     var mo = money(t, config);
     if (mo) return { kind: 'money', value: mo.value, label: mo.label, copy: mo.copy, display: mo.display, note: mo.note };

@@ -67,7 +67,8 @@ The result is in `build/Sidearm/`. Layout:
 | `assets/` | Icon, manifest, README for the archive |
 | `lib/` | WebView2 SDK 1.0.3856.49 (Microsoft) |
 | `tests/` | Tests that run on Linux: `tests/run.sh` |
-| `docs/DEVELOPMENT.md` | Developer guide: architecture, message protocol, gotchas, changelog |
+| `docs/DEVELOPMENT.md` | Developer guide: architecture, message protocol, gotchas |
+| `docs/CHANGELOG.md` | What changed in each version |
 
 ## Third-party components
 
@@ -78,6 +79,10 @@ The result is in `build/Sidearm/`. Layout:
 - [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPLv3): only if you pick it in Settings; downloaded from its official GitHub
 - Exchange rates: the National Bank of Ukraine
 - Raven's avatars: four by the Sidearm project, the waves on the shore by **soikach**
+
+## License
+
+Sidearm's own code is under the [MIT License](LICENSE). The third-party components above keep their own licenses.
 
 ---
 
@@ -150,7 +155,8 @@ Sidearm збирається компілятором Mono під .NET Framework
 | `assets/` | Іконка, маніфест, README для архіву |
 | `lib/` | WebView2 SDK 1.0.3856.49 (Microsoft) |
 | `tests/` | Тести, що запускаються на Linux: `tests/run.sh` |
-| `docs/DEVELOPMENT.md` | Посібник розробника (англійською): архітектура, протокол повідомлень, підводні камені, історія змін |
+| `docs/DEVELOPMENT.md` | Посібник розробника (англійською): архітектура, протокол повідомлень, підводні камені |
+| `docs/CHANGELOG.md` | Що змінилося в кожній версії |
 
 ### Сторонні компоненти
 
@@ -161,3 +167,7 @@ Sidearm збирається компілятором Mono під .NET Framework
 - [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPLv3): лише якщо обрати його в налаштуваннях; завантажується з офіційного GitHub
 - Курси валют: Національний банк України
 - Аватари Ворона: чотири від проєкту Sidearm, хвилі на березі малювала **soikach**
+
+### Ліцензія
+
+Власний код Sidearm поширюється за [ліцензією MIT](LICENSE). Сторонні компоненти вище мають власні ліцензії.

@@ -1,4 +1,4 @@
-SIDEARM 0.9.7 · "Recon" (Розвідка)
+SIDEARM 0.9.8 · "Recon" (Розвідка)
 "Switching to your sidearm is faster than opening a browser."
 
 START
@@ -25,6 +25,30 @@ UPDATING
      over your sign-ins, open tabs and settings. Say yes, and you're still signed in everywhere.
   By hand: copy the old "data" folder next to the new Sidearm.exe before its first start.
   Never send your data folder to anyone: it holds your sign-ins.
+
+NEW IN 0.9.8
+  Music                 a tab you can hear keeps playing when you switch tabs or holster Sidearm: it never goes
+                        to sleep, isn't unloaded and isn't the tab recycled at the 5-tab limit
+  Media keys            Play/Pause, next and previous work for what's playing in Sidearm, and it shows in the
+                        Windows volume flyout
+  Prefixes              any characters but spaces (letters in any alphabet, symbols, emoji), up to 12; invisible
+                        characters pasted along with a prefix or an address are dropped
+  Raven                 ... in a chat removes a friend or cancels a request they never answered; a code is for
+                        one person (New code makes another); a code someone else used first no longer leaves a
+                        friend stuck on "waiting"
+  Quick bar             several units at once: 5'11, 5 ft 11 in, 5 кг 50 г, 1 год 20 хв (add "in m" to pick the
+                        unit); the English version uses the international exchange rate
+  Joystick              on a web map it drags the map (Leaflet, MapLibre, canvas game maps); joystick
+                        and gestures also work on maps that kept the middle and right buttons to themselves
+  Drawing               a graphics tablet's pressure on the pen, brush and eraser, its eraser end, steadier lines;
+                        magic keeps squares square, and Ctrl + Z gives back what you drew by hand
+  Font                  the labels' font has Ukrainian і ї є ґ now (they used to come from another font)
+  Log                   a memory line (all of Sidearm's processes together) once an hour and after holstering
+  Links to apps         a steam://, discord:// or mailto: link you click opens its app; a page that tries to open
+                        one by itself now asks first (a note with Open)
+  Updates               files a new version no longer has are cleaned up too (only Sidearm's own, never yours)
+  Start page            a new copy starts with Wikipedia and YouTube pinned (yours stay as they are)
+  Developer tools       F12 is off unless you turn it on: Settings -> Advanced
 
 NEW IN 0.9.7
   Prefixes              your own prefixes in Settings -> Search take any letters (Cyrillic too), save by themselves,
@@ -82,8 +106,8 @@ NEW IN 0.9.0
                         Enter copies one again. Kept in memory only, never saved
   Glance buttons        round buttons beside a Glance: close, open here, new tab, your browser, copy link,
                         send to a friend
-  Fixed                 a page could close its own tab after a long holster or a restart (HoYoLAB's
-                        interactive map did): only a tab a page opened itself, in that session, may be closed
+  Fixed                 a page could close its own tab after a long holster or a restart (a game's
+                        web map did): only a tab a page opened itself, in that session, may be closed
                         by the page now. Failed page loads say why in the log
 
 NEW IN 0.8.2
@@ -109,7 +133,7 @@ NEW IN 0.8.0
   Notes                 a notes box on the start page that saves itself. In either bar, n <text>
                         (or note / н / нотатка) adds a line stamped with the time, without opening anything
   Pinned sites          tiles on the start page: + adds one, right-click a page -> Pin to start page,
-                        drag to reorder, x to remove (up to 12). HoYoLAB and LIGA:ZAKON are there as examples
+                        drag to reorder, x to remove (up to 12). A few sites are there as examples
   Wrong layout          typed нщгегиу? The bar offers "youtube" (and ghbdsn -> привіт)
   Quick bar             stretches out from your mouse, and leans a little toward it
   YouTube ads           muted, skipped to the end and Skip pressed (Settings -> Pages; uBlock Lite does
@@ -307,7 +331,7 @@ FILES
   data\extensions\      your imported copy of Modern for Wikipedia
   data\raven\          Raven: your keys (identity.json), friends and messages (pictures in pics\). Never share it
   data\notes\drawings\ drawings and marked-up screenshots (each: .json to keep editing, .png, a thumbnail)
-  data\sidearm.log      what happened; send me this when something breaks
+  data\sidearm.log      what happened; attach it to a bug report on GitHub Issues
   data\webview\         browser profile (cookies, cache). Separate from your main browser.
   ui\                   everything you see. ui\sidearm.css is the whole theme (dark + light).
   ui\fonts\             NV Bitter, NV Jost, Sourcerer (eBook Fonts by Nico Verbruggen, OFL)
@@ -326,7 +350,7 @@ ADS AND TRACKERS
 
 KNOWN LIMITS IN THIS BUILD
   Ghost mode makes the window layered (that's how Windows does see-through + click-through). If pages
-  go blank in ghost mode, tell me: there's another way to draw it.
+  go blank in ghost mode, please report it on GitHub Issues: there's another way to draw it.
   Gestures that start inside some embedded frames (a YouTube player) may not register; start outside.
   Browsers are found through the registry and the usual install folders; if Ctrl+Enter opens your
   default browser instead of the one you picked, paste its .exe path in Settings -> Links.

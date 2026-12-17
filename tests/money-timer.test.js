@@ -38,3 +38,4 @@ check('100 usd', { kind: 'money' });
 const r = Q.resolve('100 usd', { bangs: {} });
 if (r.kind !== 'search') { fails++; console.log('FAIL no-rates', r); } else console.log('ok   no rates → search');
 console.log(fails ? fails + ' FAILED' : 'all passed');
+process.exit(fails ? 1 : 0);

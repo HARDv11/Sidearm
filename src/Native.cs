@@ -189,7 +189,7 @@ namespace Sidearm
             return (int)pid;
         }
 
-        /// <summary>The foreground app's process name, for log lines ("explorer", "GenshinImpact"); "?" if unknown.</summary>
+        /// <summary>The foreground app's process name, for log lines ("explorer", "ForzaHorizon5"); "?" if unknown.</summary>
         public static string ForegroundProcessName()
         {
             try { return System.Diagnostics.Process.GetProcessById(ForegroundProcessId()).ProcessName; }
@@ -229,6 +229,54 @@ namespace Sidearm
                 }
             }
             return vk != 0;
+        }
+
+        // ── 0.9.8: where downloads go, and marking them as downloaded ──
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);
+
+        static string downloadsDir;
+
+        /// <summary>The user's Downloads folder, wherever Windows says it is (it can be moved to another drive).</summary>
+        public static string DownloadsDir()
+        {
+            if (downloadsDir != null) return downloadsDir;
+            string dir = null;
+            IntPtr p = IntPtr.Zero;
+            try
+            {
+                if (SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, IntPtr.Zero, out p) == 0) dir = Marshal.PtrToStringUni(p);
+            }
+            catch (Exception) { }
+            finally { if (p != IntPtr.Zero) Marshal.FreeCoTaskMem(p); }
+            if (string.IsNullOrEmpty(dir)) dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            return downloadsDir = dir;
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
+
+        /// <summary>
+        /// Marks a file as coming from the internet, as browsers do (the "Zone.Identifier" note beside it), so
+        /// SmartScreen and Office treat it as a download. .NET's own file calls refuse the ":" in the name.
+        /// </summary>
+        public static void MarkFromInternet(string path, string from)
+        {
+            try
+            {
+                string text = "[ZoneTransfer]\r\nZoneId=3\r\n";
+                if (!string.IsNullOrEmpty(from) && (from.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || from.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
+                    text += "HostUrl=" + (from.Length > 2000 ? from.Substring(0, 2000) : from).Replace("\r", "").Replace("\n", "") + "\r\n";
+                var h = CreateFileW(path + ":Zone.Identifier", 0x40000000 /* GENERIC_WRITE */, 0, IntPtr.Zero, 2 /* CREATE_ALWAYS */, 0x80, IntPtr.Zero);
+                if (h.IsInvalid) { h.Dispose(); return; } // not NTFS (a FAT stick): nothing to mark
+                using (var f = new System.IO.FileStream(h, System.IO.FileAccess.Write))
+                {
+                    var b = System.Text.Encoding.ASCII.GetBytes(text);
+                    f.Write(b, 0, b.Length);
+                }
+            }
+            catch (Exception) { }
         }
     }
 }

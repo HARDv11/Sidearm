@@ -2,12 +2,15 @@
 # Runs Sidearm's tests on Linux. Needs node, Mono (mcs + mono), and for the UI test playwright-core + a Chromium.
 #   tests/run.sh          everything except the UI screenshots
 #   tests/run.sh ui       also the UI test (English and Ukrainian), screenshots land in tests/ui/shots/
-set -e
+# pipefail: every test is piped into tail or grep, and without it a failing test still ended in "== done"
+set -e -o pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 echo "== command bar (query.js)"
 node tests/query.test.js | tail -1
 node tests/money-timer.test.js | tail -1
+echo "== page script key (inject.js)"
+node tests/pagekey.test.js | tail -1
 echo "== shapes (gestures, the magic pen)"
 node tests/shapes.test.js | tail -1
 
@@ -17,7 +20,7 @@ cp build/Sidearm/Sidearm.exe build/Sidearm/*.dll "$W"/
 echo "== clean links"
 mcs -nologo src/CleanLinks.cs tests/shell/CleanLinksTest.cs -out:"$W/CleanLinksTest.exe" 2>&1 | grep -v warning || true
 mono "$W/CleanLinksTest.exe" | tail -1
-for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest; do
+for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest MessagesTest ProvingGroundTest Next098Test; do
   mcs -nologo -r:"$W/Sidearm.exe" -r:System.Core.dll -r:System.Drawing.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll -r:System.Web.Extensions.dll \
     tests/shell/$t.cs -out:"$W/$t.exe" 2>&1 | grep -v warning || true
 done
@@ -36,6 +39,12 @@ echo "== Raven's files and settings"
 mono RavenTest.exe | tail -1
 echo "== drawings, pictures, gestures and the joystick (0.9.5)"
 mono DrawTest.exe | tail -1
+echo "== the test copy (Proving Ground)"
+mono ProvingGroundTest.exe | tail -1
+echo "== page key, message kinds, download names, settings ranges (0.9.8)"
+mono MessagesTest.exe | tail -1
+echo "== background music, media keys, prefixes (0.9.8)"
+mono Next098Test.exe | tail -1
 cd "$ROOT"
 # Raven end to end needs the post office: a local one from server/ (wrangler dev), if it can start
 echo "== Raven end to end (local post office)"
@@ -50,7 +59,7 @@ if [ "$1" = "ui" ]; then
   echo "== UI (headless Chromium)"
   (cd ui && python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 & echo $! > "$W/http.pid")
   sleep 1
-  (cd tests/ui && [ -d node_modules ] || npm install --silent)
+  (cd tests/ui && [ -d node_modules/leaflet ] || npm install --silent)
   node tests/ui/ui-test.js en | grep '"errors"'
   node tests/ui/ui-test.js uk | grep '"errors"'
   node tests/ui/raven-ui-test.js en | grep '"errors"'
@@ -58,6 +67,7 @@ if [ "$1" = "ui" ]; then
   node tests/ui/raven-ui-test.js en light | grep '"errors"'
   node tests/ui/draw-ui-test.js en | grep '"errors"'
   node tests/ui/draw-ui-test.js uk light | grep '"errors"'
+  node tests/ui/map-joy-test.js | grep '"errors"'
   kill "$(cat "$W/http.pid")" 2>/dev/null || true
 fi
 [ -f "$W/wrangler.pid" ] && { kill "$(cat "$W/wrangler.pid")" 2>/dev/null || true; }

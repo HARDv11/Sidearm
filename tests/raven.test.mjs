@@ -66,10 +66,10 @@ async function until(fn, ms = 4000) { const end = Date.now() + ms; while (Date.n
   await B.core.send(a.key, { t: 'msg', text: 'Гоу в рейд о 21:00?', name: 'Борис', av: 2 });
   ok(await until(() => A.all('incoming').length === 1), 'A got B\'s message');
   ok(A.last('incoming').body.text === 'Гоу в рейд о 21:00?', 'text arrives intact (Cyrillic)');
-  await A.core.send(rq.from, { t: 'msg', text: 'Глянь', url: 'https://act.hoyolab.com/ys/app/interactive-map/', title: 'Teyvat map', name: 'Аня', av: 1 });
+  await A.core.send(rq.from, { t: 'msg', text: 'Глянь', url: 'https://www.openstreetmap.org/#map=12/50.45/30.52', title: 'Kyiv map', name: 'Аня', av: 1 });
   ok(await until(() => B.all('incoming').length === 2), 'B got A\'s link');
   const link = B.last('incoming').body;
-  ok(link.url === 'https://act.hoyolab.com/ys/app/interactive-map/' && link.title === 'Teyvat map', 'link and title arrive');
+  ok(link.url === 'https://www.openstreetmap.org/#map=12/50.45/30.52' && link.title === 'Kyiv map', 'link and title arrive');
   await A.core.send(rq.from, { t: 'msg', text: 'x', url: 'javascript:alert(1)' });
   ok(await until(() => B.all('incoming').length === 3) && B.last('incoming').body.url === '', 'a non-web link is dropped on arrival');
 
@@ -95,7 +95,7 @@ async function until(fn, ms = 4000) { const end = Date.now() + ms; while (Date.n
   ok(A4.all('incoming').length === 0, 'delivered messages are acked (not delivered twice)');
 
   // a message too long for the post office is refused before sending
-  let long = null; try { await B.core.send(a.key, { t: 'msg', text: 'ж'.repeat(5000) }); } catch (e) { long = e.message; }
+  let long = null; try { await B.core.send(a.key, { t: 'msg', text: 'ж'.repeat(9000) }); } catch (e) { long = e.message; }
   ok(long === 'too long', 'a very long message is refused before it\'s sent');
 
   // 0.9.5: pictures. Pushed without contents, fetched with "get", opened like any message

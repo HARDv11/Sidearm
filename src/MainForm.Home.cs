@@ -82,7 +82,7 @@ namespace Sidearm
         static void WriteNotes(string text)
         {
             if (text.Length > MaxNotesChars) text = text.Substring(0, MaxNotesChars);
-            try { File.WriteAllText(NotesPath, text, new UTF8Encoding(false)); }
+            try { Files.WriteSafe(NotesPath, text); }
             catch (Exception ex) { Log.Error("Save notes", ex); }
         }
 
@@ -127,10 +127,12 @@ namespace Sidearm
         static List<Pin> DefaultPins()
         {
             // two examples so the row isn't empty on day one; remove them with the ×
+            // 0.9.8: neutral ones that suit anyone (0.9.7 had two sites that were too particular); Wikipedia in your language
+            string wiki = Lang.Code == "uk" ? "https://uk.wikipedia.org/" : "https://en.wikipedia.org/";
             return new List<Pin>
             {
-                new Pin { title = "HoYoLAB", url = "https://www.hoyolab.com/", icon = "https://www.hoyolab.com/favicon.ico" },
-                new Pin { title = "LIGA:ZAKON", url = "https://ligazakon.net/", icon = "https://ligazakon.net/favicon.ico" }
+                new Pin { title = Lang.Code == "uk" ? "Вікіпедія" : "Wikipedia", url = wiki, icon = wiki + "static/favicon/wikipedia.ico" },
+                new Pin { title = "YouTube", url = "https://www.youtube.com/", icon = "https://www.youtube.com/favicon.ico" }
             };
         }
 
@@ -156,7 +158,7 @@ namespace Sidearm
 
         static void WritePins(List<Pin> list)
         {
-            try { File.WriteAllText(PinsPath, Json.Pretty(Json.Serialize(list)), new UTF8Encoding(false)); }
+            try { Files.WriteSafe(PinsPath, Json.Pretty(Json.Serialize(list))); }
             catch (Exception ex) { Log.Error("Save pins", ex); }
         }
 

@@ -16,6 +16,12 @@ const cases = [
  ['d irreverent','bang'], ['w','search'], ['youtube.com','url'], ['node.js','search'], ['localhost:3000/x','url'],
  ['https://example.org/a b','search'], ['www.zen-browser.app','url'], ['en.wikipedia.org/wiki/Kyiv','url'], ['3.5','search'],
  ['ddg ukraine eu accession timeline','bang'], ['', 'empty'],
+ // 0.9.8: several units at once, added up
+ ["5'11",'units','180.34'], ['5\'11"','units','180.34'], ['5′11″','units','180.34'], ['5 ft 11 in','units','180.34'], ['5ft11','units','180.34'],
+ ["5'11 in m",'units','1.8034'], ['6 ft 2 in to cm','units','187.96'], ['5 фут 11 дюйм','units','180.34'],
+ ['5 кг 50 г','units','5.05'], ['1 год 20 хв','units','80'], ['1 хв 30 с','units','90'], ['5 h 30 min','units','5.5'],
+ ['1 м 20 см','units','1.2'], ['5 lb 4 oz','units','2.38136'], ['3 дні 4 год','units','76'], ['5 км в милі','units','3.10686'],
+ ['11 in 5 ft','search'], ['5 kg 3 kg','search'], ['5 kg 3 m','search'], ['5 кг 50','search'],
 ];
 let fail=0;
 for (const [inp, kind, val] of cases) {
@@ -31,9 +37,9 @@ console.log(Q.prettyNumber(1234567.891), Q.resolve('5 ft in cm',cfg).label);
 const v08 = [
  ['n buy potions','note','buy potions'], ['note call Vlad','note','call Vlad'], ['н купити зілля','note','купити зілля'],
  ['нотатка подзвонити','note','подзвонити'], ['n','search',null], ['нщгегиу','search','youtube'], ['нщгегиуюсщь','search','youtube.com'],
- ['путіршт','search','genshin'], ['рщнщдфи','search','hoyolab'], ['ghbdsn','search','привіт'], ['kfcrf','search','ласка'],
+ ['іеуфь','search','steam'], ['ащкяф','search','forza'], ['ghbdsn','search','привіт'], ['kfcrf','search','ласка'],
  ['привіт','search',null], ['текст','search',null], ['угу','search',null], ['hello','search',null], ['reddit','search',null],
- ['Ліга закон','search',null], ['genshin impact','search',null],
+ ['Ліга закон','search',null], ['forza horizon','search',null],
 ];
 for (const [inp, kind, val] of v08) {
   const r = Q.resolve(inp, cfg);
@@ -48,3 +54,11 @@ for (const [inp, kind, val] of v09) {
   if (r.kind !== kind || (val !== undefined && r.filter !== val)) { fail++; console.log('FAIL', JSON.stringify(inp), '→', JSON.stringify(r)); }
 }
 console.log(fail ? fail+' failures' : 'all '+(cases.length+v08.length+v09.length)+' passed');
+// 0.9.8: the English version's rate is the international one, and says so
+{
+  const er = Q.resolve('100 usd in eur', { rates: { date: '17.12.2026', source: 'ER-API', uah: { USD: 41.5, EUR: 45.1 } } });
+  const nbu = Q.resolve('100 usd in eur', { rates: { date: '17.12.2026', source: 'NBU', uah: { USD: 41.5, EUR: 45.1 } } });
+  if (er.note !== 'International rate · 17.12.2026' || nbu.note !== 'NBU rate for 17.12') { console.log('FAIL rate notes', er.note, '|', nbu.note); fail++; }
+  else console.log('rate notes ok');
+}
+process.exit(fail ? 1 : 0);

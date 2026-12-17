@@ -975,6 +975,10 @@
         state.browserName = m.browserName || 'your browser';
         state.aiName = m.aiName || 'Claude';
         document.documentElement.dataset.theme = m.theme || 'dark';
+        // the test copy (proving-ground.txt beside Sidearm.exe): an amber hazard strip and its own name, so it's never mistaken for the real one
+        document.documentElement.classList.toggle('proving-ground', !!m.provingGround);
+        const brandName = document.querySelector('#brand span');
+        if (brandName) brandName.textContent = m.provingGround ? (m.lang === 'uk' ? 'Полігон' : 'Proving Ground') : 'Sidearm';
         if (window.SidearmLook) { SidearmLook.save(m.look || {}); SidearmLook.apply(m.look || {}, m.theme || 'dark'); }
         el.root.classList.toggle('tabs-bottom', m.tabsPosition === 'bottom' && !TABS_ONLY);
         try {
@@ -999,7 +1003,7 @@
         setPlaceholder();
         restoreTicker();
         if (m.firstRun) showToast(state.hotkey + ' draws and holsters me. Tap it twice to search your clipboard.');
-        else if (m.hotkeyOk === false) showToast(state.hotkey + ' is taken by another app. Change it in settings.json.');
+        else if (m.hotkeyOk === false) showToast(state.hotkey + ' is taken by another app. Pick another key.');
         break;
       case 'tabs':
         state.tabs = m.tabs || [];

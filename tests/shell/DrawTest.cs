@@ -90,5 +90,6 @@ class D {
     Check("the box's color must be a color", (bool)set.Invoke(S, new object[] { "selectColor", "#33aa66" }) && !(bool)set.Invoke(S, new object[] { "selectColor", "javascript:" }), P("selectColor"));
 
     Console.WriteLine(fails == 0 ? "ALL PASSED" : fails + " FAILED");
+    Environment.Exit(fails == 0 ? 0 : 1);
   }
 }

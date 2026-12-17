@@ -19,12 +19,12 @@ const friends = [
   { key: K('d'), name: 'Тарас', callsign: 'Тарас', alias: '', av: 2, pinned: false, status: 'waiting', unread: 0, lastAt: 0, last: '' },
   { key: K('e'), name: '?', callsign: 'Борис', alias: '', av: 2, pinned: false, status: 'request', unread: 0, lastAt: 0, last: '', wordsEn: 'lizard · mole · needle · mill', wordsUk: 'ящірка · кріт · голка · млин' }
 ];
-const state = { t: 'state', on: true, online: true, ready: true, title: LANG === 'uk' ? 'Ворон' : 'Raven', me: { name: 'Knight', av: 0, key: K('z') },
-  friends, replies: LANG === 'uk' ? ['Так', 'Ні', '5 хв'] : ['Yes', 'No', '5 min'], lang: LANG, page: { url: 'https://genshin-impact.fandom.com/wiki/Nahida', title: 'Nahida | Genshin Impact Wiki' } };
+const state = { t: 'state', on: true, online: true, ready: true, title: LANG === 'uk' ? 'Ворон' : 'Raven', me: { name: 'Scout', av: 0, key: K('z') },
+  friends, replies: LANG === 'uk' ? ['Так', 'Ні', '5 хв'] : ['Yes', 'No', '5 min'], lang: LANG, page: { url: 'https://en.wikipedia.org/wiki/Kyiv', title: 'Kyiv - Wikipedia' } };
 const chat = { t: 'chat', key: K('a'), msgs: [
   { id: '1', mine: false, text: 'Ти вже бачив новий патч?', at: now - 3600000, state: '' },
   { id: '2', mine: true, text: 'Ні, кинь посилання', at: now - 3500000, state: 'delivered' },
-  { id: '3', mine: false, text: 'Ось, там і банер', url: 'https://www.hoyolab.com/article/123', title: 'Нотатки до оновлення 5.2', at: now - 60000, state: '' },
+  { id: '3', mine: false, text: 'Ось, там і банер', url: 'https://store.steampowered.com/news/app/1551360', title: 'Нотатки до оновлення 5.2', at: now - 60000, state: '' },
   { id: '4', mine: true, text: 'Дякую! Гляну після рейду', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster) - YouTube', at: now - 30000, state: 'sent' },
   { id: '5', mine: false, text: 'А ось де бос', pic: 'AbCdEfGhIjKlMnOpQrSt.webp', w: 1100, h: 700, at: now - 10000, state: '' }
 ] };
@@ -43,7 +43,7 @@ const results = {};
   await r.goto(BASE + 'raven.html');
   await r.evaluate(([s, c]) => { window.__deliver(s); window.__deliver(c); }, [state, chat]);
   await r.evaluate(p => window.__deliver({ t: 'pic', name: 'AbCdEfGhIjKlMnOpQrSt.webp', data: p }), PIC);
-  for (const [mode, key, extra] of [['chat', K('a')], ['list'], ['add'], ['review', K('e')], ['pick', null, { url: 'https://act.hoyolab.com/ys/app/interactive-map/', title: 'Teyvat Interactive Map' }]]) {
+  for (const [mode, key, extra] of [['chat', K('a')], ['list'], ['add'], ['review', K('e')], ['pick', null, { url: 'https://www.openstreetmap.org/', title: 'OpenStreetMap' }]]) {
     await r.evaluate(m => window.__deliver(m), { t: 'show', mode, key: key || null, page: extra || null });
     if (mode === 'add') await r.evaluate(() => window.__deliver({ t: 'invite', code: 'SA1AQSmF5eZVq0yL8dYb7x9cZQ2lk3W4m5N6o7P8q9R0sT1uV2wX3yZ4a5B6c7D8e9F0g1H2i3J4k5L6m7N8o9P0qBASmF5eZVq0yL8dYb7x9cZQ2lk3W4m5N6o7P8q9R0sT1uV2wX3yZ4a5B6c7D8e9F0g1H2i3J4k5L6m7N8o9P0qRstUvWxYz0123456789ab', expires: Date.now() + 86400000 }));
     await r.waitForTimeout(250);
@@ -58,6 +58,19 @@ const results = {};
   await r.evaluate(() => window.__deliver({ t: 'code', ok: true, words: { en: ['lizard', 'mole', 'needle', 'mill'], uk: ['ящірка', 'кріт', 'голка', 'млин'] }, known: '' }));
   await r.waitForTimeout(200);
   await r.screenshot({ path: OUT + 'raven-add-code-' + tag + '.png' });
+  // 0.9.8: ⋯ → remove a friend, with "are you sure?" first; the add screen says a code is for one person
+  await r.evaluate(m => window.__deliver(m), { t: 'show', mode: 'chat', key: K('a') });
+  await r.click('.rv-dots');
+  await r.waitForTimeout(100);
+  await r.screenshot({ path: OUT + 'raven-menu-' + tag + '.png' });
+  await r.click('.rv-menu .danger');
+  await r.waitForTimeout(100);
+  await r.screenshot({ path: OUT + 'raven-menu-sure-' + tag + '.png' });
+  await r.click('.rv-menu .danger');
+  results.removeSent = await r.evaluate(() => window.__posted.filter(m => m.t === 'remove').length === 1);
+  await r.evaluate(() => window.__deliver({ t: 'show', mode: 'add' }));
+  await r.click('.rv-tab:nth-child(1)');
+  results.oneCodeNote = await r.evaluate(() => !!document.querySelector('.rv-one button'));
   // sending from a chat: the wing posts the message and the page link when the clip is on
   await r.evaluate(m => window.__deliver(m), { t: 'show', mode: 'chat', key: K('a') });
   await r.waitForTimeout(100);
@@ -90,11 +103,11 @@ const results = {};
   await n.addInitScript(stub);
   await n.goto(BASE + 'newtab.html');
   await n.evaluate(() => {
-    window.__deliver({ t: 'pins', list: [{ title: 'HoYoLAB', url: 'https://www.hoyolab.com/', icon: '' }, { title: 'LIGA:ZAKON', url: 'https://ligazakon.net/', icon: '' }] });
+    window.__deliver({ t: 'pins', list: [{ title: 'Wikipedia', url: 'https://uk.wikipedia.org/', icon: '' }, { title: 'YouTube', url: 'https://www.youtube.com/', icon: '' }] });
     window.__deliver({ t: 'notes', text: '' });
   });
   await n.evaluate(h => window.__deliver({ t: 'raven-home', raven: h }), { on: true, title: state.title, requests: 1, total: 3,
-    list: [{ key: K('a'), name: 'Оля', av: 4, unread: 2, at: now - 60000, text: 'Ось, там і банер', url: 'https://www.hoyolab.com/article/1' }, { key: K('b'), name: 'Сашко', av: 1, unread: 1, at: now - 600000, text: 'Гоу в рейд о 21:00?', url: '' }] });
+    list: [{ key: K('a'), name: 'Оля', av: 4, unread: 2, at: now - 60000, text: 'Ось, там і банер', url: 'https://store.steampowered.com/news/app/1551360' }, { key: K('b'), name: 'Сашко', av: 1, unread: 1, at: now - 600000, text: 'Гоу в рейд о 21:00?', url: '' }] });
   // 0.9.5: drawings under the notes
   await n.evaluate(p => window.__deliver({ t: 'drawings', total: 14, list: [
     { id: '20261025-120000-aaaaaa', title: 'Бос у печері', updated: Date.now() - 60000, shot: true, thumb: p },
@@ -114,7 +127,7 @@ const results = {};
   await s.setViewportSize({ width: 900, height: 900 });
   await s.addInitScript(stub);
   await s.goto(BASE + 'settings.html');
-  await s.evaluate(([lang, title]) => window.__deliver({ t: 'settings', s: { raven: true, ravenName: 'raven', callsign: 'Knight', avatar: 0, ravenHome: 'pinned', ravenTabs: true, quickReplies: '', theme: 'dark', language: lang, bangs: {}, searchUrl: '' },
+  await s.evaluate(([lang, title]) => window.__deliver({ t: 'settings', s: { raven: true, ravenName: 'raven', callsign: 'Scout', avatar: 0, ravenHome: 'pinned', ravenTabs: true, quickReplies: '', theme: 'dark', language: lang, bangs: {}, searchUrl: '' },
     version: '0.9.0', raven: { on: true, online: true, ready: true, title, friends: 3, requests: 1 }, sites: {}, update: { current: '0.9.0', status: 'Up to date' }, shortcuts: {} }), [LANG, state.title]);
   await s.waitForTimeout(250);
   const box = await s.evaluate(() => { const r = document.getElementById('raven').getBoundingClientRect(); return { y: r.top + scrollY, h: r.height }; });
@@ -129,11 +142,11 @@ const results = {};
   await p.evaluate(lang => {
     const o = window.__sidearm.onMessage;
     o({ type: 'init', tagline: '', hotkey: 'Alt+`', searchUrl: 'https://www.google.com/search?q={q}', bangs: {}, theme: 'dark', lang, rates: null, look: {} });
-    o({ type: 'tabs', zoom: 100, page: { web: true }, tabs: [{ id: 1, title: 'Nahida | Genshin Impact Wiki', url: 'https://genshin-impact.fandom.com/wiki/Nahida', active: true }] });
+    o({ type: 'tabs', zoom: 100, page: { web: true }, tabs: [{ id: 1, title: 'Kyiv - Wikipedia', url: 'https://en.wikipedia.org/wiki/Kyiv', active: true }] });
     o({ type: 'clips', list: [
-      { id: 3, kind: 'text', text: 'GENSHINGIFT', chars: 11, at: '21:04' },
+      { id: 3, kind: 'text', text: 'SUMMERGIFT', chars: 11, at: '21:04' },
       { id: 2, kind: 'image', thumb: 'avatars/1.png', w: 512, h: 512, at: '20:58' },
-      { id: 1, kind: 'text', text: 'https://act.hoyolab.com/ys/app/interactive-map/index.html?lang=uk-ua#/map/2', chars: 77, at: '20:40' }] });
+      { id: 1, kind: 'text', text: 'https://www.openstreetmap.org/#map=12/50.45/30.52', chars: 77, at: '20:40' }] });
     o({ type: 'raven-friends', list: [{ key: 'a', name: 'Оля', av: 4 }, { key: 'b', name: 'Сашко', av: 1 }, { key: 'c', name: 'Олег', av: 3 }] });
   }, LANG);
   for (const [q, name] of [['cb', 'clips'], ['@', 'friends'], ['@ол глянь, тут є таблиця', 'friend-send']]) {

@@ -32,7 +32,7 @@ All under `/v1/inbox/<id>/`, all signed.
 
 **Limits:**
 - each sender can write 20 messages a minute and 300 a day to each inbox, of which 60 a day can be pictures;
-- `ct` (the ciphertext) can be up to 8 KB of base64url, or 460 KB for a picture;
+- `ct` (the ciphertext) can be up to 16 KB of base64url (8 KB before 0.9.8), or 460 KB for a picture;
 - an inbox holds up to 500 waiting messages, at most 100 of them pictures;
 - a request body can be up to 64 KB (512 KB for `send`).
 
