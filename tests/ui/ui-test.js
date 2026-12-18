@@ -67,6 +67,18 @@ const results = {};
   await p.click('#shield');
   await p.waitForTimeout(150);
   await p.screenshot({ path: OUT + 'panel-' + LANG + '.png', clip: { x: 260, y: 0, width: 380, height: 420 } });
+  // 1.0: Settings → Feel → Motion. A toast animates in full, not in calm or off; the tab spinner keeps turning in calm
+  results.motion = await p.evaluate(() => {
+    const root = document.documentElement, out = {};
+    const probe = () => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = 'x'; document.body.appendChild(d); const n = d.getAnimations().length; d.remove(); return n; };
+    const tab = document.createElement('div'); tab.className = 'tab'; tab.innerHTML = '<span class="spin"></span>'; document.getElementById('tabs').appendChild(tab);
+    for (const m of ['full', 'calm', 'off']) { root.dataset.motion = m; out[m] = probe(); out['spin_' + m] = tab.querySelector('.spin').getAnimations().length; }
+    root.dataset.motion = 'off'; out.runningWhenOff = document.getAnimations().length;
+    tab.remove(); root.dataset.motion = 'full';
+    return out;
+  });
+  { const m = results.motion;
+    if (!(m.full > 0 && m.calm === 0 && m.off === 0 && m.spin_calm > 0 && m.spin_off === 0 && m.runningWhenOff === 0)) errors.push('motion: ' + JSON.stringify(m)); }
 
   // ── 2. quick bar ──
   const q = await ctx.newPage(); q.on('pageerror', e => errors.push('quick: ' + e.message));

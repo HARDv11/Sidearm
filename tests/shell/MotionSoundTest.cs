@@ -1,0 +1,52 @@
+using System; using System.Linq; using System.Reflection;
+// 1.0: the Motion setting (Settings → Feel) and Sidearm's synthesized sounds
+class MotionSoundTest {
+  static int fails = 0;
+  static void Check(string what, bool ok, object got = null) { if (!ok) { fails++; Console.WriteLine("FAIL " + what + (got != null ? "  got " + got : "")); } }
+  static void Main() {
+    var asm = Assembly.LoadFrom("Sidearm.exe"); var BF = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    // ── motion: what each setting means ──
+    var resolve = asm.GetType("Sidearm.MainForm").GetMethod("ResolveMotion", BF);
+    Func<string, bool, bool, string> R = (m, win, noGpu) => (string)resolve.Invoke(null, new object[] { m, win, noGpu });
+    Check("auto follows Windows: on", R("auto", true, false) == "full");
+    Check("auto follows Windows: off", R("auto", false, false) == "off");
+    Check("auto without the GPU is calm", R("auto", true, true) == "calm");
+    Check("a choice wins over Windows", R("full", false, true) == "full" && R("calm", true, false) == "calm" && R("off", true, false) == "off");
+    // ── settings: defaults, refused values, ranges ──
+    var st = asm.GetType("Sidearm.Settings");
+    object cfg = Activator.CreateInstance(st);
+    Func<string, object> G = k => st.GetProperty(k).GetValue(cfg, null);
+    Check("defaults", (string)G("motion") == "auto" && (bool)G("sounds") && (int)G("soundVolume") == 60, G("motion") + " " + G("sounds") + " " + G("soundVolume"));
+    var set = st.GetMethod("Set");
+    Check("motion takes calm", (bool)set.Invoke(cfg, new object[] { "motion", "calm" }) && (string)G("motion") == "calm");
+    Check("motion refuses nonsense", !(bool)set.Invoke(cfg, new object[] { "motion", "wobbly" }) && (string)G("motion") == "calm");
+    set.Invoke(cfg, new object[] { "soundVolume", 250 });
+    Check("volume clamped to 100", (int)G("soundVolume") == 100, G("soundVolume"));
+    set.Invoke(cfg, new object[] { "soundVolume", -5 });
+    Check("volume clamped to 0", (int)G("soundVolume") == 0, G("soundVolume"));
+    st.GetProperty("motion").SetValue(cfg, "sideways", null); st.GetMethod("Normalize").Invoke(cfg, null);
+    Check("a hand-edited motion goes back to auto", (string)G("motion") == "auto", G("motion"));
+    // ── sounds ──
+    var snd = asm.GetType("Sidearm.Sounds");
+    var make = snd.GetMethod("Make", BF); var wav = snd.GetMethod("Wav", BF);
+    var names = (string[])snd.GetField("Names", BF).GetValue(null);
+    Func<string, int, short[]> M = (n, v) => (short[])make.Invoke(null, new object[] { n, v });
+    Func<short[], int> Peak = a => a.Max(x => Math.Abs((int)x));
+    foreach (var n in names) {
+      var a = M(n, 60);
+      Check(n + ": has sound", a.Length > 200 && Peak(a) > 500, a.Length + " samples, peak " + Peak(a));
+      Check(n + ": short (UI sounds under 0.3 s)", n == "timer" || a.Length < 0.3 * 22050, a.Length);
+      Check(n + ": silent at 0", Peak(M(n, 0)) == 0);
+      Check(n + ": louder at 100 than at 30", Peak(M(n, 100)) > Peak(M(n, 30)) * 2);
+      var w = (byte[])wav.Invoke(null, new object[] { a });
+      Check(n + ": a WAV", System.Text.Encoding.ASCII.GetString(w, 0, 4) == "RIFF" && BitConverter.ToInt32(w, 4) == w.Length - 8 && BitConverter.ToInt32(w, 40) == a.Length * 2);
+    }
+    // the timer kept its loudness at the default volume (0.9.8 peaked at 0.232); interface sounds sit well below it
+    int timer = Peak(M("timer", 60));
+    Check("timer as loud as before (~0.23)", Math.Abs(timer / 32767.0 - 0.232) < 0.02, timer / 32767.0);
+    foreach (var n in new[] { "tick", "tickLow", "on", "off", "note" })
+      Check(n + ": at least 9 dB under the timer", Peak(M(n, 60)) * 2.8 < timer, Peak(M(n, 60)));
+    Console.WriteLine(fails == 0 ? "motion and sounds: all passed" : fails + " FAILED");
+    Environment.Exit(fails == 0 ? 0 : 1);
+  }
+}

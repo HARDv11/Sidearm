@@ -967,7 +967,16 @@ window.SIDEARM_UK = {
 "Control what's playing in Sidearm, also from the Windows volume flyout": "Керують тим, що грає в Sidearm, також із панелі гучності Windows",
 "media keys": "медіаклавіші",
 "The joystick on a web map": "Джойстик на вебмапі",
-"It drags the map itself, the same way: pull further to go faster": "Він тягне саму мапу, так само: що далі потягнете, то швидше"
+"It drags the map itself, the same way: pull further to go faster": "Він тягне саму мапу, так само: що далі потягнете, то швидше",
+"Motion": "Рух",
+"How much Sidearm animates. Calm keeps fades only; Off keeps everything still. Auto follows Windows' animation effects.": "Скільки анімації в Sidearm. «Спокійно» лишає тільки плавні появи, «Вимкнено» зупиняє все. «Авто» бере налаштування ефектів анімації Windows.",
+"Auto": "Авто",
+"Full": "Повністю",
+"Calm": "Спокійно",
+"Sounds": "Звуки",
+"Short quiet sounds for what you do in Sidearm. Timers ring either way.": "Короткі тихі звуки на ваші дії в Sidearm. Таймери дзвонять у будь-якому разі.",
+"Sound volume": "Гучність звуків",
+"For all of Sidearm's own sounds, the timer included. You hear it as you move it.": "Для всіх власних звуків Sidearm, разом із таймером. Ви чуєте її, поки рухаєте повзунок."
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],

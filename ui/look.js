@@ -81,9 +81,12 @@
 
   window.SidearmLook = { compute: compute, apply: apply, save: save, load: load };
   apply(load()); // paint the saved look before anything shows
+  // 1.0: how much moves (full, calm, off), saved by the strip from Settings → Feel → Motion
+  try { document.documentElement.dataset.motion = localStorage.getItem('sidearm.motion') || 'full'; } catch (e) {}
   // the strip saves a new look or theme the moment it changes: open start pages and settings follow along
   window.addEventListener('storage', function (e) {
     if (e.key === 'sidearm.theme' && e.newValue) document.documentElement.dataset.theme = e.newValue;
+    if (e.key === 'sidearm.motion' && e.newValue) document.documentElement.dataset.motion = e.newValue;
     if (e.key === 'sidearm.look' || e.key === 'sidearm.theme') apply(load());
   });
 })();

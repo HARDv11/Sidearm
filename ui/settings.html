@@ -212,6 +212,10 @@
     <div class="s-row"><div><b>Joystick speed</b><small>The wheel changes it too while the joystick is on.</small></div><span class="s-range"><input type="range" min="1" max="10" step="1" data-range="joystickSpeed"><output></output></span></div>
     <div class="s-row"><div><b>Joystick key</b><small>Starts it where the pointer is, for a laptop's touchpad. Again or Esc stops it.</small></div>
       <select data-select="joystickKey"><option value="">None</option><option value="Alt+J">Alt + J</option><option value="Alt+Q">Alt + Q</option><option value="CapsLock">Caps Lock</option><option value="F2">F2</option></select></div>
+    <div class="s-row"><div><b>Motion</b><small>How much Sidearm animates. Calm keeps fades only; Off keeps everything still. Auto follows Windows' animation effects.</small></div>
+      <select data-select="motion"><option value="auto">Auto</option><option value="full">Full</option><option value="calm">Calm</option><option value="off">Off</option></select></div>
+    <div class="s-row"><div><b>Sounds</b><small>Short quiet sounds for what you do in Sidearm. Timers ring either way.</small></div><span data-bool="sounds"></span></div>
+    <div class="s-row"><div><b>Sound volume</b><small>For all of Sidearm's own sounds, the timer included. You hear it as you move it.</small></div><span class="s-range"><input type="range" min="0" max="100" step="5" data-range="soundVolume" data-scale="1"><output></output></span></div>
     <div class="s-row"><div><b>Mute new pages</b><small>No surprise audio over game comms. Alt + M or the speaker unmutes a tab.</small></div><span data-bool="muteByDefault"></span></div>
     <div class="s-row"><div><b>Clean links</b><small>Copied links lose utm_*, fbclid, gclid and other trackers; Google and Facebook redirects are unwrapped.</small></div><span data-bool="cleanLinks"></span></div>
     <div class="s-row"><div><b>Amnesia mode</b><small>Every holster wipes history, cookies, site data and recent searches, and tabs aren't kept between sessions. Signs you out of everything.</small></div><span data-bool="amnesia"></span></div>

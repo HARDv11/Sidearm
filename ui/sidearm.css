@@ -35,6 +35,14 @@
   --font-read:  "SA Sourcerer", Georgia, serif;                           /* reading */
   --font-mono:  "Cascadia Mono", "Cascadia Code", Consolas, monospace;   /* numbers */
   --radius: 7px;
+
+  /* 1.0: motion tokens. Every transition and animation uses these: feedback, things appearing, the largest moves.
+     Nothing over .3s; exits faster than entrances. Only transform and opacity move. */
+  --t-fast: .09s;
+  --t-med:  .16s;
+  --t-slow: .24s;
+  --ease-out:    cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.2, .9, .3, 1.25);
 }
 
 /* Light theme: Settings → General → Theme (or follows Windows with "system") */
@@ -98,7 +106,7 @@ body.chrome-page {
   width: 30px; height: 28px; padding: 0;
   background: transparent; border: 0; border-radius: 5px;
   color: var(--dim); cursor: default;
-  transition: background .12s, color .12s;
+  transition: background var(--t-fast), color var(--t-fast);
 }
 .icon svg { width: 17px; height: 17px; }
 .icon:hover { background: var(--raise); color: var(--text); }
@@ -117,10 +125,10 @@ body.chrome-page {
   font: 600 13px/1 var(--font-label);
   letter-spacing: .26em; text-transform: uppercase;
   color: var(--dim); cursor: pointer;
-  transition: background .12s, color .12s;
+  transition: background var(--t-fast), color var(--t-fast);
 }
 .brand:hover { background: var(--raise); color: var(--text); }
-.brand .reticle { width: 14px; height: 14px; color: var(--accent); transition: transform .3s; }
+.brand .reticle { width: 14px; height: 14px; color: var(--accent); transition: transform var(--t-slow); }
 .brand:hover .reticle { transform: rotate(90deg); }
 .ticker {
   flex: 1; min-width: 0;
@@ -130,7 +138,7 @@ body.chrome-page {
   color: var(--faint);
 }
 .tagline { overflow: hidden; text-overflow: ellipsis; font: italic 14px/1 var(--font-read); }
-.toast { overflow: hidden; text-overflow: ellipsis; color: var(--accent); animation: tick-in .18s ease-out; }
+.toast { overflow: hidden; text-overflow: ellipsis; color: var(--accent); animation: tick-in var(--t-med) ease-out; }
 .toast-action {
   flex: none;
   background: var(--accent-soft); border: 1px solid rgba(var(--accent-rgb),.35); border-radius: 3px;
@@ -167,14 +175,14 @@ body.chrome-page {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   cursor: text;
-  transition: border-color .12s, background .12s;
+  transition: border-color var(--t-fast), background var(--t-fast);
 }
 .bar:hover { border-color: var(--line-2); }
 .bar.focus { background: var(--raise); border-color: rgba(var(--accent-rgb), .42); }
 /* HUD corner brackets while focused */
 .bar::before, .bar::after {
   content: ""; position: absolute; width: 8px; height: 8px;
-  border: 0 solid var(--accent); opacity: 0; transition: opacity .15s;
+  border: 0 solid var(--accent); opacity: 0; transition: opacity var(--t-med);
   pointer-events: none;
 }
 .bar::before { left: -1px; top: -1px; border-left-width: 2px; border-top-width: 2px; border-top-left-radius: var(--radius); }
@@ -245,7 +253,7 @@ body.chrome-page {
   border-radius: 7px 7px 0 0;
   color: var(--dim); font-size: 13.5px;
   cursor: default;
-  transition: background .12s, color .12s;
+  transition: background var(--t-fast), color var(--t-fast);
 }
 .tab:hover { background: var(--panel); color: var(--text); }
 .tab.active { background: var(--page); color: var(--text); margin-bottom: -1px; }
@@ -429,9 +437,9 @@ body.tabs-only .tab.active::before { top: auto; bottom: 0; border-radius: 2px 2p
 .sw {
   position: relative; flex: none; width: 38px; height: 22px; padding: 0;
   border: 1px solid var(--line-2); border-radius: 11px; background: var(--chrome); cursor: pointer;
-  transition: background .15s, border-color .15s;
+  transition: background var(--t-med), border-color var(--t-med);
 }
-.sw i { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--faint); transition: transform .15s, background .15s; }
+.sw i { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--faint); transition: transform var(--t-med), background var(--t-med); }
 .sw.on { background: var(--accent-soft); border-color: rgba(var(--accent-rgb),.55); }
 .sw.on i { transform: translateX(16px); background: var(--accent); }
 
@@ -469,7 +477,7 @@ body.newtab {
 .pin {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 92px; padding: 12px 4px 10px;
   border: 1px solid transparent; border-radius: 12px; color: var(--dim); text-decoration: none; font-size: 12.5px; line-height: 1.2;
-  transition: background .15s, border-color .15s, transform .15s;
+  transition: background var(--t-med), border-color var(--t-med), transform var(--t-med);
 }
 .pin:hover, .pin:focus-visible { background: var(--panel); border-color: var(--line-2); color: var(--text); outline: none; }
 .pin:active { transform: scale(.97); }
@@ -485,7 +493,7 @@ body.newtab {
 .pin .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pin .x {
   position: absolute; top: 3px; right: 5px; width: 20px; height: 20px; border: 0; border-radius: 50%; padding: 0;
-  background: var(--raise); color: var(--faint); font-size: 14px; line-height: 20px; cursor: pointer; opacity: 0; transition: opacity .12s;
+  background: var(--raise); color: var(--faint); font-size: 14px; line-height: 20px; cursor: pointer; opacity: 0; transition: opacity var(--t-fast);
 }
 .pin:hover .x, .pin:focus-within .x { opacity: 1; }
 .pin .x:hover { color: var(--warn); }
@@ -509,7 +517,7 @@ body.newtab {
 .notes-head h2 { margin: 0; font: 600 12px/1 var(--font-label); letter-spacing: .3em; text-transform: uppercase; color: var(--accent); }
 .notes-hint { color: var(--faint); font-size: 12.5px; }
 .notes-hint kbd { font: 600 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var(--line-2); border-radius: 4px; color: var(--dim); }
-.notes-state { margin-left: auto; font: 600 10.5px/1 var(--font-label); letter-spacing: .2em; text-transform: uppercase; color: var(--accent-2); opacity: 0; transition: opacity .2s; }
+.notes-state { margin-left: auto; font: 600 10.5px/1 var(--font-label); letter-spacing: .2em; text-transform: uppercase; color: var(--accent-2); opacity: 0; transition: opacity var(--t-med); }
 .notes-state.on { opacity: 1; }
 /* 0.9.5: drawings under the notes */
 .drawings { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -521,7 +529,7 @@ body.newtab {
 .dr-tile {
   position: relative; width: 116px; height: 76px; padding: 0; overflow: hidden;
   background: var(--raise) center / cover no-repeat; border: 1px solid var(--line-2); border-radius: 8px; cursor: pointer;
-  transition: transform .15s, border-color .15s;
+  transition: transform var(--t-med), border-color var(--t-med);
 }
 .dr-tile:hover { transform: translateY(-2px) rotate(-1deg); border-color: var(--accent); }
 .dr-cap {
@@ -594,7 +602,7 @@ body.settings {
 }
 .s-nav a { color: var(--dim); text-decoration: none; font-size: 13px; padding: 4px 8px; border-radius: 5px; }
 .s-nav a:hover { background: var(--raise); color: var(--text); }
-.s-saved { font: 600 11px/1 var(--font-label); letter-spacing: .2em; text-transform: uppercase; color: var(--accent-2); opacity: 0; transition: opacity .2s; }
+.s-saved { font: 600 11px/1 var(--font-label); letter-spacing: .2em; text-transform: uppercase; color: var(--accent-2); opacity: 0; transition: opacity var(--t-med); }
 .s-saved.on { opacity: 1; }
 .s-main { max-width: 820px; margin: 0 auto; padding: 8px 24px 60px; }
 .s-main section { padding: 22px 0 8px; border-bottom: 1px solid var(--line); scroll-margin-top: 70px; }
@@ -660,7 +668,7 @@ body.settings {
 .s-swatch .dot {
   width: 30px; height: 30px; border-radius: 50%; display: block;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 1px 3px rgba(0,0,0,.35);
-  transition: transform .15s;
+  transition: transform var(--t-med);
 }
 .s-swatch:hover { color: var(--text); background: var(--raise); }
 .s-swatch:hover .dot { transform: scale(1.08); }
@@ -714,12 +722,17 @@ body.settings {
 .s-about { padding: 28px 0 0; color: var(--faint); font-size: 12.5px; }
 .s-about .tag { font: italic 17px/1.4 var(--font-read); color: var(--dim); margin: 0 0 6px; }
 
+/* 1.0: Settings → Feel → Motion (data-motion on the root, set by the strip; look.js on the other pages).
+   off: nothing moves. calm: fades and color changes stay, keyframe animations go (the loading spinner stays,
+   so you can still tell something is loading). */
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation: none !important; transition: none !important; }
+:root[data-motion="calm"] *:not(.spin), :root[data-motion="calm"] *::before, :root[data-motion="calm"] *::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
 
 /* settings: gesture list */
-.s-gest { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 18px; padding: 6px 0 4px; transition: opacity .15s; }
+.s-gest { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 18px; padding: 6px 0 4px; transition: opacity var(--t-med); }
 .s-gest.off { opacity: .4; pointer-events: none; }
 .s-grow { display: flex; align-items: center; gap: 12px; }
 .s-stroke { flex: none; width: 52px; text-align: center; padding: 6px 0 5px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--accent); font: 600 16px/1 "Segoe UI", sans-serif; }
@@ -730,13 +743,13 @@ body.settings {
 .s-mine-row select { max-width: 240px; }
 .s-mine-pic { flex: none; width: 52px; height: 32px; border: 1px solid var(--line-2); border-radius: 5px; background: var(--page); }
 .s-none { margin: 0; color: var(--faint); font-size: 13px; }
-.s-rec { display: flex; gap: 16px; align-items: stretch; flex-wrap: wrap; padding: 4px 0 8px; transition: opacity .15s; }
+.s-rec { display: flex; gap: 16px; align-items: stretch; flex-wrap: wrap; padding: 4px 0 8px; transition: opacity var(--t-med); }
 .s-rec.off { opacity: .4; pointer-events: none; }
 .s-rec canvas { width: min(520px, 100%); height: auto; aspect-ratio: 520 / 220; border: 1px dashed var(--line-2); border-radius: 10px; background: var(--page); cursor: crosshair; touch-action: none; }
 .s-rec-side { display: flex; flex-direction: column; gap: 8px; min-width: 220px; flex: 1; }
 .s-rec-side small { color: var(--faint); font-size: 12.5px; min-height: 2.6em; }
 .s-rec-steps { display: flex; gap: 6px; }
-.s-rec-steps i { width: 26px; height: 6px; border-radius: 3px; background: var(--line-2); transition: background .2s; }
+.s-rec-steps i { width: 26px; height: 6px; border-radius: 3px; background: var(--line-2); transition: background var(--t-med); }
 .s-rec-steps i.on { background: var(--accent); }
 .s-colorpick { position: relative; display: inline-grid; place-items: center; width: 34px; height: 30px; border: 1px solid var(--line-2); border-radius: 6px; cursor: pointer; overflow: hidden; }
 .s-colorpick input { position: absolute; inset: -8px; opacity: 0; cursor: pointer; }
@@ -768,15 +781,15 @@ body.quick-page {
 .qb {
   padding: 8px 8px 7px; border-top: 2px solid var(--accent); position: relative;
   --mx: 50%; --ox: 50%; --lean: 0px;
-  transform: translateX(var(--lean)); transition: transform .3s cubic-bezier(.2, .9, .3, 1.5);
+  transform: translateX(var(--lean)); transition: transform var(--t-slow) cubic-bezier(.2, .9, .3, 1.5);
 }
 .qb::before {
   content: ''; position: absolute; left: 0; right: 0; top: -2px; height: 44px; pointer-events: none;
   background: radial-gradient(150px 44px at var(--mx) 0, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%);
-  opacity: 0; transition: opacity .25s;
+  opacity: 0; transition: opacity var(--t-slow);
 }
 .qb.hover::before { opacity: 1; }
-.qb.unfurl .qbar, .qb.unfurl .qlist, .qb.unfurl .qfoot { transform-origin: var(--ox) 50%; animation: qb-unfurl .24s cubic-bezier(.2, .9, .3, 1.25) both; }
+.qb.unfurl .qbar, .qb.unfurl .qlist, .qb.unfurl .qfoot { transform-origin: var(--ox) 50%; animation: qb-unfurl var(--t-slow) cubic-bezier(.2, .9, .3, 1.25) both; }
 @keyframes qb-unfurl { from { opacity: 0; transform: scaleX(.55); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .qb { transition: none; } .qb.unfurl .qbar, .qb.unfurl .qlist, .qb.unfurl .qfoot { animation: none; } }
 .qbar { margin: 0; height: 40px; cursor: text; }
@@ -878,7 +891,7 @@ body.rv-page { margin: 0; background: var(--page); color: var(--text); font: 14p
 .rv-input::placeholder { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-input { overflow-y: hidden; scrollbar-width: thin; }
 .rv-input.long { overflow-y: auto; }
-.rv-send { width: 52px; height: 52px; flex: none; border: 2px solid var(--line-2); border-radius: 11px; background: var(--panel); color: var(--text); display: grid; place-items: center; padding: 0; transition: transform .12s, border-color .12s, color .12s; }
+.rv-send { width: 52px; height: 52px; flex: none; border: 2px solid var(--line-2); border-radius: 11px; background: var(--panel); color: var(--text); display: grid; place-items: center; padding: 0; transition: transform var(--t-fast), border-color var(--t-fast), color var(--t-fast); }
 .rv-send .rv-ic { width: 30px; height: 32px; }
 .rv-send:hover { border-color: var(--accent); color: var(--accent); }
 .rv-send:active { transform: translateX(3px) rotate(-6deg); }

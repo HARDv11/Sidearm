@@ -35,6 +35,22 @@ namespace Sidearm
         }
 
         string ThemeName { get { return IsLight ? "light" : "dark"; } }
+
+        /// <summary>
+        /// 1.0: how much moves (Settings → Feel → Motion). "auto" follows Windows' animation effects: off there means off
+        /// here; with the GPU off every animation is CPU work, so auto means calm. Pages set it as data-motion on their
+        /// root, and sidearm.css does the rest (off: nothing animates; calm: fades and color changes only).
+        /// </summary>
+        internal static string ResolveMotion(string setting, bool windowsAnimations, bool disableGpu)
+        {
+            if (setting == "full" || setting == "calm" || setting == "off") return setting;
+            if (!windowsAnimations) return "off";
+            return disableGpu ? "calm" : "full";
+        }
+        string MotionLevel { get { return ResolveMotion(S.motion, Native.AnimationsOn(), S.disableGpu); } }
+
+        /// <summary>1.0: the sound settings into <see cref="Sounds"/>.</summary>
+        void ApplySounds() { Sounds.On = S.sounds; Sounds.Volume = S.soundVolume; }
         Color FrameColor { get { return Tinted(IsLight ? Color.FromArgb(0xEB, 0xE8, 0xE0) : Color.FromArgb(0x11, 0x14, 0x16)); } }
         Color FrameLine { get { return IsLight ? Color.FromArgb(0xC4, 0xBD, 0xAE) : Color.FromArgb(0x2B, 0x31, 0x33); } }
         /// <summary>The accent: your color from Settings → Look, else the theme's brass.</summary>
@@ -60,6 +76,9 @@ namespace Sidearm
                 {
                     if (e.Category == UserPreferenceCategory.General && S.theme == "system")
                         try { BeginInvoke(new Action(ApplyTheme)); } catch (Exception) { }
+                    // 1.0: Windows' animation effects switched while Motion follows it
+                    else if (S.motion == "auto" && (e.Category == UserPreferenceCategory.Accessibility || e.Category == UserPreferenceCategory.General))
+                        try { BeginInvoke(new Action(SendInit)); } catch (Exception) { }
                 };
             }
             BackColor = FrameColor;

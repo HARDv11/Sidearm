@@ -183,7 +183,7 @@ namespace Sidearm
             {
                 timers.Remove(t);
                 string what = t.Label.Length > 0 ? t.Label : "Your " + Clock(t.Seconds) + " timer";
-                Chime.Play();
+                Sounds.Play("timer");
                 ShowBalloon("Time's up", what);
                 if (Visible) Toast("Time's up: " + what, null, null);
                 Log.Info("Timer done: " + what);

@@ -20,6 +20,15 @@ namespace Sidearm
         public const int WS_EX_TOOLWINDOW = 0x00000080;
         public const int CS_DROPSHADOW = 0x00020000;
 
+        [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint action, uint param, out bool value, uint winIni);
+        const uint SPI_GETCLIENTAREAANIMATION = 0x1042;
+        /// <summary>1.0: Windows' "Animation effects" switch (Settings → Accessibility → Visual effects). True when unknown.</summary>
+        public static bool AnimationsOn()
+        {
+            try { bool on; return !SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, out on, 0) || on; }
+            catch (Exception) { return true; }
+        }
+
         [DllImport("gdi32.dll")] public static extern IntPtr CreateRectRgn(int l, int t, int r, int b);
         [DllImport("gdi32.dll")] public static extern IntPtr CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
         [DllImport("gdi32.dll")] public static extern int CombineRgn(IntPtr dest, IntPtr a, IntPtr b, int mode);

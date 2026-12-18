@@ -83,8 +83,9 @@ class T {
   got = (bool)rt.GetMethod("FromErApi", BF).Invoke(null, null);
   uah = (Dictionary<string,double>)rt.GetField("Uah", BF).GetValue(null);
   Check("ER-API parse", got && Math.Abs(uah["USD"] - 41.49) < 0.01, got + " " + (uah == null ? "" : uah["USD"].ToString()));
-  // ── chime ──
-  var wav = (byte[])asm.GetType("Sidearm.Chime").GetMethod("Make", BF).Invoke(null, null);
+  // ── chime (1.0: one of Sounds) ──
+  var snd = asm.GetType("Sidearm.Sounds");
+  var wav = (byte[])snd.GetMethod("Wav", BF).Invoke(null, new object[]{ snd.GetMethod("Make", BF).Invoke(null, new object[]{ "timer", 60 }) });
   Check("chime wav", wav.Length > 40000 && System.Text.Encoding.ASCII.GetString(wav, 0, 4) == "RIFF" && BitConverter.ToInt32(wav, 4) == wav.Length - 8, wav.Length);
   File.WriteAllBytes(Path.GetFullPath("chime.wav"), wav);
   // ── clock ──

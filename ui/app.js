@@ -975,6 +975,9 @@
         state.browserName = m.browserName || 'your browser';
         state.aiName = m.aiName || 'Claude';
         document.documentElement.dataset.theme = m.theme || 'dark';
+        // 1.0: full, calm or off (sidearm.css reads it); saved so the start page and settings follow (look.js)
+        document.documentElement.dataset.motion = m.motion || 'full';
+        try { localStorage.setItem('sidearm.motion', m.motion || 'full'); } catch (e) {}
         // the test copy (proving-ground.txt beside Sidearm.exe): an amber hazard strip and its own name, so it's never mistaken for the real one
         document.documentElement.classList.toggle('proving-ground', !!m.provingGround);
         const brandName = document.querySelector('#brand span');
