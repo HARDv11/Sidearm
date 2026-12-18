@@ -617,7 +617,7 @@ namespace Sidearm
                     if (Visible && !ghostKeyOk) Toast(S.ghostHotkey + " is taken by another app", null, null);
                     SendInit();
                     break;
-                case "motion":
+                case "motion": case "island": case "islandAnim":
                     SendInit(); // the strip saves it, and the open start pages and settings follow (look.js)
                     break;
                 case "sounds":

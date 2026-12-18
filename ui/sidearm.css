@@ -1013,3 +1013,193 @@ body.rv-page { margin: 0; background: var(--page); color: var(--text); font: 14p
 /* Proving ground («Полігон»): the test copy wears hazard stripes */
 html.proving-ground #strip { background-image: repeating-linear-gradient(-45deg, rgba(255, 176, 0, .16) 0 8px, transparent 8px 16px); box-shadow: inset 0 -2px 0 #ffb000; }
 html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spacing: .04em; }
+
+/* ───────────── 1.0: the island (island.js) ───────────── */
+#strip.has-island #timers { display: none; }
+.island-slot { flex: none; display: flex; align-items: center; max-width: 50%; min-width: 0; }
+.island {
+  display: flex; align-items: center; gap: 7px; max-width: 100%; min-width: 0;
+  height: 27px; padding: 0 12px 0 4px; border: 0; border-radius: 999px;
+  background: #050607; color: #f1efe8; cursor: pointer; touch-action: none;
+  font: 500 13.5px/1 var(--font-text); white-space: nowrap;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.06);
+  transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast);
+  animation: is-in var(--t-slow) var(--ease-spring);
+}
+.island[hidden] { display: none; }
+.island:hover, .island.open { box-shadow: 0 0 0 1px rgba(var(--accent-rgb),.5); }
+.island:active { transform: scale(.96); }
+.island.over { box-shadow: 0 0 0 2px var(--accent); transform: scale(1.06); }
+.island.is-pocket, .island.is-flash, .island.is-drop, .island.is-timer { padding-left: 11px; }
+.island.is-drop { background: var(--accent); color: var(--on-accent); }
+@keyframes is-in { from { transform: scale(.6, .4); opacity: 0; } }
+.island .is-cover { flex: none; border-radius: 5px; overflow: hidden; background: linear-gradient(135deg, var(--accent), #8a3d6a); }
+.island .is-cover img, .island-panel .is-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.island .is-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 260px; }
+.island .is-lbl { overflow: hidden; text-overflow: ellipsis; }
+.island .is-num, .island-panel .is-num { font: 500 12px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.island .is-pvol { width: 34px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); flex: none; }
+.island .is-pvol i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+.island .is-sep { width: 1px; height: 12px; background: rgba(255,255,255,.25); }
+.island .is-timer { display: flex; align-items: center; gap: 5px; color: #ffd27a; }
+.island .is-timer.soon { color: var(--warn); }
+.island .is-tlabel { overflow: hidden; text-overflow: ellipsis; max-width: 110px; color: #f1efe8; }
+.island .is-eq { display: flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+.island .is-eq i { width: 2px; height: 100%; background: var(--accent); border-radius: 1px; transform-origin: bottom; animation: is-eq .9s ease-in-out infinite alternate; }
+.island .is-eq i:nth-child(2) { animation-delay: -.3s; } .island .is-eq i:nth-child(3) { animation-delay: -.6s; }
+@keyframes is-eq { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+:root[data-motion="calm"] .island .is-eq i, :root[data-motion="off"] .island .is-eq i { animation: none; transform: scaleY(.7); }
+.island.recoil { animation: is-recoil .2s; }
+@keyframes is-recoil { 30% { transform: translateX(-5px); } }
+
+.island-panel {
+  position: absolute; z-index: 30; box-sizing: border-box; overflow: hidden auto; overscroll-behavior: contain;
+  background: #050607; color: #eceae4; border: 1px solid rgba(255,255,255,.09); border-radius: 18px;
+  box-shadow: 0 14px 34px rgba(0,0,0,.55); outline: none; transform-origin: var(--ox, 50%) 0;
+  font: 14.5px/1.3 var(--font-text);
+}
+.island-panel[hidden] { display: none; }
+.island-panel .is-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.island-panel .is-card + .is-card { border-top: 1px solid rgba(255,255,255,.08); padding-top: 10px; }
+.island-panel .is-head { display: flex; gap: 11px; align-items: center; }
+.island-panel .is-cover { flex: none; border-radius: 9px; overflow: hidden; background: linear-gradient(135deg, var(--accent), #8a3d6a); }
+.island-panel .is-txt { min-width: 0; }
+.island-panel .is-t1 { font-weight: 600; font-size: 16.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-panel .is-t2 { color: #a3a097; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-panel .is-prog { height: 5px; margin: 12px 0 5px; border-radius: 2px; background: #2a2d34; cursor: pointer; position: relative; }
+.island-panel .is-prog::after { content: ''; position: absolute; inset: -6px 0; }
+.island-panel .is-prog i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+.island-panel .is-times { display: flex; justify-content: space-between; font: 12px var(--font-mono); color: #8a877f; }
+.island-panel .is-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
+.island-panel .is-ctl { display: flex; gap: 6px; }
+.island-panel .is-btn {
+  height: 34px; min-width: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid #3a3f48;
+  background: transparent; color: #eceae4; font: 500 14.5px/1 var(--font-text); cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast);
+}
+.island-panel .is-btn:hover { border-color: var(--accent); }
+.island-panel .is-btn.main { background: #eceae4; color: #111; border-color: #eceae4; min-width: 78px; }
+.island-panel .is-btn.link { border: 0; padding: 0 4px; height: 26px; color: var(--accent); }
+.island-panel .is-btn.x { border: 0; min-width: 22px; height: 22px; padding: 0; color: #8a877f; font-size: 15px; }
+.island-panel .is-btn.x:hover { color: var(--warn); }
+.island-panel .is-vol { display: flex; align-items: center; gap: 8px; font: 12px var(--font-mono); color: #a3a097; }
+.island-panel .is-vbar { width: 84px; height: 5px; border-radius: 2px; background: #2a2d34; cursor: pointer; }
+.island-panel .is-vbar i { display: block; height: 100%; border-radius: 2px; background: #eceae4; }
+.island-panel .is-foot { display: flex; justify-content: flex-end; margin-top: 2px; }
+.island-panel .is-trow { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; min-height: 26px; }
+.island-panel .is-trow .is-num { color: #ffd27a; font-size: 13px; }
+.island-panel .is-trow.soon .is-num { color: var(--warn); }
+.island-panel .is-tname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-panel .is-phead { display: flex; justify-content: space-between; align-items: center; }
+.island-panel .is-plbl { font: 600 11px/1 var(--font-label); letter-spacing: .2em; text-transform: uppercase; color: #8a877f; }
+.island-panel .is-item {
+  display: flex; align-items: center; gap: 10px; min-height: 38px; margin-top: 7px; padding: 0 4px 0 12px;
+  border-radius: 9px; background: #16181d; cursor: grab;
+}
+.island-panel .is-item:hover { background: #1f2228; }
+.island-panel .is-item img { width: 26px; height: 26px; border-radius: 4px; object-fit: cover; flex: none; }
+.island-panel .is-iv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-panel .is-ik { color: #8a877f; font-size: 11.5px; }
+.island-panel .is-hint { margin-top: 10px; text-align: center; font: italic 13.5px var(--font-read); color: #8a877f; }
+
+/* action wheel: a half circle of actions under the pill, floating over the page (no panel behind it: the strip is
+   clipped to the spokes and the label, Knight 18 Dec) */
+.island-panel.is-wheelmode { background: transparent; border-color: transparent; box-shadow: none; overflow: visible; }
+.island-panel .is-wheelbox { align-items: center; padding: 6px 10px 10px; }
+.island-panel .is-wheel { position: relative; width: 300px; height: 150px; margin: 0 auto; }
+.island-panel .is-spoke {
+  position: absolute; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: #1c1f25; border: 2px solid rgba(var(--accent-rgb),.55); color: #f1efe8; font-size: 19px;
+  animation: is-spoke var(--t-slow) var(--ease-spring) both; animation-delay: calc(var(--i) * 25ms);
+  transition: transform var(--t-fast), background var(--t-fast), border-color var(--t-fast);
+}
+.island-panel .is-spoke.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); transform: scale(1.15); }
+@keyframes is-spoke { from { transform: translateY(-30px) scale(.3); opacity: 0; } }
+.island-panel .is-wlbl { margin: 8px auto 0; padding: 5px 12px; border-radius: 999px; background: #050607; text-align: center; font-size: 13px; color: #d8d5cc; }
+
+/* opening animations: the panel grows out of the pill (transform-origin = the pill, --ox) */
+.island-panel.ia-fade { animation: ia-fade var(--t-med) ease-out; }
+@keyframes ia-fade { from { opacity: 0; } }
+.island-panel.ia-morph { animation: ia-morph .26s cubic-bezier(.2,.9,.25,1.12); }
+@keyframes ia-morph { from { transform: translateY(-22px) scale(.4, .1); opacity: .4; border-radius: 999px; } }
+.island-panel.ia-morph .is-body { animation: ia-fade .14s .1s both; }
+.island-panel.ia-holster { animation: ia-holster .24s cubic-bezier(.2,.9,.3,1.08); }
+@keyframes ia-holster { from { clip-path: inset(0 0 100% 0 round 18px); transform: translateY(-10px); } to { clip-path: inset(0 0 0 0 round 18px); } }
+
+.island-panel .ifx { position: absolute; pointer-events: none; opacity: 0; }
+/* Wax seal: the panel drops, a seal stamps on it and cracks in two */
+.island-panel.ia-seal { animation: ia-drop .3s cubic-bezier(.2,.9,.3,1.15); }
+@keyframes ia-drop { from { transform: translateY(-26px) scale(.5, .1); opacity: .2; } }
+.island-panel.ia-seal .is-body { animation: ia-rise .26s .3s both; }
+@keyframes ia-rise { from { transform: translateY(10px); opacity: 0; } }
+.island-panel .seal-l, .island-panel .seal-r {
+  left: calc(50% - 20px); top: 14px; width: 40px; height: 40px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e0574a, #9b1c1c 60%, #6e1010); box-shadow: 0 2px 4px #0006, inset 0 0 0 4px #0002;
+}
+.island-panel .seal-l { clip-path: inset(0 50% 0 0); animation: ia-stamp .18s .12s both, ia-crack-l .32s .4s forwards; }
+.island-panel .seal-r { clip-path: inset(0 0 0 50%); animation: ia-stamp .18s .12s both, ia-crack-r .32s .4s forwards; }
+@keyframes ia-stamp { from { transform: scale(1.7); opacity: 0; } to { opacity: 1; } }
+@keyframes ia-crack-l { from { opacity: 1; } to { transform: translate(-40px, 34px) rotate(-40deg); opacity: 0; } }
+@keyframes ia-crack-r { from { opacity: 1; } to { transform: translate(40px, 38px) rotate(35deg); opacity: 0; } }
+/* Scroll: a rod comes out of the pill and unrolls the panel */
+.island-panel.ia-scroll { animation: ia-unroll .45s .12s cubic-bezier(.3,.7,.3,1) both; }
+@keyframes ia-unroll { from { clip-path: inset(0 0 calc(100% - 12px) 0); } to { clip-path: inset(0 0 0 0); } }
+.island-panel .rod { left: 6px; right: 6px; height: 10px; border-radius: 5px; background: linear-gradient(#a8743d, #6b4219 55%, #3f250c); }
+.island-panel .rod-top { top: 0; animation: ia-rod-in .2s both, ia-out .2s .6s forwards; }
+.island-panel .rod-bot { top: 0; animation: ia-rod-down .45s .12s cubic-bezier(.3,.7,.3,1) both, ia-out .2s .6s forwards; }
+@keyframes ia-rod-in { from { transform: scaleX(.2); opacity: 0; } to { opacity: 1; } }
+@keyframes ia-rod-down { from { transform: translateY(0); opacity: 1; } to { transform: translateY(calc(var(--h) - 10px)); opacity: 1; } }
+@keyframes ia-out { from { opacity: 1; } to { opacity: 0; } }
+/* Shell casing: the pill recoils, a soft flash (softer than the mock-up, Knight 18 Dec), a casing tumbles out */
+.island-panel.ia-shell { animation: ia-rise .26s .08s both; }
+.island-panel .flash { inset: 0; background: #fff; animation: ia-flash .16s; }
+@keyframes ia-flash { from { opacity: .28; } to { opacity: 0; } }
+.island-panel .casing {
+  right: 18px; top: 8px; width: 9px; height: 22px; border-radius: 2px 2px 1px 1px;
+  background: linear-gradient(90deg, #8a6a24, #e8cf7e 45%, #a07a2a); animation: ia-eject .65s .06s cubic-bezier(.3,.6,.4,1);
+}
+@keyframes ia-eject {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; } 35% { transform: translate(-40px, -4px) rotate(260deg); opacity: 1; }
+  70% { transform: translate(-80px, calc(var(--h) - 46px)) rotate(560deg); opacity: 1; } 85% { transform: translate(-96px, calc(var(--h) - 60px)) rotate(620deg); opacity: 1; }
+  100% { transform: translate(-112px, calc(var(--h) - 40px)) rotate(720deg); opacity: 0; }
+}
+/* Ink: a blot spreads from the pill and the panel appears out of it */
+.island-panel.ia-ink { animation: ia-ink .5s cubic-bezier(.3,.7,.3,1); }
+@keyframes ia-ink { from { clip-path: circle(0 at var(--ox) 0); } to { clip-path: circle(150% at var(--ox) 0); } }
+.island-panel .blot { inset: 0; background: #1d3478; filter: url(#i-wobble); animation: ia-blot .62s ease-out; }
+@keyframes ia-blot { from { opacity: 1; clip-path: circle(0 at var(--ox) 0); } 55% { opacity: 1; clip-path: circle(140% at var(--ox) 0); } to { opacity: 0; clip-path: circle(140% at var(--ox) 0); } }
+.island-panel .drop { left: var(--ox); top: 0; width: 7px; height: 7px; border-radius: 50%; background: #2a45a0; }
+.island-panel .d1 { animation: ia-d1 .4s .04s; } .island-panel .d2 { animation: ia-d2 .45s .08s; } .island-panel .d3 { animation: ia-d3 .38s .1s; }
+@keyframes ia-d1 { from { opacity: 1; } to { transform: translate(-80px, 70px) scale(.4); opacity: 0; } }
+@keyframes ia-d2 { from { opacity: 1; } to { transform: translate(90px, 80px) scale(.5); opacity: 0; } }
+@keyframes ia-d3 { from { opacity: 1; } to { transform: translate(14px, 110px) scale(.3); opacity: 0; } }
+/* Target lock: a reticle locks onto the pill, brackets fly to the panel's corners, a scan line reveals it */
+.island-fx { position: absolute; inset: 0; pointer-events: none; z-index: 31; }
+.island-fx .reticle {
+  position: absolute; width: 28px; height: 28px; border: 2px solid var(--accent); border-radius: 50%; box-sizing: border-box;
+  animation: ia-ret .5s cubic-bezier(.2,.9,.3,1) both;
+}
+.island-fx .reticle::before, .island-fx .reticle::after { content: ''; position: absolute; background: var(--accent); }
+.island-fx .reticle::before { left: 11px; top: -6px; width: 2px; height: 36px; }
+.island-fx .reticle::after { top: 11px; left: -6px; height: 2px; width: 36px; }
+@keyframes ia-ret { 0% { transform: scale(2.4) rotate(-110deg); opacity: 0; } 45% { transform: scale(1) rotate(0); opacity: 1; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(.4); opacity: 0; } }
+.island-panel.ia-lock { animation: ia-scan .34s .3s linear both; }
+@keyframes ia-scan { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.island-panel .bracket { width: 14px; height: 14px; border: 2px solid var(--accent); animation: ia-brk .3s .18s cubic-bezier(.2,.9,.3,1.3) both, ia-out .2s .75s forwards; }
+.island-panel .bracket.tl { left: 3px; top: 3px; border-right: 0; border-bottom: 0; }
+.island-panel .bracket.tr { right: 3px; top: 3px; border-left: 0; border-bottom: 0; --dx: 0; }
+.island-panel .bracket.bl { left: 3px; bottom: 3px; border-right: 0; border-top: 0; }
+.island-panel .bracket.br { right: 3px; bottom: 3px; border-left: 0; border-top: 0; }
+@keyframes ia-brk { from { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } to { opacity: 1; } }
+.island-panel .scanline { left: 0; right: 0; top: 0; height: 2px; background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: ia-scanl .34s .3s linear; }
+@keyframes ia-scanl { from { opacity: 1; transform: translateY(0); } to { opacity: 1; transform: translateY(var(--h)); } }
+/* Old monitor: a dot, a line across the panel (kept inside it, Knight 18 Dec), then the picture opens up and down */
+.island-panel.ia-crt { animation: ia-crt .36s .26s cubic-bezier(.3,.8,.3,1) both; }
+@keyframes ia-crt { from { transform: scaleY(.02); filter: brightness(4); } 60% { transform: scaleY(1.04); filter: brightness(1.6); } }
+.island-panel .crt-dot { left: calc(var(--ox) - 2px); top: 10px; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 3px #ffb347; animation: ia-dot .16s; }
+@keyframes ia-dot { from { opacity: 1; transform: scale(.2); } to { opacity: 1; transform: scale(1.4); } }
+.island-panel .crt-line { left: 10px; right: 10px; top: 11px; height: 2px; background: #fff7e0; box-shadow: 0 0 8px 2px #ffb347; animation: ia-hline .26s .12s; }
+@keyframes ia-hline { from { opacity: 1; transform: scaleX(.02); } to { opacity: 1; transform: scaleX(1); } }
+.island-panel .crt-lines { inset: 0; border-radius: inherit; background: repeating-linear-gradient(#0000 0 2px, #0006 2px 3px); animation: ia-lines .9s .3s; }
+@keyframes ia-lines { from { opacity: 1; } 70% { opacity: .6; } to { opacity: 0; } }
+:root[data-motion="off"] .island, :root[data-motion="off"] .island-panel { animation: none !important; }

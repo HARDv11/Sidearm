@@ -183,11 +183,18 @@ const results = {};
     out.seekPos = media().slice(-1)[0].pos;
     const before = media().length; a.dispatchEvent(new Event('ratechange')); await wait(400);
     out.quietRepeat = media().length === before; // nothing new: no message
+    // a YouTube ad: the player swaps videos in and out; the island hears nothing until it's over
+    const pl = document.createElement('div'); pl.className = 'html5-video-player ad-showing'; document.body.appendChild(pl); pl.appendChild(a);
+    const n0 = media().length;
+    a.pause(); a.play(); a.dispatchEvent(new Event('loadedmetadata')); await wait(500);
+    out.quietInAd = media().length === n0;
+    pl.classList.remove('ad-showing'); await wait(1300);
+    out.afterAd = media().length > n0;
     return out;
   });
   { const m = results.media, f = m.first || {};
     if (!(f.playing && f.title === 'Song A' && f.artist === 'Band' && f.art === 'https://img.example/512.jpg' && f.dur === 200 && f.next && !f.video
-      && m.afterToggle === false && m.nexts === 1 && m.seekPos === 90 && m.quietRepeat)) errors.push('media: ' + JSON.stringify(m)); }
+      && m.afterToggle === false && m.nexts === 1 && m.seekPos === 90 && m.quietRepeat && m.quietInAd && m.afterAd)) errors.push('media: ' + JSON.stringify(m)); }
 
   // ── 5. field manual ──
   const n = await ctx.newPage(); n.on('pageerror', e => errors.push('newtab: ' + e.message));

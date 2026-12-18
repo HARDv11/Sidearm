@@ -600,11 +600,14 @@
       tipHost = document.createElement('sidearm-linktip');
       tipHost.style.cssText = 'all:initial;position:fixed;left:0;bottom:0;z-index:2147483646;pointer-events:none;display:none';
       var root = tipHost.attachShadow({ mode: 'closed' });
-      root.innerHTML = '<style>' +
-        '.t{max-width:min(620px,70vw);margin:0 0 6px 6px;padding:4px 10px 5px;border-radius:7px;font:12.5px/1.35 "Segoe UI",system-ui,sans-serif;' +
+      // built node by node: YouTube and others enforce Trusted Types, where innerHTML throws and the tip never
+      // got its box (1.0: "Cannot read properties of null (reading 'style')" on every link hover there)
+      var st = document.createElement('style');
+      st.textContent = '.t{max-width:min(620px,70vw);margin:0 0 6px 6px;padding:4px 10px 5px;border-radius:7px;font:12.5px/1.35 "Segoe UI",system-ui,sans-serif;' +
         'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 10px rgba(0,0,0,.35);border:1px solid}' +
-        '.t b{font-weight:600}.r .t{margin:0 6px 6px 0}</style><div class="t"></div>';
-      tipBox = root.querySelector('.t');
+        '.t b{font-weight:600}.r .t{margin:0 6px 6px 0}';
+      tipBox = document.createElement('div'); tipBox.className = 't';
+      root.appendChild(st); root.appendChild(tipBox);
       (document.documentElement || document).appendChild(tipHost);
     }
     if (tipFor === href && tipHost.style.display !== 'none') return;
@@ -1692,17 +1695,20 @@
       title: clip(md && md.title || (el ? document.title : ''), 200),
       artist: clip(md && md.artist, 120), album: clip(md && md.album, 120), art: mediaArt(md),
       video: !!(el && el.tagName === 'VIDEO'), pos: el ? Math.round(el.currentTime * 10) / 10 : 0, dur: dur,
-      rate: el ? el.playbackRate : 1, next: !!(mediaHandlers.nexttrack || document.querySelector('.ytp-next-button')),
+      rate: el ? el.playbackRate : 1, vol: el ? Math.round((el.muted ? 0 : el.volume) * 100) : -1, next: !!(mediaHandlers.nexttrack || document.querySelector('.ytp-next-button')),
       prev: !!mediaHandlers.previoustrack
     };
   }
+  /** A YouTube ad is on: its video swaps in and out (and Sidearm skips it), so say nothing until it's over. */
+  function inAd() { return !!document.querySelector('.html5-video-player.ad-showing, .html5-video-player.ad-interrupting'); }
   function mediaReport(now) {
     clearTimeout(mediaTimer);
     mediaTimer = setTimeout(function () {
+      if (inAd()) { mediaTimer = setTimeout(function () { mediaReport(true); }, 1000); return; }
       var st = mediaState();
       if (!st) { if (mediaLast) { mediaLast = ''; post({ t: 'media', gone: true }); } return; }
       // position moves by itself (the shell counts it on); only a jump (seeked) or a change of track or state is news
-      var key = [st.playing, st.title, st.artist, st.art, st.dur, st.rate, st.next, st.prev].join('|');
+      var key = [st.playing, st.title, st.artist, st.art, st.dur, st.rate, st.vol, st.next, st.prev].join('|');
       if (key === mediaLast && !now) return;
       mediaLast = key;
       post(st);
@@ -1711,7 +1717,7 @@
     clearInterval(mediaWatch);
     if (mediaEl && !mediaEl.paused) mediaWatch = setInterval(function () { mediaReport(false); }, 3000);
   }
-  ['play', 'pause', 'ended', 'loadedmetadata', 'seeked', 'ratechange', 'emptied'].forEach(function (ev) {
+  ['play', 'pause', 'ended', 'loadedmetadata', 'seeked', 'ratechange', 'volumechange', 'emptied'].forEach(function (ev) {
     document.addEventListener(ev, function (e) {
       var t = e.target;
       if (t && (t.tagName === 'VIDEO' || t.tagName === 'AUDIO')) mediaReport(ev === 'play' || ev === 'pause' || ev === 'seeked');
@@ -1733,6 +1739,7 @@
         else if (a === 'next') { var b = document.querySelector('.ytp-next-button'); if (b) b.click(); }
         else if (el) el.currentTime = 0;
       } else if (a === 'seek' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, Math.min(v, el.duration || v));
+      else if (a === 'volume' && el && typeof v === 'number' && isFinite(v)) { el.volume = Math.max(0, Math.min(1, v / 100)); if (v > 0) el.muted = false; }
       else if (a === 'skip' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, el.currentTime + v);
     } catch (e) {}
     setTimeout(function () { mediaReport(true); }, 120);
