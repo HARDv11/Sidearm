@@ -162,6 +162,8 @@ const results = {};
   // ── 6. pop.html wrapper for YouTube ──
   const v = await ctx.newPage(); v.on('pageerror', e => errors.push('pop: ' + e.message));
   await v.addInitScript(stub);
+  // the test reads the iframe's address only: keep the real players out, their own scripts throw in headless Chrome
+  await v.route(/^https:\/\/([a-z0-9-]+\.)*(youtube(-nocookie)?\.com|twitch\.tv)\//, r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>player</title>' }));
   await v.goto(BASE + 'pop.html?yt=dQw4w9WgXcQ&t=42');
   results.pop = await v.evaluate(() => ({ src: document.querySelector('iframe') && document.querySelector('iframe').src, ref: document.querySelector('iframe') && document.querySelector('iframe').referrerPolicy, button: document.querySelector('.open') && document.querySelector('.open').textContent }));
   await v.goto(BASE + 'pop.html?twc=shroud');
