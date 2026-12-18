@@ -95,6 +95,13 @@
       full = Math.max(chrome, Math.ceil(r.bottom * dpr));
     }
     var cut = null;
+    // 1.0: the island's panel hangs under its pill the same way the shield panel does
+    var ip = document.getElementById('islandPanel');
+    if (ip && !ip.hidden && !state.panel) {
+      var ir = ip.getBoundingClientRect();
+      full = Math.max(full, Math.ceil(ir.bottom * dpr));
+      if (!state.open) cut = { x: Math.floor(ir.left * dpr), w: Math.ceil(ir.width * dpr), r: Math.round(18 * dpr) };
+    }
     if (state.panel && !el.panel.hidden) {
       var pr = el.panel.getBoundingClientRect();
       full = Math.max(full, Math.ceil(pr.bottom * dpr));
@@ -873,6 +880,7 @@
 
   function openPanel() {
     closePalette();
+    if (window.SidearmIsland) window.SidearmIsland.close();
     if (document.activeElement === el.input) el.input.blur();
     state.panel = true;
     renderPanel(true);
@@ -951,10 +959,16 @@
       e.preventDefault(); send({ type: 'tab', op: 'home' }); return;
     }
     if (e.target === el.input) return;
-    if (e.key === 'Escape') { e.preventDefault(); if (state.panel) closePanel(); else send({ type: 'holster' }); }
+    if (e.key === 'Escape') { e.preventDefault(); if (state.panel) closePanel(); else if (window.SidearmIsland && window.SidearmIsland.close()) return; else send({ type: 'holster' }); }
     else if (e.key === '/') { e.preventDefault(); focusBar(true); }
   });
   document.addEventListener('contextmenu', function (e) { if (e.target !== el.input) e.preventDefault(); });
+
+  // 1.0: what island.js may use from the strip
+  window.SidearmStrip = {
+    send: send, state: state, queueLayout: queueLayout, reportLayout: reportLayout, showToast: showToast,
+    closePanel: closePanel, closePalette: closePalette, node: node, el: el
+  };
 
   // ───────────── messages from the shell ─────────────
 
@@ -997,6 +1011,7 @@
         } catch (e) {}
         queueLayout();
         if (TABS_ONLY) break;
+        document.dispatchEvent(new CustomEvent('sidearm-init', { detail: m }));
         state.hotkey = m.hotkey || 'Alt+`';
         state.ghostKey = m.ghostHotkey || 'Alt+G';
         state.tagline = m.tagline || '';
@@ -1084,6 +1099,7 @@
         state.timers = m.list || [];
         state.clockSkew = (m.now || Date.now()) - Date.now();
         renderTimers();
+        document.dispatchEvent(new CustomEvent('sidearm-timers', { detail: state.timers }));
         break;
       case 'raven-friends':
         state.friends = m.list || [];

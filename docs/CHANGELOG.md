@@ -5,6 +5,7 @@ Newest first. Every version name is in the log's `starting` line, so log entries
 ### 1.0 — unreleased
 
 - Settings → Feel: **Motion** (Auto follows Windows' animation effects; Full, Calm, Off) and **Sounds** with a volume. All of Sidearm's animations share one set of timings now, and the timer chime is one of the new synthesized sounds (same loudness at the default volume).
+- **Island** in the strip: shows the music playing in any tab (cover, title, a live progress bar, play/pause, next, previous, volume), timers (two at once side by side), and the **pocket**: drop links, pictures or text on it and drag them out again into Discord, a tab or anywhere. Hover or click to open; the mouse wheel over it changes the volume; swipe sideways for the next or previous track, up to hide it; hold it for the action wheel. Settings → Feel: turn it off, or pick how it opens: Morph, Holster, or the extras Wax seal, Scroll, Shell casing, Ink, Target lock, Old monitor.
 - Under the hood: Sidearm now knows what any tab is playing (title, artist, cover, position) and can pause it or skip, from any tab. The island and the mini-player will use this.
 - Tests: GitHub builds Sidearm and runs every test on each pull request; tests that only printed their results now fail properly.
 

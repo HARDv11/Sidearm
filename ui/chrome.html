@@ -36,6 +36,7 @@
     <symbol id="i-pop" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="11.5" y="11" width="7" height="5" rx="1" fill="currentColor"/></symbol>
     <symbol id="i-shot" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <filter id="i-wobble"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="14"/></filter>
   </defs>
 </svg>
 
@@ -44,6 +45,7 @@
     <header id="strip" title="Drag to move · Ctrl + scroll for opacity">
       <button id="brand" class="brand" title="Start page (Home key)"><svg class="reticle"><use href="#i-reticle"/></svg><span>Sidearm</span></button>
       <div id="ticker" class="ticker"><span id="tagline" class="tagline"></span></div>
+      <div id="islandSlot" class="island-slot"></div>
       <button id="timers" class="readout timers" hidden title="Timer. Click to stop it"><span class="lbl">&#x23F1;</span><b></b></button>
       <div id="mem" class="readout" title="Ammo counter: Sidearm's total RAM, every engine process included"><span class="lbl">RAM</span><b>&mdash;</b></div>
  <button id="gear" class="icon" title="Settings"><svg><use href="#i-gear"/></svg></button>
@@ -78,5 +80,6 @@
 <script src="query.js"></script>
 <script src="raven-core.js"></script>
 <script src="app.js"></script>
+<script src="island.js"></script>
 </body>
 </html>

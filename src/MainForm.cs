@@ -843,6 +843,8 @@ namespace Sidearm
                 firstRun = S.IsFirstRun,
                 theme = ThemeName,
                 motion = MotionLevel,
+                island = S.island,
+                islandAnim = S.islandAnim,
                 tabsPosition = S.tabsPosition,
                 ghostHotkey = S.ghostHotkey,
                 lang = Lang.Code,

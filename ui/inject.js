@@ -1692,7 +1692,7 @@
       title: clip(md && md.title || (el ? document.title : ''), 200),
       artist: clip(md && md.artist, 120), album: clip(md && md.album, 120), art: mediaArt(md),
       video: !!(el && el.tagName === 'VIDEO'), pos: el ? Math.round(el.currentTime * 10) / 10 : 0, dur: dur,
-      rate: el ? el.playbackRate : 1, next: !!(mediaHandlers.nexttrack || document.querySelector('.ytp-next-button')),
+      rate: el ? el.playbackRate : 1, vol: el ? Math.round((el.muted ? 0 : el.volume) * 100) : -1, next: !!(mediaHandlers.nexttrack || document.querySelector('.ytp-next-button')),
       prev: !!mediaHandlers.previoustrack
     };
   }
@@ -1702,7 +1702,7 @@
       var st = mediaState();
       if (!st) { if (mediaLast) { mediaLast = ''; post({ t: 'media', gone: true }); } return; }
       // position moves by itself (the shell counts it on); only a jump (seeked) or a change of track or state is news
-      var key = [st.playing, st.title, st.artist, st.art, st.dur, st.rate, st.next, st.prev].join('|');
+      var key = [st.playing, st.title, st.artist, st.art, st.dur, st.rate, st.vol, st.next, st.prev].join('|');
       if (key === mediaLast && !now) return;
       mediaLast = key;
       post(st);
@@ -1711,7 +1711,7 @@
     clearInterval(mediaWatch);
     if (mediaEl && !mediaEl.paused) mediaWatch = setInterval(function () { mediaReport(false); }, 3000);
   }
-  ['play', 'pause', 'ended', 'loadedmetadata', 'seeked', 'ratechange', 'emptied'].forEach(function (ev) {
+  ['play', 'pause', 'ended', 'loadedmetadata', 'seeked', 'ratechange', 'volumechange', 'emptied'].forEach(function (ev) {
     document.addEventListener(ev, function (e) {
       var t = e.target;
       if (t && (t.tagName === 'VIDEO' || t.tagName === 'AUDIO')) mediaReport(ev === 'play' || ev === 'pause' || ev === 'seeked');
@@ -1733,6 +1733,7 @@
         else if (a === 'next') { var b = document.querySelector('.ytp-next-button'); if (b) b.click(); }
         else if (el) el.currentTime = 0;
       } else if (a === 'seek' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, Math.min(v, el.duration || v));
+      else if (a === 'volume' && el && typeof v === 'number' && isFinite(v)) { el.volume = Math.max(0, Math.min(1, v / 100)); if (v > 0) el.muted = false; }
       else if (a === 'skip' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, el.currentTime + v);
     } catch (e) {}
     setTimeout(function () { mediaReport(true); }, 120);
