@@ -54,6 +54,8 @@ const results = {}, errors = [];
   await p.mouse.wheel(0, -100);
   await p.waitForTimeout(100);
   results.media = (await sent('media')).map(m => m.a + (m.a === 'volume' ? ':' + m.v : ''));
+  // the open panel stays visible while the wheel turns (it went black: every step rebuilt it and replayed its fade)
+  results.panelWhileWheel = await p.evaluate(() => { const b = document.querySelector('#islandPanel .is-body'); return { op: getComputedStyle(b).opacity, anims: b.getAnimations().filter(a => a.playState === 'running').length, vol: document.querySelector('#islandPanel .is-vol .is-num').textContent }; });
   results.volPill = await p.evaluate(() => document.getElementById('island').textContent);
   await p.keyboard.press('Escape');
   await p.waitForTimeout(100);
@@ -168,6 +170,7 @@ const results = {}, errors = [];
   // the room the strip asks for holds the whole panel (on 18 Dec it was measured mid-animation, scaled down, and the panel got cut)
   check('layout', r.layout && r.layout.cut && r.layout.full >= r.open.bottom * r.open.dpr && r.layout.cut.w >= r.open.width * r.open.dpr - 1);
   check('media', JSON.stringify(r.media) === JSON.stringify(['toggle', 'volume:65', 'volume:70']));
+  check('panelWhileWheel', r.panelWhileWheel.op === '1' && r.panelWhileWheel.anims === 0 && r.panelWhileWheel.vol === '70%');
   check('volPill', /70\s?%/.test(r.volPill) && /Night Patrol/.test(r.volPill));
   check('escCloses', r.escCloses === true);
   check('swipes', JSON.stringify(r.swipes) === JSON.stringify(['next', 'prev']));

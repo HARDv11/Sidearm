@@ -146,8 +146,10 @@
   var refs = {};
   function renderPanel(fresh) {
     if (!open) return;
-    var focusKey = mode + '|' + npKey() + '|' + timers.length + '|' + pocket.length + '|' + (np && np.playing) + '|' + (np && np.vol) + '|' + wheelOn;
-    if (!fresh && panel._key === focusKey) { patchProgress(); return; }
+    var focusKey = mode + '|' + npKey() + '|' + timers.length + '|' + pocket.length + '|' + (np && np.playing) + '|' + (np && np.vol >= 0) + '|' + wheelOn;
+    // the volume and the progress are patched in place: rebuilding on every wheel step restarted the opening
+    // animation's fade each time, and the panel stayed black while the wheel turned (Knight, 18 Dec)
+    if (!fresh && panel._key === focusKey) { patchVolume(); patchProgress(); return; }
     panel._key = focusKey;
     panel.textContent = '';
     refs = {};
@@ -197,7 +199,9 @@
       vol.appendChild(el('span', 'is-vlbl', 'vol'));
       var vb = el('span', 'is-vbar'); var vf = el('i'); vf.style.width = np.vol + '%'; vb.appendChild(vf);
       vb.addEventListener('click', function (e) { var r = vb.getBoundingClientRect(); setVolume(Math.round((e.clientX - r.left) / r.width * 20) * 5); });
-      vol.appendChild(vb); vol.appendChild(el('b', 'is-num', np.vol + '%'));
+      var vn = el('b', 'is-num', np.vol + '%');
+      vol.appendChild(vb); vol.appendChild(vn);
+      refs.vfill = vf; refs.vnum = vn;
       row.appendChild(vol);
     }
     c.appendChild(row);
@@ -207,6 +211,11 @@
     return c;
   }
 
+  function patchVolume() {
+    if (!refs.vfill || !np || np.vol < 0) return;
+    refs.vfill.style.width = np.vol + '%';
+    refs.vnum.textContent = np.vol + '%';
+  }
   function patchProgress() {
     clearTimeout(progTimer);
     if (!refs.fill || !np) return;
@@ -397,7 +406,11 @@
     }
     else if (a === 'crt') { spawn('crt-dot'); spawn('crt-line'); spawn('crt-lines'); }
     // effects clean themselves up
-    setTimeout(function () { Array.prototype.forEach.call(panel.querySelectorAll('.ifx'), function (n) { n.remove(); }); fx.textContent = ''; pill.classList.remove('recoil'); }, 1100);
+    setTimeout(function () {
+      Array.prototype.forEach.call(panel.querySelectorAll('.ifx'), function (n) { n.remove(); });
+      fx.textContent = ''; pill.classList.remove('recoil');
+      if (open && !wheelOn) panel.className = 'island-panel'; // the opening is over: later re-renders mustn't replay it
+    }, 1100);
   }
 
   // ───────────── pointer: hover, click, swipes, hold ─────────────
