@@ -240,6 +240,7 @@
     else if (m.t === 'cosmetic-css' && m.selectors) addHiding(m.selectors);
     else if (m.t === 'fog') { var n = fog(); post({ t: 'fog-done', n: n }); }
     else if (m.t === 'dark') setDark(!!m.on);
+    else if (m.t === 'media-cmd') mediaCmd(m.a, m.v);
     else if (m.t === 'cfg') {
       CFG.lookup = !!m.lookup && !OURS; SITE_OFF = !!m.siteOff && !OURS; CFG.dbl = !!m.dbl;
       if ('gestures' in m) GEST = m.gestures || null;
@@ -1639,5 +1640,101 @@
     window.addEventListener('keydown', onKey, true);
     (document.documentElement || document.body).appendChild(vh);
     viewer = vh;
+  }
+  // ───────────── now playing (1.0) ─────────────
+  // Tells the shell what this tab plays: the site's media session (title, artist, cover) and the main audio or
+  // video element's state. The shell keeps one "now playing" for the island and the mini-player, and may send
+  // back play/pause, next, previous and seek. Nothing runs while nothing plays: no timers, only media events.
+
+  var mediaHandlers = {};
+  try {
+    var ms0 = navigator.mediaSession;
+    if (ms0 && ms0.setActionHandler) {
+      var origSet = ms0.setActionHandler.bind(ms0);
+      // the site's own next/previous buttons, so the island's skip does what the site's would
+      ms0.setActionHandler = function (action, fn) { mediaHandlers[action] = fn || null; return origSet(action, fn); };
+    }
+  } catch (e) {}
+
+  var mediaLast = '', mediaTimer = 0, mediaWatch = 0;
+  /** The element that matters: the playing one with the longest duration, else the last one that played. */
+  var mediaEl = null;
+  function mainMedia() {
+    var best = null, list = document.querySelectorAll('video, audio');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.paused || el.ended || el.muted && el.tagName === 'VIDEO' && el.duration < 40) continue; // muted previews
+      if (!best || (el.duration || 0) > (best.duration || 0)) best = el;
+    }
+    if (best) mediaEl = best;
+    else if (mediaEl && !mediaEl.isConnected) mediaEl = null;
+    return mediaEl;
+  }
+  function clip(v, n) { v = v == null ? '' : String(v); return v.length > n ? v.slice(0, n) : v; }
+  function mediaArt(md) {
+    var art = md && md.artwork, best = '', bestW = -1;
+    if (!art) return '';
+    for (var i = 0; i < art.length; i++) {
+      var a = art[i], w = parseInt(String(a.sizes || '0').split(/[x ]/)[0], 10) || 0;
+      if (!/^https?:/i.test(a.src || '')) continue;
+      if (w > bestW && (bestW < 256 || w <= 512)) { best = a.src; bestW = w; }
+    }
+    return clip(best, 600);
+  }
+  function mediaState() {
+    var el = mainMedia(), md = null;
+    try { md = navigator.mediaSession && navigator.mediaSession.metadata; } catch (e) {}
+    if (!el && !md) return null;
+    var playing = !!(el && !el.paused && !el.ended);
+    var dur = el && isFinite(el.duration) ? Math.round(el.duration * 10) / 10 : 0;
+    return {
+      t: 'media', playing: playing,
+      title: clip(md && md.title || (el ? document.title : ''), 200),
+      artist: clip(md && md.artist, 120), album: clip(md && md.album, 120), art: mediaArt(md),
+      video: !!(el && el.tagName === 'VIDEO'), pos: el ? Math.round(el.currentTime * 10) / 10 : 0, dur: dur,
+      rate: el ? el.playbackRate : 1, next: !!(mediaHandlers.nexttrack || document.querySelector('.ytp-next-button')),
+      prev: !!mediaHandlers.previoustrack
+    };
+  }
+  function mediaReport(now) {
+    clearTimeout(mediaTimer);
+    mediaTimer = setTimeout(function () {
+      var st = mediaState();
+      if (!st) { if (mediaLast) { mediaLast = ''; post({ t: 'media', gone: true }); } return; }
+      // position moves by itself (the shell counts it on); only a jump (seeked) or a change of track or state is news
+      var key = [st.playing, st.title, st.artist, st.art, st.dur, st.rate, st.next, st.prev].join('|');
+      if (key === mediaLast && !now) return;
+      mediaLast = key;
+      post(st);
+    }, now ? 0 : 250);
+    // the site changes the title without a media event (a playlist's next song): look again every 3 s while playing
+    clearInterval(mediaWatch);
+    if (mediaEl && !mediaEl.paused) mediaWatch = setInterval(function () { mediaReport(false); }, 3000);
+  }
+  ['play', 'pause', 'ended', 'loadedmetadata', 'seeked', 'ratechange', 'emptied'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      var t = e.target;
+      if (t && (t.tagName === 'VIDEO' || t.tagName === 'AUDIO')) mediaReport(ev === 'play' || ev === 'pause' || ev === 'seeked');
+    }, true);
+  });
+  window.addEventListener('pagehide', function () { if (mediaLast) post({ t: 'media', gone: true }); });
+
+  function mediaCmd(a, v) {
+    var el = mainMedia() || mediaEl;
+    try {
+      if (a === 'toggle') {
+        if (!el) { var h = mediaHandlers.play || mediaHandlers.pause; if (h) h({ action: 'play' }); }
+        else if (el.paused) el.play(); else el.pause();
+      } else if (a === 'play' && el) el.play();
+      else if (a === 'pause' && el) el.pause();
+      else if (a === 'next' || a === 'prev') {
+        var fn = mediaHandlers[a === 'next' ? 'nexttrack' : 'previoustrack'];
+        if (fn) fn({ action: a === 'next' ? 'nexttrack' : 'previoustrack' });
+        else if (a === 'next') { var b = document.querySelector('.ytp-next-button'); if (b) b.click(); }
+        else if (el) el.currentTime = 0;
+      } else if (a === 'seek' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, Math.min(v, el.duration || v));
+      else if (a === 'skip' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, el.currentTime + v);
+    } catch (e) {}
+    setTimeout(function () { mediaReport(true); }, 120);
   }
 })();

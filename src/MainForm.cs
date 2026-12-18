@@ -685,6 +685,7 @@ namespace Sidearm
                         PushTabs();
                         if (timers.Count > 0) PushTimers();
                         if (clips.Items.Count > 0) PushClips();
+                        lastNowPlaying = ""; PushNowPlaying();
                         StartRavenIfOn(); // the engine lives in the strip: a reloaded strip starts it again
                         foreach (var q in uiQueue) ui.CoreWebView2.PostWebMessageAsJson(q);
                         uiQueue.Clear();
@@ -722,6 +723,9 @@ namespace Sidearm
                         break;
                     case "mute":
                         OnMuteMessage(m);
+                        break;
+                    case "media":
+                        OnMediaCommand(m);
                         break;
                     case "page":
                         string pop = Json.Str(m, "op");

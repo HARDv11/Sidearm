@@ -64,6 +64,7 @@ The shell is one `MainForm` split into partial classes by concern. The UI is sta
 | `src/MainForm.Theme.cs` | Light / dark / system, bottom tabs view, `GoHome`, `CurrentPageUrl` |
 | `src/MainForm.Glance.cs` | Glance panel, image requests (copy, save, pop out, reverse search, WebP fallback) |
 | `src/MainForm.Feel.cs` | Ghost mode, sound, gestures, clean-link copy, quick copy, amnesia |
+| `src/MainForm.Media.cs` | 1.0: the now-playing model: each tab's report from `inject.js` (media session + main media element), the one "now playing" sent to the strip as `nowPlaying`, and play/pause/next/previous/seek back to the page |
 | `src/MainForm.Handoff.cs` | Send to a browser (Zen, Chrome, Edge…, private flags, fallback to the default browser), Ask AI providers, Gemini fill-in |
 | `src/MainForm.Extras.cs` | Translate (page proxy), accent on the window frame, load timing, spare tab, warm start, background memory level |
 | `src/MainForm.Trace.cs` | 0.9.8: the test copy's detailed log (navigation, messages, JS errors, memory); nothing runs in a real copy |

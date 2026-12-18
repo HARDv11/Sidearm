@@ -40,6 +40,7 @@ namespace Sidearm
         public bool InPlace;              // translated where it stands (Settings → Translation → In place)
         public int TrBatches;
         public bool HasVideo;             // the page played a video (offers Pop out)
+        public MediaInfo Media;           // 1.0: what it plays (now-playing model), null when nothing
         public DateTime LastCrash = DateTime.MinValue; // 0.9.8: when its page last crashed
 
         public bool IsNewTab { get { return Url == null || Url.StartsWith(MainForm.NewTabUrl, StringComparison.OrdinalIgnoreCase); } }
@@ -254,6 +255,7 @@ namespace Sidearm
             // the next view starts at 100%: forget which site's zoom was applied, or it won't be applied again
             tab.ZoomHost = null;
             tab.ExpectZoom = 1.0;
+            ForgetMedia(tab);
             if (v == null) return;
             RetireView(v, Trim(tab.Title, 30));
         }
@@ -682,6 +684,7 @@ namespace Sidearm
             }
             // any tab, even in the background, may ask for its hiding rules or report a result
             if (t == "cosmetic") { OnCosmeticRequest(tab, m); return; }
+            if (t == "media") { OnMediaMessage(tab, m); return; } // 1.0: background tabs are the ones that play music
             if (t == "yt-ad") { if (!ytAdLogged) { ytAdLogged = true; Log.Info("YouTube: an ad came up; muted and skipped it"); } return; }
             if (t == "reader-size")
             {

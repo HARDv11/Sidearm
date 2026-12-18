@@ -1008,6 +1008,12 @@
         if (m.firstRun) showToast(state.hotkey + ' draws and holsters me. Tap it twice to search your clipboard.');
         else if (m.hotkeyOk === false) showToast(state.hotkey + ' is taken by another app. Pick another key.');
         break;
+      case 'nowPlaying':
+        // 1.0: the one thing playing in any tab (shell's now-playing model); the island draws it (M2)
+        state.nowPlaying = m.on ? m : null;
+        state.nowPlayingAt = Date.now();
+        document.dispatchEvent(new CustomEvent('sidearm-nowplaying', { detail: state.nowPlaying }));
+        break;
       case 'tabs':
         state.tabs = m.tabs || [];
         state.canBack = !!m.canBack; state.canForward = !!m.canForward; state.canReopen = !!m.canReopen;
