@@ -38,7 +38,7 @@ const results = {}, errors = [];
     const pill = document.getElementById('island').getBoundingClientRect(), pan = document.getElementById('islandPanel');
     const r = pan.getBoundingClientRect();
     return { visible: !pan.hidden, wider: r.width >= pill.width, centered: Math.abs((r.left + r.width / 2) - (pill.left + pill.width / 2)) < 2 || r.left <= 6 || r.right >= innerWidth - 6,
-      text: pan.textContent };
+      text: pan.textContent, bottom: pan.offsetTop + pan.offsetHeight, left: pan.offsetLeft, width: pan.offsetWidth, dpr: devicePixelRatio };
   });
   results.layout = (await sent('layout')).slice(-1)[0] || null;
   await p.screenshot({ path: OUT + 'island-music-' + LANG + '-' + THEME + '.png', clip: { x: 0, y: 0, width: 640, height: 300 } });
@@ -159,7 +159,8 @@ const results = {}, errors = [];
   check('hiddenWhenNothing', r.hiddenWhenNothing === true);
   check('music', r.music.shown && r.music.text.includes('Night Patrol') && r.music.eq);
   check('open', r.open.visible && r.open.wider && r.open.centered);
-  check('layout', r.layout && r.layout.cut && r.layout.full > r.layout.chrome);
+  // the room the strip asks for holds the whole panel (on 18 Dec it was measured mid-animation, scaled down, and the panel got cut)
+  check('layout', r.layout && r.layout.cut && r.layout.full >= r.open.bottom * r.open.dpr && r.layout.cut.w >= r.open.width * r.open.dpr - 1);
   check('media', JSON.stringify(r.media) === JSON.stringify(['toggle', 'volume:65', 'volume:70']));
   check('volPill', /70\s?%/.test(r.volPill));
   check('escCloses', r.escCloses === true);

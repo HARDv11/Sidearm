@@ -98,9 +98,10 @@
     // 1.0: the island's panel hangs under its pill the same way the shield panel does
     var ip = document.getElementById('islandPanel');
     if (ip && !ip.hidden && !state.panel) {
-      var ir = ip.getBoundingClientRect();
-      full = Math.max(full, Math.ceil(ir.bottom * dpr));
-      if (!state.open) cut = { x: Math.floor(ir.left * dpr), w: Math.ceil(ir.width * dpr), r: Math.round(18 * dpr) };
+      // its box without transforms: the opening animation starts it scaled down, and the room must fit the end
+      var bottom = ip.offsetTop + ip.offsetHeight;
+      full = Math.max(full, Math.ceil((bottom + 4) * dpr));
+      if (!state.open) cut = { x: Math.floor(ip.offsetLeft * dpr), w: Math.ceil(ip.offsetWidth * dpr), r: Math.round(18 * dpr) };
     }
     if (state.panel && !el.panel.hidden) {
       var pr = el.panel.getBoundingClientRect();

@@ -94,7 +94,7 @@
       pill.appendChild(el('b', 'is-num', String(pocket.length)));
     } else {
       if (m === 'music' || m === 'two') {
-        pill.appendChild(cover(18));
+        pill.appendChild(cover(21));
         if (Date.now() < volUntil) pill.appendChild(el('b', 'is-num', (np.vol < 0 ? 100 : np.vol) + '%'));
         else {
           pill.appendChild(raw(el('span', 'is-title', np.title || np.site || '')));
@@ -160,12 +160,13 @@
     });
     if (!body.children.length) body.appendChild(pocketCard());
     patchProgress();
+    S.queueLayout();
   }
 
   function musicCard() {
     var c = el('section', 'is-card is-music');
     var head = el('div', 'is-head');
-    head.appendChild(cover(44));
+    head.appendChild(cover(60));
     var txt = el('div', 'is-txt');
     txt.appendChild(raw(el('div', 'is-t1', np.title || np.site || '')));
     txt.appendChild(raw(el('div', 'is-t2', [np.artist, np.site].filter(Boolean).join(' \u00B7 '))));
@@ -312,7 +313,7 @@
     var pr = pill.getBoundingClientRect(), sr = strip.getBoundingClientRect();
     var vw = document.documentElement.clientWidth;
     // never narrower than the pill (Knight, 18 Dec), never wider than the window
-    var w = Math.min(vw - 12, Math.max(Math.ceil(pr.width) + 8, wheelOn ? 236 : 320));
+    var w = Math.min(vw - 12, Math.max(Math.ceil(pr.width) + 8, wheelOn ? 236 : 400));
     var cx = pr.left + pr.width / 2;
     var left = Math.round(Math.max(6, Math.min(vw - 6 - w, cx - w / 2)));
     panel.style.width = w + 'px';

@@ -600,11 +600,14 @@
       tipHost = document.createElement('sidearm-linktip');
       tipHost.style.cssText = 'all:initial;position:fixed;left:0;bottom:0;z-index:2147483646;pointer-events:none;display:none';
       var root = tipHost.attachShadow({ mode: 'closed' });
-      root.innerHTML = '<style>' +
-        '.t{max-width:min(620px,70vw);margin:0 0 6px 6px;padding:4px 10px 5px;border-radius:7px;font:12.5px/1.35 "Segoe UI",system-ui,sans-serif;' +
+      // built node by node: YouTube and others enforce Trusted Types, where innerHTML throws and the tip never
+      // got its box (1.0: "Cannot read properties of null (reading 'style')" on every link hover there)
+      var st = document.createElement('style');
+      st.textContent = '.t{max-width:min(620px,70vw);margin:0 0 6px 6px;padding:4px 10px 5px;border-radius:7px;font:12.5px/1.35 "Segoe UI",system-ui,sans-serif;' +
         'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 10px rgba(0,0,0,.35);border:1px solid}' +
-        '.t b{font-weight:600}.r .t{margin:0 6px 6px 0}</style><div class="t"></div>';
-      tipBox = root.querySelector('.t');
+        '.t b{font-weight:600}.r .t{margin:0 6px 6px 0}';
+      tipBox = document.createElement('div'); tipBox.className = 't';
+      root.appendChild(st); root.appendChild(tipBox);
       (document.documentElement || document).appendChild(tipHost);
     }
     if (tipFor === href && tipHost.style.display !== 'none') return;

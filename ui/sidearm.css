@@ -1016,12 +1016,12 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 
 /* ───────────── 1.0: the island (island.js) ───────────── */
 #strip.has-island #timers { display: none; }
-.island-slot { flex: none; display: flex; align-items: center; max-width: 46%; min-width: 0; }
+.island-slot { flex: none; display: flex; align-items: center; max-width: 50%; min-width: 0; }
 .island {
   display: flex; align-items: center; gap: 7px; max-width: 100%; min-width: 0;
-  height: 24px; padding: 0 11px 0 4px; border: 0; border-radius: 999px;
+  height: 27px; padding: 0 12px 0 4px; border: 0; border-radius: 999px;
   background: #050607; color: #f1efe8; cursor: pointer; touch-action: none;
-  font: 500 12.5px/1 var(--font-text); white-space: nowrap;
+  font: 500 13.5px/1 var(--font-text); white-space: nowrap;
   box-shadow: 0 0 0 1px rgba(255,255,255,.06);
   transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast);
   animation: is-in var(--t-slow) var(--ease-spring);
@@ -1035,7 +1035,7 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 @keyframes is-in { from { transform: scale(.6, .4); opacity: 0; } }
 .island .is-cover { flex: none; border-radius: 5px; overflow: hidden; background: linear-gradient(135deg, var(--accent), #8a3d6a); }
 .island .is-cover img, .island-panel .is-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.island .is-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 200px; }
+.island .is-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 260px; }
 .island .is-lbl { overflow: hidden; text-overflow: ellipsis; }
 .island .is-num, .island-panel .is-num { font: 500 12px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 .island .is-sep { width: 1px; height: 12px; background: rgba(255,255,255,.25); }
@@ -1054,34 +1054,34 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
   position: absolute; z-index: 30; box-sizing: border-box; overflow: hidden auto; overscroll-behavior: contain;
   background: #050607; color: #eceae4; border: 1px solid rgba(255,255,255,.09); border-radius: 18px;
   box-shadow: 0 14px 34px rgba(0,0,0,.55); outline: none; transform-origin: var(--ox, 50%) 0;
-  font: 13.5px/1.3 var(--font-text);
+  font: 14.5px/1.3 var(--font-text);
 }
 .island-panel[hidden] { display: none; }
-.island-panel .is-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.island-panel .is-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .island-panel .is-card + .is-card { border-top: 1px solid rgba(255,255,255,.08); padding-top: 10px; }
 .island-panel .is-head { display: flex; gap: 11px; align-items: center; }
 .island-panel .is-cover { flex: none; border-radius: 9px; overflow: hidden; background: linear-gradient(135deg, var(--accent), #8a3d6a); }
 .island-panel .is-txt { min-width: 0; }
-.island-panel .is-t1 { font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.island-panel .is-t2 { color: #a3a097; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.island-panel .is-prog { height: 4px; margin: 10px 0 4px; border-radius: 2px; background: #2a2d34; cursor: pointer; position: relative; }
+.island-panel .is-t1 { font-weight: 600; font-size: 16.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-panel .is-t2 { color: #a3a097; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-panel .is-prog { height: 5px; margin: 12px 0 5px; border-radius: 2px; background: #2a2d34; cursor: pointer; position: relative; }
 .island-panel .is-prog::after { content: ''; position: absolute; inset: -6px 0; }
 .island-panel .is-prog i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
-.island-panel .is-times { display: flex; justify-content: space-between; font: 11px var(--font-mono); color: #8a877f; }
+.island-panel .is-times { display: flex; justify-content: space-between; font: 12px var(--font-mono); color: #8a877f; }
 .island-panel .is-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
 .island-panel .is-ctl { display: flex; gap: 6px; }
 .island-panel .is-btn {
-  height: 28px; min-width: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #3a3f48;
-  background: transparent; color: #eceae4; font: 500 13px/1 var(--font-text); cursor: pointer;
+  height: 34px; min-width: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid #3a3f48;
+  background: transparent; color: #eceae4; font: 500 14.5px/1 var(--font-text); cursor: pointer;
   transition: background var(--t-fast), border-color var(--t-fast);
 }
 .island-panel .is-btn:hover { border-color: var(--accent); }
-.island-panel .is-btn.main { background: #eceae4; color: #111; border-color: #eceae4; min-width: 64px; }
-.island-panel .is-btn.link { border: 0; padding: 0 4px; height: 22px; color: var(--accent); }
+.island-panel .is-btn.main { background: #eceae4; color: #111; border-color: #eceae4; min-width: 78px; }
+.island-panel .is-btn.link { border: 0; padding: 0 4px; height: 26px; color: var(--accent); }
 .island-panel .is-btn.x { border: 0; min-width: 22px; height: 22px; padding: 0; color: #8a877f; font-size: 15px; }
 .island-panel .is-btn.x:hover { color: var(--warn); }
-.island-panel .is-vol { display: flex; align-items: center; gap: 7px; font: 11px var(--font-mono); color: #a3a097; }
-.island-panel .is-vbar { width: 70px; height: 4px; border-radius: 2px; background: #2a2d34; cursor: pointer; }
+.island-panel .is-vol { display: flex; align-items: center; gap: 8px; font: 12px var(--font-mono); color: #a3a097; }
+.island-panel .is-vbar { width: 84px; height: 5px; border-radius: 2px; background: #2a2d34; cursor: pointer; }
 .island-panel .is-vbar i { display: block; height: 100%; border-radius: 2px; background: #eceae4; }
 .island-panel .is-foot { display: flex; justify-content: flex-end; margin-top: 2px; }
 .island-panel .is-trow { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; min-height: 26px; }
@@ -1091,14 +1091,14 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 .island-panel .is-phead { display: flex; justify-content: space-between; align-items: center; }
 .island-panel .is-plbl { font: 600 11px/1 var(--font-label); letter-spacing: .2em; text-transform: uppercase; color: #8a877f; }
 .island-panel .is-item {
-  display: flex; align-items: center; gap: 9px; min-height: 32px; margin-top: 6px; padding: 0 4px 0 10px;
+  display: flex; align-items: center; gap: 10px; min-height: 38px; margin-top: 7px; padding: 0 4px 0 12px;
   border-radius: 9px; background: #16181d; cursor: grab;
 }
 .island-panel .is-item:hover { background: #1f2228; }
 .island-panel .is-item img { width: 26px; height: 26px; border-radius: 4px; object-fit: cover; flex: none; }
 .island-panel .is-iv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .island-panel .is-ik { color: #8a877f; font-size: 11.5px; }
-.island-panel .is-hint { margin-top: 8px; text-align: center; font: italic 12.5px var(--font-read); color: #8a877f; }
+.island-panel .is-hint { margin-top: 10px; text-align: center; font: italic 13.5px var(--font-read); color: #8a877f; }
 
 /* action wheel: a half circle of actions under the pill */
 .island-panel .is-wheelbox { align-items: center; padding: 8px 10px 10px; }
