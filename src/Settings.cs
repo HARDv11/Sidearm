@@ -41,6 +41,9 @@ namespace Sidearm
         public bool lookupOnDoubleClick { get; set; }
         public string claudeOpenIn { get; set; }
         public string theme { get; set; }          // dark, light or system
+        public string motion { get; set; }         // 1.0: auto (Windows' animation effects), full, calm or off
+        public bool sounds { get; set; }           // 1.0: interface sounds; timers ring regardless
+        public int soundVolume { get; set; }       // 1.0: 0-100, 60 = the timer chime's old loudness
         public string tabsPosition { get; set; }   // top or bottom
         public string zenPath { get; set; }        // old name of browserPath, read once and moved
         public string sendTo { get; set; }         // auto (Zen if installed, else default), default, zen, chrome, edge, firefox, brave, opera, vivaldi
@@ -141,6 +144,7 @@ namespace Sidearm
             lookupOnDoubleClick = true;
             claudeOpenIn = "app"; // app = Claude desktop app, tab = a Sidearm tab, browser = your default browser
             theme = "dark";
+            motion = "auto"; sounds = true; soundVolume = 60;
             tabsPosition = "top";
             zenPath = "";
             middleClickGlance = true;
@@ -358,6 +362,8 @@ namespace Sidearm
             if (s.claudeOpenIn != "browser" && s.claudeOpenIn != "tab") s.claudeOpenIn = "app";
             if (s.autoZoomBelow < 300) s.autoZoomBelow = 900;
             if (s.theme != "light" && s.theme != "system") s.theme = "dark";
+            if (s.motion != "full" && s.motion != "calm" && s.motion != "off") s.motion = "auto";
+            s.soundVolume = Math.Max(0, Math.Min(100, s.soundVolume));
             if (s.tabsPosition != "bottom") s.tabsPosition = "top";
             if (s.zenPath == null) s.zenPath = "";
             if (s.browserPath == null) s.browserPath = "";
@@ -480,6 +486,7 @@ namespace Sidearm
                 if (name == "aiProvider" && Array.IndexOf(AiIds, (string)v) < 0) return false;
                 if (name == "autoTranslate" && (string)v != "off" && (string)v != "offer" && (string)v != "always") return false;
                 if (name == "language" && (string)v != "en" && (string)v != "uk") return false;
+                if (name == "motion" && Array.IndexOf(new[] { "auto", "full", "calm", "off" }, (string)v) < 0) return false;
                 if (name == "blocker" && (string)v != "sidearm" && (string)v != "ublock") return false;
                 if (name == "quickPosition" && (string)v != "mouse" && (string)v != "center" && (string)v != "top") return false;
                 if (name == "translateMode" && (string)v != "proxy" && (string)v != "inplace") return false;

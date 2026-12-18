@@ -2,6 +2,11 @@
 
 Newest first. Every version name is in the log's `starting` line, so log entries can be matched to builds. Milestones 1–4 of the original plan map to 0.1, 0.3, 0.4 and 0.5.
 
+### 1.0 — unreleased
+
+- Settings → Feel: **Motion** (Auto follows Windows' animation effects; Full, Calm, Off) and **Sounds** with a volume. All of Sidearm's animations share one set of timings now, and the timer chime is one of the new synthesized sounds (same loudness at the default volume).
+- Tests: GitHub builds Sidearm and runs every test on each pull request; tests that only printed their results now fail properly.
+
 ### 0.9.8 · Recon — 2026-12-18
 
 *Ships with everything from 0.9.7, which was never published on its own.*

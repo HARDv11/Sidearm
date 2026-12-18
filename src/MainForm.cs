@@ -53,6 +53,7 @@ namespace Sidearm
             S = settings;
             this.drawSignal = drawSignal;
             Lang.Load(S.language);
+            ApplySounds();
 
             Text = Program.ProvingGround ? "Sidearm · Полігон" : "Sidearm";
             FormBorderStyle = FormBorderStyle.None;
@@ -837,6 +838,7 @@ namespace Sidearm
                 opacity = Opacity,
                 firstRun = S.IsFirstRun,
                 theme = ThemeName,
+                motion = MotionLevel,
                 tabsPosition = S.tabsPosition,
                 ghostHotkey = S.ghostHotkey,
                 lang = Lang.Code,

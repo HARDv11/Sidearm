@@ -617,6 +617,17 @@ namespace Sidearm
                     if (Visible && !ghostKeyOk) Toast(S.ghostHotkey + " is taken by another app", null, null);
                     SendInit();
                     break;
+                case "motion":
+                    SendInit(); // the strip saves it, and the open start pages and settings follow (look.js)
+                    break;
+                case "sounds":
+                    ApplySounds();
+                    if (S.sounds) Sounds.Play("on");
+                    break;
+                case "soundVolume":
+                    ApplySounds();
+                    Sounds.Play("note"); // hear the new volume
+                    break;
                 case "ghostOpacity":
                     if (ghost) Opacity = Math.Max(0.2, Math.Min(0.9, S.ghostOpacity));
                     break;

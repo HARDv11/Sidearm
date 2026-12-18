@@ -206,6 +206,7 @@
       cfg = { bangs: m.bangs || {}, searchUrl: m.searchUrl || cfg.searchUrl, rates: m.rates || null, currency: m.currency || 'UAH' };
       browserName = m.browserName || browserName;
       document.documentElement.dataset.theme = m.theme || 'dark';
+      document.documentElement.dataset.motion = m.motion || 'full';
       if (window.SidearmLook) SidearmLook.apply(m.look || {}, m.theme || 'dark');
       build();
     } else if (m.type === 'rates') { cfg.rates = m.rates || null; build(); }
