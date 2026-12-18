@@ -102,6 +102,8 @@
       var bottom = ip.offsetTop + ip.offsetHeight;
       full = Math.max(full, Math.ceil((bottom + 4) * dpr));
       if (!state.open) cut = { x: Math.floor(ip.offsetLeft * dpr), w: Math.ceil(ip.offsetWidth * dpr), r: Math.round(18 * dpr) };
+      var sp = window.SidearmIsland && window.SidearmIsland.spots();
+      if (cut && sp) cut.spots = sp.map(function (s) { return { x: Math.floor(s.x * dpr), y: Math.floor(s.y * dpr), w: Math.ceil(s.w * dpr), h: Math.ceil(s.h * dpr), r: Math.round(s.r * dpr) }; });
     }
     if (state.panel && !el.panel.hidden) {
       var pr = el.panel.getBoundingClientRect();
@@ -109,7 +111,7 @@
       // only the panel needs the extra height: the shell clips the strip to it, so the page stays visible beside it
       if (!state.open) cut = { x: Math.floor(pr.left * dpr), w: Math.ceil(pr.width * dpr), r: Math.round(10 * dpr) };
     }
-    var key = chrome + ':' + full + ':' + (cut ? cut.x + ',' + cut.w : '');
+    var key = chrome + ':' + full + ':' + (cut ? JSON.stringify(cut) : '');
     if (key === lastLayout) return;
     lastLayout = key;
     send({ type: 'layout', chrome: chrome, full: full, cut: cut });

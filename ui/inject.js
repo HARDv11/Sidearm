@@ -1699,9 +1699,12 @@
       prev: !!mediaHandlers.previoustrack
     };
   }
+  /** A YouTube ad is on: its video swaps in and out (and Sidearm skips it), so say nothing until it's over. */
+  function inAd() { return !!document.querySelector('.html5-video-player.ad-showing, .html5-video-player.ad-interrupting'); }
   function mediaReport(now) {
     clearTimeout(mediaTimer);
     mediaTimer = setTimeout(function () {
+      if (inAd()) { mediaTimer = setTimeout(function () { mediaReport(true); }, 1000); return; }
       var st = mediaState();
       if (!st) { if (mediaLast) { mediaLast = ''; post({ t: 'media', gone: true }); } return; }
       // position moves by itself (the shell counts it on); only a jump (seeked) or a change of track or state is news

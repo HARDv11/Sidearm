@@ -95,11 +95,13 @@
     } else {
       if (m === 'music' || m === 'two') {
         pill.appendChild(cover(21));
-        if (Date.now() < volUntil) pill.appendChild(el('b', 'is-num', (np.vol < 0 ? 100 : np.vol) + '%'));
-        else {
-          pill.appendChild(raw(el('span', 'is-title', np.title || np.site || '')));
-          if (np.playing) { var eq = el('span', 'is-eq'); eq.innerHTML = '<i></i><i></i><i></i>'; pill.appendChild(eq); }
-        }
+        pill.appendChild(raw(el('span', 'is-title', np.title || np.site || '')));
+        if (Date.now() < volUntil) {
+          // the volume shows beside the title, so the pill keeps its look while the wheel turns
+          var vb = el('span', 'is-pvol'); var vf = el('i'); vf.style.width = (np.vol < 0 ? 100 : np.vol) + '%'; vb.appendChild(vf);
+          pill.appendChild(vb);
+          pill.appendChild(el('b', 'is-num', (np.vol < 0 ? 100 : np.vol) + '%'));
+        } else if (np.playing) { var eq = el('span', 'is-eq'); eq.innerHTML = '<i></i><i></i><i></i>'; pill.appendChild(eq); }
       }
       if (m === 'two') pill.appendChild(el('span', 'is-sep'));
       if ((m === 'timer' || m === 'two') && t) {
@@ -274,7 +276,7 @@
   }
   function renderWheel(body) {
     body.classList.add('is-wheelbox');
-    var acts = wheelActions(), n = acts.length, R = 78, CX = 100 - 18; // box 200 wide, spokes 36
+    var acts = wheelActions(), n = acts.length, R = 118, CX = 150 - 24; // box 300 wide, spokes 48
     var w = el('div', 'is-wheel');
     acts.forEach(function (a, i) {
       // a half circle under the pill, left to right
@@ -282,7 +284,7 @@
       var b = el('div', 'is-spoke');
       b.dataset.act = a.id;
       b.style.left = Math.round(CX - Math.cos(ang) * R) + 'px';
-      b.style.top = Math.round(Math.sin(ang) * R * 0.8) + 'px';
+      b.style.top = Math.round(Math.sin(ang) * R * 0.85) + 'px';
       b.style.setProperty('--i', i);
       b.appendChild(el('span', 'is-sico', a.icon));
       w.appendChild(b);
@@ -303,7 +305,8 @@
       a.node.classList.toggle('on', on);
       if (on) hit = a;
     });
-    if (refs.wlbl) refs.wlbl.textContent = hit ? T(hit.label) : T('Release over an action');
+    var t = hit ? T(hit.label) : T('Release over an action');
+    if (refs.wlbl && refs.wlbl.textContent !== t) { refs.wlbl.textContent = t; S.queueLayout(); }
     return hit;
   }
 
@@ -313,7 +316,7 @@
     var pr = pill.getBoundingClientRect(), sr = strip.getBoundingClientRect();
     var vw = document.documentElement.clientWidth;
     // never narrower than the pill (Knight, 18 Dec), never wider than the window
-    var w = Math.min(vw - 12, Math.max(Math.ceil(pr.width) + 8, wheelOn ? 236 : 400));
+    var w = Math.min(vw - 12, Math.max(Math.ceil(pr.width) + 8, wheelOn ? 320 : 400));
     var cx = pr.left + pr.width / 2;
     var left = Math.round(Math.max(6, Math.min(vw - 6 - w, cx - w / 2)));
     panel.style.width = w + 'px';
@@ -331,6 +334,7 @@
     S.closePanel(); S.closePalette();
     open = true;
     panel.hidden = false;
+    panel.classList.toggle('is-wheelmode', wheelOn);
     pill.classList.add('open');
     renderPanel(true);
     place();
@@ -365,9 +369,9 @@
   function spawn(cls, parent) { var s = el('span', 'ifx ' + cls); (parent || panel).appendChild(s); return s; }
   function animateOpen() {
     var a = cfg.anim, mo = motion();
-    panel.className = 'island-panel';
+    panel.className = 'island-panel' + (wheelOn ? ' is-wheelmode' : '');
     fx.textContent = '';
-    if (mo === 'off') return;
+    if (mo === 'off' || wheelOn) return; // the wheel's spokes fly out on their own
     if (mo === 'calm') { panel.classList.add('ia-fade'); return; }
     void panel.offsetWidth; // restart the animation
     panel.classList.add('ia-' + a);
@@ -399,10 +403,8 @@
   // ───────────── pointer: hover, click, swipes, hold ─────────────
 
   function inside(e) { return e.relatedTarget && (pill.contains(e.relatedTarget) || panel.contains(e.relatedTarget)); }
-  function enter() {
-    clearTimeout(leaveTimer);
-    if (!open && !press) { clearTimeout(hoverTimer); hoverTimer = setTimeout(function () { openPanel(false); }, 260); }
-  }
+  // only a click opens it (Knight, 18 Dec: hovering opened it by accident)
+  function enter() { clearTimeout(leaveTimer); }
   function leave(e) {
     if (inside(e)) return;
     clearTimeout(hoverTimer);
@@ -572,6 +574,20 @@
   });
   window.addEventListener('resize', function () { if (open) { place(); S.queueLayout(); } });
 
-  window.SidearmIsland = { close: close, open: function () { openPanel(true); }, render: renderPill, _pocket: function () { return pocket; } };
+  /** While the wheel is out: the boxes (CSS px, layout positions) of its spokes and label, for the strip's clip. */
+  function spots() {
+    if (!open || !wheelOn || !refs.wheel) return null;
+    var out = [], pl = panel.offsetLeft, pt = panel.offsetTop;
+    function add(n, pad) {
+      var x = pl, y = pt, p = n;
+      while (p && p !== panel) { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; }
+      out.push({ x: x - pad, y: y - pad, w: n.offsetWidth + 2 * pad, h: n.offsetHeight + 2 * pad, r: Math.min(n.offsetWidth, n.offsetHeight) / 2 + pad });
+    }
+    Array.prototype.forEach.call(refs.wheel.querySelectorAll('.is-spoke'), function (s) { add(s, 6); });
+    if (refs.wlbl) add(refs.wlbl, 2);
+    return out;
+  }
+
+  window.SidearmIsland = { spots: spots, close: close, open: function () { openPanel(true); }, render: renderPill, _pocket: function () { return pocket; } };
   renderPill();
 })();

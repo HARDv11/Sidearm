@@ -1038,6 +1038,8 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 .island .is-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 260px; }
 .island .is-lbl { overflow: hidden; text-overflow: ellipsis; }
 .island .is-num, .island-panel .is-num { font: 500 12px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.island .is-pvol { width: 34px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); flex: none; }
+.island .is-pvol i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
 .island .is-sep { width: 1px; height: 12px; background: rgba(255,255,255,.25); }
 .island .is-timer { display: flex; align-items: center; gap: 5px; color: #ffd27a; }
 .island .is-timer.soon { color: var(--warn); }
@@ -1100,18 +1102,20 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 .island-panel .is-ik { color: #8a877f; font-size: 11.5px; }
 .island-panel .is-hint { margin-top: 10px; text-align: center; font: italic 13.5px var(--font-read); color: #8a877f; }
 
-/* action wheel: a half circle of actions under the pill */
-.island-panel .is-wheelbox { align-items: center; padding: 8px 10px 10px; }
-.island-panel .is-wheel { position: relative; width: 200px; height: 100px; margin: 0 auto; }
+/* action wheel: a half circle of actions under the pill, floating over the page (no panel behind it: the strip is
+   clipped to the spokes and the label, Knight 18 Dec) */
+.island-panel.is-wheelmode { background: transparent; border-color: transparent; box-shadow: none; overflow: visible; }
+.island-panel .is-wheelbox { align-items: center; padding: 6px 10px 10px; }
+.island-panel .is-wheel { position: relative; width: 300px; height: 150px; margin: 0 auto; }
 .island-panel .is-spoke {
-  position: absolute; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-  background: #16181d; border: 1px solid #343840; color: #eceae4; font-size: 15px;
+  position: absolute; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: #1c1f25; border: 2px solid rgba(var(--accent-rgb),.55); color: #f1efe8; font-size: 19px;
   animation: is-spoke var(--t-slow) var(--ease-spring) both; animation-delay: calc(var(--i) * 25ms);
   transition: transform var(--t-fast), background var(--t-fast), border-color var(--t-fast);
 }
 .island-panel .is-spoke.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); transform: scale(1.15); }
 @keyframes is-spoke { from { transform: translateY(-30px) scale(.3); opacity: 0; } }
-.island-panel .is-wlbl { margin-top: 4px; text-align: center; font-size: 12.5px; color: #a3a097; }
+.island-panel .is-wlbl { margin: 8px auto 0; padding: 5px 12px; border-radius: 999px; background: #050607; text-align: center; font-size: 13px; color: #d8d5cc; }
 
 /* opening animations: the panel grows out of the pill (transform-origin = the pill, --ox) */
 .island-panel.ia-fade { animation: ia-fade var(--t-med) ease-out; }

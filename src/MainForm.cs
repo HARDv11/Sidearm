@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -698,6 +699,7 @@ namespace Sidearm
                         object cutRaw; m.TryGetValue("cut", out cutRaw);
                         var cut = cutRaw as Dictionary<string, object>;
                         uiCut = cut == null ? null : new[] { (int)Json.Num(cut, "x", 0), (int)Json.Num(cut, "w", 0), (int)Json.Num(cut, "r", 0) };
+                        uiSpots = cut == null ? null : Spots(cut);
                         LayoutChildren();
                         break;
                     case "zoom":
@@ -916,6 +918,24 @@ namespace Sidearm
         int ToPx(int css) { return (int)Math.Round(css * Native.Scale(Handle)); }
 
         int[] uiCut;          // the shield panel's x, width and corner radius, in the strip's device px
+        List<int[]> uiSpots;  // 1.0: or separate rounded boxes under the strip (the island's action wheel floats over the page)
+
+        /// <summary>1.0: the "spots" of a layout cut: up to 16 boxes { x, y, w, h, r } in the strip's device px.</summary>
+        internal static List<int[]> Spots(Dictionary<string, object> cut)
+        {
+            object raw;
+            if (cut == null || !cut.TryGetValue("spots", out raw) || !(raw is System.Collections.IEnumerable) || raw is string) return null;
+            var list = new List<int[]>();
+            foreach (var o in (System.Collections.IEnumerable)raw)
+            {
+                var d = o as Dictionary<string, object>;
+                if (d == null || list.Count >= 16) continue;
+                int w = (int)Json.Num(d, "w", 0), h = (int)Json.Num(d, "h", 0);
+                if (w <= 0 || h <= 0 || w > 4000 || h > 4000) continue;
+                list.Add(new[] { (int)Json.Num(d, "x", 0), (int)Json.Num(d, "y", 0), w, h, Math.Max(0, (int)Json.Num(d, "r", 0)) });
+            }
+            return list.Count > 0 ? list : null;
+        }
         string stripClip = "";
 
         /// <summary>
@@ -925,16 +945,28 @@ namespace Sidearm
         void ClipStrip(int width, int chrome, int height)
         {
             if (ui == null || !ui.IsHandleCreated) return;
-            bool clip = uiCut != null && height > chrome && uiCut[1] > 0;
-            string key = clip ? width + ":" + chrome + ":" + height + ":" + uiCut[0] + ":" + uiCut[1] : "";
+            bool clip = uiCut != null && height > chrome && (uiCut[1] > 0 || uiSpots != null);
+            string key = clip ? width + ":" + chrome + ":" + height + ":" + uiCut[0] + ":" + uiCut[1] + (uiSpots == null ? "" : ":" + string.Join(";", uiSpots.Select(s => string.Join(",", s)))) : "";
             if (key == stripClip) return;
             stripClip = key;
             if (!clip) { Native.SetWindowRgn(ui.Handle, IntPtr.Zero, true); return; }
-            int r = Math.Max(2, uiCut[2]);
             IntPtr bar = Native.CreateRectRgn(0, 0, width, chrome);
-            IntPtr panel = Native.CreateRoundRectRgn(uiCut[0], Math.Max(0, chrome - 2 * r), uiCut[0] + uiCut[1] + 1, height + 1, 2 * r, 2 * r);
-            Native.CombineRgn(bar, bar, panel, Native.RGN_OR);
-            Native.DeleteObject(panel);
+            if (uiSpots != null)
+            {
+                foreach (var s in uiSpots)
+                {
+                    IntPtr spot = Native.CreateRoundRectRgn(s[0], s[1], s[0] + s[2] + 1, s[1] + s[3] + 1, 2 * s[4], 2 * s[4]);
+                    Native.CombineRgn(bar, bar, spot, Native.RGN_OR);
+                    Native.DeleteObject(spot);
+                }
+            }
+            else
+            {
+                int r = Math.Max(2, uiCut[2]);
+                IntPtr panel = Native.CreateRoundRectRgn(uiCut[0], Math.Max(0, chrome - 2 * r), uiCut[0] + uiCut[1] + 1, height + 1, 2 * r, 2 * r);
+                Native.CombineRgn(bar, bar, panel, Native.RGN_OR);
+                Native.DeleteObject(panel);
+            }
             if (Native.SetWindowRgn(ui.Handle, bar, true) == 0) Native.DeleteObject(bar); // on success Windows owns it
         }
         int lastRoom = -1;
