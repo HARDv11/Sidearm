@@ -5,6 +5,7 @@ Newest first. Every version name is in the log's `starting` line, so log entries
 ### 1.0 — unreleased
 
 - Settings → Feel: **Motion** (Auto follows Windows' animation effects; Full, Calm, Off) and **Sounds** with a volume. All of Sidearm's animations share one set of timings now, and the timer chime is one of the new synthesized sounds (same loudness at the default volume).
+- Under the hood: Sidearm now knows what any tab is playing (title, artist, cover, position) and can pause it or skip, from any tab. The island and the mini-player will use this.
 - Tests: GitHub builds Sidearm and runs every test on each pull request; tests that only printed their results now fail properly.
 
 ### 0.9.8 · Recon — 2026-12-18

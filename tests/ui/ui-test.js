@@ -153,6 +153,42 @@ const results = {};
       restored: document.body.innerText, states: window.__posted.filter(m => m.t === 'tr-state') };
   });
 
+  // ── 4b. page script: now playing (1.0) ──
+  const mp = await ctx.newPage(); mp.on('pageerror', e => errors.push('media: ' + e.message));
+  await mp.addInitScript(stub);
+  await mp.addInitScript(fs.readFileSync(require('path').join(__dirname, '..', '..', 'ui', 'inject.js'), 'utf8').replace('/*SIDEARM_CFG*/{}', JSON.stringify({ lookup: false, adblock: false, theme: 'dark', fontBase: '' })));
+  await mp.goto(BASE + 'pop.html?none=1');
+  results.media = await mp.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const out = {};
+    let nexts = 0;
+    // the site's own media session, set after Sidearm's script, as a real site would
+    navigator.mediaSession.metadata = new MediaMetadata({ title: 'Song A', artist: 'Band', album: 'LP',
+      artwork: [{ src: 'https://img.example/96.jpg', sizes: '96x96' }, { src: 'https://img.example/512.jpg', sizes: '512x512' }, { src: 'javascript:alert(1)', sizes: '9999x9999' }] });
+    navigator.mediaSession.setActionHandler('nexttrack', () => { nexts++; });
+    const a = document.createElement('audio'); document.body.appendChild(a);
+    let paused = true, t = 12.3;
+    Object.defineProperty(a, 'paused', { get: () => paused }); Object.defineProperty(a, 'duration', { get: () => 200 });
+    Object.defineProperty(a, 'currentTime', { get: () => t, set: v => { t = v; } });
+    a.play = () => { paused = false; a.dispatchEvent(new Event('play')); return Promise.resolve(); };
+    a.pause = () => { paused = true; a.dispatchEvent(new Event('pause')); };
+    const media = () => window.__posted.filter(m => m.t === 'media');
+    a.play(); await wait(60);
+    out.first = media().slice(-1)[0];
+    window.__deliver({ t: 'media-cmd', a: 'toggle' }); await wait(200);
+    out.afterToggle = media().slice(-1)[0].playing;
+    window.__deliver({ t: 'media-cmd', a: 'next' }); await wait(50);
+    out.nexts = nexts;
+    window.__deliver({ t: 'media-cmd', a: 'seek', v: 90 }); await wait(200);
+    out.seekPos = media().slice(-1)[0].pos;
+    const before = media().length; a.dispatchEvent(new Event('ratechange')); await wait(400);
+    out.quietRepeat = media().length === before; // nothing new: no message
+    return out;
+  });
+  { const m = results.media, f = m.first || {};
+    if (!(f.playing && f.title === 'Song A' && f.artist === 'Band' && f.art === 'https://img.example/512.jpg' && f.dur === 200 && f.next && !f.video
+      && m.afterToggle === false && m.nexts === 1 && m.seekPos === 90 && m.quietRepeat)) errors.push('media: ' + JSON.stringify(m)); }
+
   // ── 5. field manual ──
   const n = await ctx.newPage(); n.on('pageerror', e => errors.push('newtab: ' + e.message));
   await n.setViewportSize({ width: 900, height: 700 });
