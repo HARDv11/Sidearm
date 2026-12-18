@@ -273,4 +273,6 @@ a.file{display:block;margin:6px 0;color:#1a5fb4}.tall{height:2400px;background:l
 
   console.log(JSON.stringify({ results, errors }, null, 1));
   await browser.close();
+  // run.sh only greps the "errors" line, so say what broke on stderr and fail
+  if (errors.length) { console.error('page errors:\n  ' + errors.join('\n  ')); process.exitCode = 1; }
 })().catch(e => { console.error(e); process.exit(1); });

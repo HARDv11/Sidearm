@@ -13,5 +13,6 @@ class T2 {
     foreach (var u in new[] { "https://de.wikipedia.org/wiki/Kiew", "https://www.my-site.co.uk/a/b?x=1#top", "https://a--b.example.com/" })
       Eq(O(T(u)), u);
     Console.WriteLine(fails == 0 ? "translate url tests passed" : fails + " failed");
+    Environment.Exit(fails == 0 ? 0 : 1);
   }
 }

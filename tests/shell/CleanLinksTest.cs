@@ -25,5 +25,6 @@ class T {
     Eq("https://vk.com/away.php?to=https%3A%2F%2Fexample.com%2F", "https://example.com/");
     Eq("not a url", "not a url");
     Console.WriteLine(fails == 0 ? "all clean-link tests passed" : fails + " failed");
+    Environment.Exit(fails == 0 ? 0 : 1);
   }
 }
