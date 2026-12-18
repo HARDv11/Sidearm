@@ -170,4 +170,6 @@ const results = {};
   results.errors = errors;
   console.log(JSON.stringify(results, null, 1));
   await browser.close();
-})();
+  // run.sh only greps the "errors" line, so say what broke on stderr and fail
+  if (errors.length) { console.error('page errors:\n  ' + errors.join('\n  ')); process.exitCode = 1; }
+})().catch(e => { console.error(e); process.exit(1); });

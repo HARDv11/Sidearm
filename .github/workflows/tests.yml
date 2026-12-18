@@ -1,0 +1,45 @@
+# Builds Sidearm.exe with Mono and runs every test (tests/run.sh ui): the command bar, the shell by reflection,
+# the updater, Raven end to end against a local post office, and the headless-Chromium UI screenshots.
+# Runs on every pull request and on pushes to main and 1.0. Nothing here deploys anything.
+# The UI screenshots are attached to the run as "ui-shots", so a change to the look can be seen without building.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, '1.0']
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build tools (Mono, llvm-rc, pefile)
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mono-mcs mono-devel llvm python3-pefile
+      - name: Post office for Raven end to end
+        working-directory: server
+        run: npm install --no-audit --no-fund
+      - name: Build
+        run: ./build.sh
+      - name: Tests
+        # the runner's own Chrome drives the UI tests (playwright-core needs only a Chromium to launch)
+        run: CHROMIUM="$(command -v google-chrome)" tests/run.sh ui
+      - name: UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-shots
+          path: tests/ui/shots/
+          if-no-files-found: ignore
+          retention-days: 14
