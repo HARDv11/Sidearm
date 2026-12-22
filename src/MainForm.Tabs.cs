@@ -517,6 +517,7 @@ namespace Sidearm
             };
             HookZoom(tab, core);
             HookAudio(tab, core);
+            HookDownloads(tab, core);
             core.ContextMenuRequested += (sender, e) => OnContextMenu(tab, core, e);
             core.SourceChanged += (sender, e) =>
             {

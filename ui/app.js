@@ -136,6 +136,8 @@
 
   var toastTimer = 0;
   function showToast(text, action) {
+    // with the island on, the strip's messages pop out of it instead of running along the ticker
+    if (window.SidearmIsland && window.SidearmIsland.note(text, action)) return;
     clearTimeout(toastTimer);
     el.ticker.textContent = '';
     var t = node('span', 'toast', text);
@@ -1068,6 +1070,13 @@
       case 'holstered':
         closePalette();
         closePanel();
+        break;
+      case 'island':
+      case 'pocketAdd':
+      case 'pocketFetched':
+      case 'pocketGone':
+      case 'pocketDragEnd':
+        document.dispatchEvent(new CustomEvent('sidearm-island', { detail: m }));
         break;
       case 'toast':
         showToast(m.text, m.action);

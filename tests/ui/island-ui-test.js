@@ -135,15 +135,98 @@ const results = {}, errors = [];
   await p.click('#islandPanel .is-item.is-link');
   results.pocketOpen = (await sent('navigate')).map(m => m.url + (m.newTab ? ' new' : ''));
 
-  // every opening animation runs and ends inside the panel; motion off: nothing runs
-  results.anims = {};
+  // the pocket drags out through Windows: the strip asks the shell, the page's own drag is cancelled
+  await clear();
+  results.dragOut = await p.evaluate(() => {
+    const it = document.querySelector('#islandPanel .is-item');
+    const ev = new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() });
+    it.dispatchEvent(ev);
+    return { cancelled: ev.defaultPrevented, sent: window.__sent.filter(m => m.type === 'pocketDrag').map(m => m.items.map(i => i.k + ':' + i.v)) };
+  });
+  await msg({ type: 'pocketDragEnd' });
+  // a picture dropped from a page becomes a file; a link keeps its own words as its title
+  await clear();
+  results.pocket2 = await p.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const drop = data => { const dt = new DataTransfer(); Object.entries(data).forEach(([k, v]) => dt.setData(k, v));
+      document.getElementById('strip').dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      document.getElementById('island').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); };
+    drop({ 'text/html': '<img src="https://cdn.example.com/cat.png?w=400" alt="A cat">', 'text/uri-list': 'https://cdn.example.com/cat.png?w=400' });
+    await wait(30);
+    drop({ 'text/html': '<a href="https://example.com/guide">The boss guide</a>', 'text/uri-list': 'https://example.com/guide', 'text/plain': 'https://example.com/guide' });
+    await wait(30);
+    const fetch = window.__sent.filter(m => m.type === 'pocketFetch').map(m => m.url);
+    const items = window.SidearmIsland._pocket().slice(0, 2).map(i => i.k + '|' + i.t + (i.pending ? '|pending' : ''));
+    return { fetch, items };
+  });
+  await msg({ type: 'pocketFetched', url: 'https://cdn.example.com/cat.png?w=400', item: { k: 'file', v: 'C:\\Sidearm\\data\\pocket\\cat.png', t: 'cat.png', size: 2048, thumb: '' } });
+  results.pocketFetched = await p.evaluate(() => window.SidearmIsland._pocket().map(i => i.k + '|' + i.t).slice(0, 2));
+  await p.keyboard.press('Escape');
+
+  // the capsule sits in the middle of the strip; 95 % and 100 % take the same room (Knight, 22 Dec)
   await msg(np);
+  await p.waitForTimeout(350);
+  results.centred = await p.evaluate(() => { const r = document.getElementById('island').getBoundingClientRect(), s = document.getElementById('strip').getBoundingClientRect(); return Math.round((r.left + r.width / 2) - (s.left + s.width / 2)); });
+  await msg({ ...np, vol: 90 });
+  await p.hover('#island');
+  await p.mouse.wheel(0, -100); await p.waitForTimeout(40);
+  const w95 = await p.evaluate(() => document.getElementById('island').getBoundingClientRect().width);
+  await p.mouse.wheel(0, -100); await p.waitForTimeout(40);
+  const w100 = await p.evaluate(() => document.getElementById('island').getBoundingClientRect().width);
+  results.volWidth = { w95, w100 };
+  await p.mouse.move(5, 200);
+  await p.waitForTimeout(1400);
+
+  // events pop out of the island, each with its own animation (Settings → Feel)
+  const anims = { raven: 'seal', request: 'seal', shot: 'shell', download: 'scroll', copied: 'ink', timerdone: 'lock' };
+  await msg({ ...init, islandAnims: anims });
+  await clear();
+  await msg({ type: 'island', kind: 'download', id: 7, name: 'patch-1.2.zip', state: 'going', got: 1048576, total: 4194304 });
+  await p.waitForTimeout(120);
+  results.dlGoing = await p.evaluate(() => ({ cls: document.getElementById('islandPanel').className, open: !document.getElementById('islandPanel').hidden, ring: !!document.querySelector('#island .is-ring'), pill: document.getElementById('island').textContent }));
+  await p.screenshot({ path: OUT + 'island-download-' + LANG + '-' + THEME + '.png', clip: { x: 0, y: 0, width: 640, height: 240 } });
+  await msg({ type: 'island', kind: 'download', id: 7, name: 'patch-1.2.zip', state: 'done', got: 4194304, total: 4194304, path: 'C:\\Users\\k\\Downloads\\patch-1.2.zip' });
+  await p.waitForTimeout(120);
+  results.dlDone = await p.evaluate(() => ({ text: document.getElementById('islandPanel').textContent, inPocket: window.SidearmIsland._pocket()[0].k + ':' + window.SidearmIsland._pocket()[0].v }));
+  await p.click('#islandPanel .is-acts .is-btn.main');
+  results.dlOpen = (await sent('download')).map(m => m.op + ':' + m.path);
+  await p.waitForTimeout(100);
+  // a Raven letter: reply right there
+  await clear();
+  await msg({ type: 'island', kind: 'raven', key: 'k42', name: 'Oleh', av: 3, text: 'boss at 9?', url: '' });
+  await p.waitForTimeout(400);
+  results.ravenCls = await p.evaluate(() => document.getElementById('islandPanel').className);
+  await p.screenshot({ path: OUT + 'island-raven-' + LANG + '-' + THEME + '.png', clip: { x: 0, y: 0, width: 640, height: 240 } });
+  await p.fill('#islandPanel .is-reply input', 'yes, see you');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(80);
+  results.ravenReply = (await sent('ravenSend')).map(m => m.key + ':' + m.text + ':' + m.withPage);
+  results.sounds = (await sent('sound')).map(m => m.name);
+  await p.waitForTimeout(1600);
+  // a screenshot: thumbnail, into the pocket, shell animation
+  await msg({ type: 'island', kind: 'shot', path: 'C:\\Users\\k\\Pictures\\Sidearm\\shot.png', name: 'shot.png', size: 120000, thumb: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' });
+  await p.waitForTimeout(150);
+  results.shot = await p.evaluate(() => ({ cls: document.getElementById('islandPanel').className, thumb: !!document.querySelector('#islandPanel .is-thumb img'), fx: [...document.querySelectorAll('#islandPanel .ifx')].map(n => n.className) }));
+  await p.waitForTimeout(1200);
+  results.shotCleaned = await p.evaluate(() => document.querySelectorAll('.ifx').length === 0);
+  await p.click('#islandPanel .is-head .is-btn.x');
+  await p.waitForTimeout(100);
+  // the strip's messages pop out of the island instead of the ticker
+  await msg({ type: 'toast', text: 'Pinned: stays on screen while you play' });
+  await p.waitForTimeout(80);
+  results.toast = await p.evaluate(() => ({ pill: document.getElementById('island').textContent, ticker: document.getElementById('ticker').classList.contains('has-toast'), panel: document.getElementById('islandPanel').hidden }));
+  await p.waitForTimeout(3700);
+
+  // every animation runs and ends inside the panel; motion off: nothing runs
+  results.anims = {};
   for (const a of ['morph', 'holster', 'seal', 'scroll', 'shell', 'ink', 'lock', 'crt']) {
     await p.keyboard.press('Escape');
-    await msg({ ...init, islandAnim: a });
+    const extra = a !== 'morph' && a !== 'holster';
+    await msg({ ...init, islandAnim: extra ? 'morph' : a, islandAnims: { ...anims, copied: a } });
     await p.waitForTimeout(60);
-    await p.click('#island');
-    await p.waitForTimeout(a === 'morph' || a === 'holster' ? 120 : 330);
+    if (extra) await msg({ type: 'island', kind: 'copied', text: 'https://example.com/' + a, cleaned: false });
+    else await p.click('#island');
+    await p.waitForTimeout(extra ? 330 : 120);
     if (a === 'shell' || a === 'crt' || a === 'lock' || a === 'seal') await p.screenshot({ path: OUT + 'island-anim-' + a + '-' + LANG + '-' + THEME + '.png', clip: { x: 0, y: 0, width: 640, height: 300 } });
     results.anims[a] = await p.evaluate(() => {
       const pan = document.getElementById('islandPanel'), r = pan.getBoundingClientRect();
@@ -181,11 +264,25 @@ const results = {}, errors = [];
   check('wheelBg', /rgba\(0, 0, 0, 0\)|transparent/.test(r.wheelBg));
   check('wheelPick', JSON.stringify(r.wheelPick) === JSON.stringify(['next']));
   check('wheelClosed', r.wheelClosed === true);
-  check('two', /is-two/.test(r.two));
+  check('two', /\btwo\b/.test(r.two));
   check('goneAgain', r.goneAgain === true);
   check('pocket', r.pocket.dropShown && r.pocket.items.length === 3 && r.pocket.items[1] === 'text:AB12CD34' && r.pocket.items[2] === 'link:https://example.com/patch-notes' && r.pocket.saved === 3);
   check('pocketOpen', JSON.stringify(r.pocketOpen) === JSON.stringify(['https://example.com/patch-notes new']));
-  Object.entries(r.anims).forEach(([a, v]) => { if (!(v.cls.includes('ia-' + a) && v.running && !v.sticksOut.length && v.cleaned)) errors.push('anim ' + a + ': ' + JSON.stringify(v)); });
+  Object.entries(r.anims).forEach(([a, v]) => { const extra = a !== 'morph' && a !== 'holster'; if (!((!extra || v.cls.includes('ia-' + a)) && v.running && !v.sticksOut.length && v.cleaned)) errors.push('anim ' + a + ': ' + JSON.stringify(v)); });
+  check('dragOut', r.dragOut.cancelled && r.dragOut.sent.length === 1 && r.dragOut.sent[0].length === 1);
+  check('pocket2', JSON.stringify(r.pocket2.fetch) === JSON.stringify(['https://cdn.example.com/cat.png?w=400']) && r.pocket2.items[0] === 'link|The boss guide' && r.pocket2.items[1] === 'image|A cat|pending');
+  check('pocketFetched', r.pocketFetched[1] === 'file|A cat');
+  check('centred', Math.abs(r.centred) <= 1);
+  check('volWidth', Math.abs(r.volWidth.w95 - r.volWidth.w100) < 0.5);
+  check('dlGoing', r.dlGoing.open && r.dlGoing.cls.includes('is-burst') && r.dlGoing.ring && /25\s?%/.test(r.dlGoing.pill));
+  check('dlDone', /patch-1\.2\.zip/.test(r.dlDone.text) && r.dlDone.inPocket === 'file:C:\\Users\\k\\Downloads\\patch-1.2.zip');
+  check('dlOpen', JSON.stringify(r.dlOpen) === JSON.stringify(['open:C:\\Users\\k\\Downloads\\patch-1.2.zip']));
+  check('ravenCls', /is-burst/.test(r.ravenCls));
+  check('ravenReply', JSON.stringify(r.ravenReply) === JSON.stringify(['k42:yes, see you:false']));
+  check('sounds', r.sounds.includes('note'));
+  check('shot', r.shot.thumb && r.shot.cls.includes('ia-shell') && r.shot.fx.some(c => /casing/.test(c)));
+  check('shotCleaned', r.shotCleaned === true);
+  check('toast', /Pinned|Закріплено/.test(r.toast.pill) && !r.toast.ticker && r.toast.panel);
   check('offRunning', r.offRunning === 0);
   console.log(JSON.stringify({ results: r, errors }, null, 1));
   process.exit(errors.length ? 1 : 0);

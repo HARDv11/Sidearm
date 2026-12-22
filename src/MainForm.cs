@@ -55,6 +55,7 @@ namespace Sidearm
             this.drawSignal = drawSignal;
             Lang.Load(S.language);
             ApplySounds();
+            LoadPocketTrust();
 
             Text = Program.ProvingGround ? "Sidearm · Полігон" : "Sidearm";
             FormBorderStyle = FormBorderStyle.None;
@@ -410,7 +411,7 @@ namespace Sidearm
         protected override void OnDeactivate(EventArgs e)
         {
             base.OnDeactivate(e);
-            if (S.autoHolster && !S.pinned && Visible && !dragging && !ghost) deactivateTimer.Start();
+            if (S.autoHolster && !S.pinned && Visible && !dragging && !ghost && !pocketDragging) deactivateTimer.Start();
             // pinned: a game that grabs "topmost" for itself can push Sidearm under it; take the top back once
             if (S.pinned && Visible) BeginInvoke(new Action(() => { if (Visible) Native.SetWindowPos(Handle, Native.HWND_TOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE); }));
         }
@@ -667,6 +668,10 @@ namespace Sidearm
             var m = Json.Parse(e.WebMessageAsJson);
             string type = Json.Str(m, "type");
             if (type == null) return;
+            if (type == "pocketFiles") { if (!IsTabsViewSender(sender)) OnPocketFiles(e); return; } // 1.0: files dropped on the island
+            if (type.StartsWith("pocket", StringComparison.Ordinal)) { if (!IsTabsViewSender(sender)) OnPocketMessage(type, m); return; }
+            if (type == "download") { OnDownloadCommand(m); return; }
+            if (type == "sound") { string sn = Json.Str(m, "name"); if (sn != "timer" && Array.IndexOf(Sounds.Names, sn) >= 0) Sounds.Play(sn); return; }
             if (Log.Verbose) Log.TraceRate("ui " + type, "Strip → shell: " + type);
             try
             {
@@ -812,6 +817,7 @@ namespace Sidearm
                         else if (name == "handOff") OpenPendingHandOff();
                         else if (name == "shortcuts") MakeShortcuts();
                         else if (name == "ravenRequests") OpenRaven("list", null, null);
+                        else if (name == "ravenChat") { string rk = Json.Str(m, "key"); if (raven != null && rk.Length > 0 && raven.Find(rk) != null) OpenRaven("chat", rk, null); }
                         else if (name == "showSaved") ShowSavedFile();
                         else if (name == "shot") StartShot(glance ?? active);
                         else if (name == "draw") OpenDrawing(null);
@@ -847,6 +853,7 @@ namespace Sidearm
                 motion = MotionLevel,
                 island = S.island,
                 islandAnim = S.islandAnim,
+                islandAnims = new { raven = S.islandAnimRaven, request = S.islandAnimRaven, shot = S.islandAnimShot, download = S.islandAnimDownload, copied = S.islandAnimCopied, timerdone = S.islandAnimTimer },
                 tabsPosition = S.tabsPosition,
                 ghostHotkey = S.ghostHotkey,
                 lang = Lang.Code,

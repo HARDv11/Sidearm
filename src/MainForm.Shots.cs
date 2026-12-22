@@ -146,7 +146,8 @@ namespace Sidearm
                 for (int i = 2; File.Exists(path); i++) path = Path.Combine(dir, name + " (" + i + ").png");
                 File.WriteAllBytes(path, png);
                 lastSavedFile = path;
-                Toast("Saved: " + Path.GetFileName(path), "Show", "showSaved");
+                if (S.island) IslandShot(path, png); // the island shows it, with the picture, and puts it in the pocket
+                else Toast("Saved: " + Path.GetFileName(path), "Show", "showSaved");
                 Log.Info("Screenshot saved to " + (dir == Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Sidearm") ? "Pictures\\Sidearm" : "your folder"));
             }
             catch (Exception ex) { Log.Error("Save picture", ex); Toast("Couldn't save: " + ex.Message, null, null); }

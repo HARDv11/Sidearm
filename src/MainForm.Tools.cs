@@ -185,7 +185,7 @@ namespace Sidearm
                 string what = t.Label.Length > 0 ? t.Label : "Your " + Clock(t.Seconds) + " timer";
                 Sounds.Play("timer");
                 ShowBalloon("Time's up", what);
-                if (Visible) Toast("Time's up: " + what, null, null);
+                if (Visible) { if (S.island) IslandTimerDone(what); else Toast("Time's up: " + what, null, null); }
                 Log.Info("Timer done: " + what);
             }
             PushTimers();

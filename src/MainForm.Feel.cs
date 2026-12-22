@@ -208,7 +208,8 @@ namespace Sidearm
             if (string.IsNullOrEmpty(url)) return;
             string clean = ForClipboard(url);
             try { Clipboard.SetText(clean); } catch (Exception) { return; }
-            Toast(clean.Length < url.Length ? "Copied link, tracking removed" : "Copied link", null, null);
+            if (S.island) IslandCopied(clean, clean.Length < url.Length);
+            else Toast(clean.Length < url.Length ? "Copied link, tracking removed" : "Copied link", null, null);
         }
 
         /// <summary>Ctrl+Shift+C: the selection as plain text; nothing selected copies the page's clean link.</summary>

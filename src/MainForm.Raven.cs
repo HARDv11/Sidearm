@@ -257,7 +257,7 @@ namespace Sidearm
             if (w != null) { f.wordsEn = JoinWords(w, "en"); f.wordsUk = JoinWords(w, "uk"); }
             Log.Info(RavenLog("a friend request came in"));
             RavenChanged(true, false);
-            if (Visible) Toast(RavenTitle + ": " + (f.name.Length > 0 ? f.name : "someone") + " wants to be friends", "Show", "ravenRequests");
+            if (Visible) { if (S.island) IslandRequest(f); else Toast(RavenTitle + ": " + (f.name.Length > 0 ? f.name : "someone") + " wants to be friends", "Show", "ravenRequests"); }
         }
 
         static string JoinWords(Dictionary<string, object> w, string lang)
@@ -274,6 +274,7 @@ namespace Sidearm
         {
             if (!Visible || ghost) return; // it waits in the side tabs and on the start page until you draw
             if (ravenWin != null && ravenWin.Visible && ravenWin.Mode != "peek") return; // the chat is open: its list shows it
+            if (S.island) { IslandRaven(f, msg); return; } // 1.0: the island shows it, with a reply box
             ShowRavenPeek(f.key);
         }
 
