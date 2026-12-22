@@ -191,6 +191,8 @@ namespace Sidearm
                 {
                     // Google's picture servers scale and pick the format: a small JPEG, which GDI+ can read
                     string small = System.Text.RegularExpressions.Regex.Replace(url, @"=w\d+-h\d+(-[^?]*)?$", "=w226-h226-l90-rj");
+                    // YouTube's covers may be WebP, which GDI+ can't read: the same picture is there as a JPEG
+                    small = System.Text.RegularExpressions.Regex.Replace(small, @"^(https?://i\d?\.ytimg\.com)/vi_webp/([^/]+)/([^/.?]+)\.webp.*$", "$1/vi/$2/$3.jpg");
                     pic = await Task.Run(() =>
                     {
                         using (var res = OpenFollowing(small, null, null))
@@ -213,7 +215,7 @@ namespace Sidearm
                     if (pic != null) cols = MiniPaint.Palette(pic);
                 }
             }
-            catch (Exception ex) { Log.Info("Mini-player: no cover (" + ex.Message + ")"); }
+            catch (Exception ex) { Log.Info("Mini-player: no cover from " + HostOf(url) + (url.IndexOf("webp", StringComparison.OrdinalIgnoreCase) >= 0 ? " (WebP)" : "") + ": " + ex.Message); }
             if (mini == null || miniArt != url) { if (pic != null) pic.Dispose(); return; }
             var old = mini.Model.Cover;
             mini.Model.Cover = pic;
