@@ -2,6 +2,15 @@
 
 Newest first. Every version name is in the log's `starting` line, so log entries can be matched to builds. Milestones 1–4 of the original plan map to 0.1, 0.3, 0.4 and 0.5.
 
+### 0.9.9 · Recon — unreleased
+
+**Fixed**
+
+- **A site's zoom was lost after Sidearm had been idle.** When a page loads into a new view (a tab coming back after a long holster) or reloads, the engine can change the zoom by itself and raises the same event as Ctrl + scroll; Sidearm saved that as your choice, over the real one in `zoom.json`. Changes during a load or off screen are no longer saved (`IsYourZoom`), and the site's zoom is put back after a load and on waking (`KeepZoom`). Log: `Zoom put back to …`. A zoom that was already overwritten has to be set once more.
+- The strip's zoom buttons save the zoom themselves instead of waiting for an engine event.
+- Ctrl+0 on a site with a remembered zoom goes to 100% and is remembered.
+- Zoom in a Glance is remembered for the site too.
+
 ### 0.9.8 · Recon — 2026-12-18
 
 *Ships with everything from 0.9.7, which was never published on its own.*
