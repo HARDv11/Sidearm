@@ -925,7 +925,8 @@
     if (Math.abs(dx) > Math.abs(dy)) {
       if (np) { media(dx > 0 ? 'next' : 'prev'); showFlash(T(dx > 0 ? 'Next track' : 'Previous track'), 1200); }
     } else if (dy < 0) { if (burst) dismissBurst(); else hideIsland(); }
-    else openPanel(true); // down: the full panel
+    else if (np) { S.send({ type: 'cmd', name: 'mini' }); showFlash(T('Mini-player'), 1200); } // down: the music goes over the game
+    else openPanel(true); // nothing playing: the full panel
   }
   pill.addEventListener('pointerup', function (e) { endPress(e, false); });
   pill.addEventListener('pointercancel', function (e) { endPress(e, true); });

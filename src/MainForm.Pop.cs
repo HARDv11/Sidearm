@@ -23,7 +23,7 @@ namespace Sidearm
         /// <summary>Any pop-out (page or video) on screen right now.</summary>
         bool AnyFloatShown()
         {
-            return pops.Any(p => !p.IsDisposed && p.Visible) || (video != null && !video.IsDisposed && video.Visible);
+            return pops.Any(p => !p.IsDisposed && p.Visible) || (video != null && !video.IsDisposed && video.Visible) || MiniCanGhost;
         }
 
         IEnumerable<FloatWindow> Floats()
@@ -216,8 +216,9 @@ namespace Sidearm
         /// <summary>The ghost key with Sidearm holstered: only the pop-outs go see-through (or solid again).</summary>
         void ToggleFloatsGhost()
         {
-            bool on = !Floats().Any(f => f.Visible && f.Ghost);
+            bool on = !Floats().Any(f => f.Visible && f.Ghost) && !miniGhost;
             foreach (var f in Floats()) if (f.Visible) { f.GhostOpacity = S.ghostOpacity; f.SetGhost(on); }
+            SetMiniGhost(on, false);
             if (on && gameWindow != IntPtr.Zero) Native.SetForegroundWindow(gameWindow);
             Log.Info(on ? "Ghost mode on (pop-outs)" : "Ghost mode off (pop-outs)");
         }
@@ -245,6 +246,7 @@ namespace Sidearm
         void SetFloatsGhost(bool on)
         {
             foreach (var f in Floats()) { f.GhostOpacity = S.ghostOpacity; f.SetGhost(on); }
+            SetMiniGhost(on, false);
         }
 
         void ClosePops()

@@ -51,6 +51,10 @@ namespace Sidearm
         public string islandAnimDownload { get; set; }
         public string islandAnimCopied { get; set; }
         public string islandAnimTimer { get; set; }
+        public string ytmLook { get; set; }        // 1.0: YouTube Music: shell, scope, cinema, radio or off (the site as it is)
+        public string miniLook { get; set; }       // 1.0: the mini-player over the game: one of MiniPaint.Looks
+        public string miniPlaces { get; set; }     // 1.0: where each look was dragged to, "compact:x,y;vinyl:x,y"
+        public bool miniAuto { get; set; }         // 1.0: comes up by itself when you holster with music on
         public string tabsPosition { get; set; }   // top or bottom
         public string zenPath { get; set; }        // old name of browserPath, read once and moved
         public string sendTo { get; set; }         // auto (Zen if installed, else default), default, zen, chrome, edge, firefox, brave, opera, vivaldi
@@ -152,6 +156,7 @@ namespace Sidearm
             claudeOpenIn = "app"; // app = Claude desktop app, tab = a Sidearm tab, browser = your default browser
             theme = "dark";
             motion = "auto"; sounds = true; soundVolume = 60; island = true; islandAnim = "morph";
+            ytmLook = "shell"; miniLook = "compact"; miniPlaces = "";
             islandAnimRaven = "seal"; islandAnimShot = "shell"; islandAnimDownload = "scroll"; islandAnimCopied = "ink"; islandAnimTimer = "lock";
             tabsPosition = "top";
             zenPath = "";
@@ -277,6 +282,7 @@ namespace Sidearm
 
         /// <summary>1.0: the island panel's opening animations: two plain ones and the six extras (Settings → Feel).</summary>
 
+        public static readonly string[] YtmLooks = { "shell", "scope", "cinema", "radio", "off" };
         public static readonly string[] IslandAnims = { "morph", "holster", "seal", "scroll", "shell", "ink", "lock", "crt" };
 
         static readonly string[] SendTargets = { "auto", "default", "zen", "chrome", "edge", "firefox", "brave", "opera", "vivaldi" };
@@ -377,6 +383,9 @@ namespace Sidearm
             if (s.motion != "full" && s.motion != "calm" && s.motion != "off") s.motion = "auto";
             s.soundVolume = Math.Max(0, Math.Min(100, s.soundVolume));
             if (s.islandAnim != "holster") s.islandAnim = "morph"; // the panel: morph or holster; the extras belong to events
+            if (Array.IndexOf(YtmLooks, s.ytmLook) < 0) s.ytmLook = "shell";
+            if (Array.IndexOf(MiniPaint.Looks, s.miniLook) < 0) s.miniLook = "compact";
+            if (s.miniPlaces == null || s.miniPlaces.Length > 400) s.miniPlaces = "";
             if (Array.IndexOf(IslandAnims, s.islandAnimRaven) < 0) s.islandAnimRaven = "seal";
             if (Array.IndexOf(IslandAnims, s.islandAnimShot) < 0) s.islandAnimShot = "shell";
             if (Array.IndexOf(IslandAnims, s.islandAnimDownload) < 0) s.islandAnimDownload = "scroll";
@@ -505,6 +514,8 @@ namespace Sidearm
                 if (name == "autoTranslate" && (string)v != "off" && (string)v != "offer" && (string)v != "always") return false;
                 if (name == "language" && (string)v != "en" && (string)v != "uk") return false;
                 if (name == "motion" && Array.IndexOf(new[] { "auto", "full", "calm", "off" }, (string)v) < 0) return false;
+                if (name == "ytmLook" && Array.IndexOf(YtmLooks, (string)v) < 0) return false;
+                if (name == "miniLook" && Array.IndexOf(MiniPaint.Looks, (string)v) < 0) return false;
                 if (name.StartsWith("islandAnim", StringComparison.Ordinal) && Array.IndexOf(IslandAnims, (string)v) < 0) return false;
                 if (name == "islandAnim" && (string)v != "morph" && (string)v != "holster") return false;
                 if (name == "blocker" && (string)v != "sidearm" && (string)v != "ublock") return false;

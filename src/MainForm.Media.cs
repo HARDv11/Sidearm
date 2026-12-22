@@ -122,6 +122,7 @@ namespace Sidearm
         /// <summary>Sends the strip the current one, only when something but the moving position changed.</summary>
         void PushNowPlaying()
         {
+            UpdateMini();
             var msg = NowPlayingMessage();
             string json = Json.Serialize(msg);
             if (json == lastNowPlaying) return;
@@ -133,7 +134,8 @@ namespace Sidearm
         void OnMediaCommand(Dictionary<string, object> m)
         {
             string a = Json.Str(m, "a");
-            if (a != "toggle" && a != "play" && a != "pause" && a != "next" && a != "prev" && a != "seek" && a != "skip" && a != "volume") return;
+            if (a != "toggle" && a != "play" && a != "pause" && a != "next" && a != "prev" && a != "seek" && a != "skip" && a != "volume"
+                && a != "like" && a != "shuffle" && a != "repeat") return; // the last three: YouTube Music only
             var x = NowPlaying;
             int id = (int)Json.Num(m, "tab", x != null ? x.TabId : -1);
             var tab = tabs.FirstOrDefault(t => t.Id == id && !t.Closed) ?? pops.Select(p => p.Tab).FirstOrDefault(t => t != null && t.Id == id && !t.Closed);

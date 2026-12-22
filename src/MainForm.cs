@@ -35,7 +35,7 @@ namespace Sidearm
         NotifyIcon tray;
         ToolStripMenuItem trayPin, trayAutostart;
         Task initTask;
-        string injectJs = "", shapesJs = "";
+        string injectJs = "", shapesJs = "", ytmJs = "";
 
         bool uiReady, quitting, fullscreen, dragging, unloaded, hotkeyOk, boundsApplied;
         int chromePx = -1, uiPx = -1; // device px reported by the UI page
@@ -91,6 +91,8 @@ namespace Sidearm
                 if (cut >= 0) shapesJs = shapesJs.Substring(0, cut);
             }
             catch (Exception ex) { Log.Error("shapes.js", ex); }
+            try { ytmJs = File.ReadAllText(Path.Combine(Program.UiDir, "ytm.js")); } // 1.0: YouTube Music's looks
+            catch (Exception ex) { Log.Error("ytm.js", ex); }
             try { injectJs = File.ReadAllText(Path.Combine(Program.UiDir, "inject.js")); }
             catch (Exception ex) { Log.Error("Could not read ui\\inject.js", ex); }
         }
@@ -333,7 +335,7 @@ namespace Sidearm
                     Show();
                 }
                 if (!first && wasHidden) await WakeAsync();
-                if (wasHidden) ShowFloatsWithSidearm();
+                if (wasHidden) { ShowFloatsWithSidearm(); MiniFollowsHolster(false); }
                 RegisterGhostHotkey(true);
                 Native.ForceForeground(Handle);
                 Activate();
@@ -365,6 +367,7 @@ namespace Sidearm
             if (Log.Verbose) Log.Trace("Holster");
             if (ghost) SetGhost(false, false);
             HideFloatsWithSidearm();
+            MiniFollowsHolster(true);
             RegisterGhostHotkey(AnyFloatShown()); // 0.9: the ghost key stays for the pop-outs while they're up
             deactivateTimer.Stop();
             SaveBounds();
@@ -812,6 +815,7 @@ namespace Sidearm
                         else if (name == "unmute") SetMuted(glance ?? active, false);
                         else if (name == "translate") ToggleTranslate(active);
                         else if (name == "ghost") ToggleGhost();
+                        else if (name == "mini") ToggleMini();
                         else if (name == "popout") PopOutVideo(glance ?? active);
                         else if (name == "update") UpdateNow();
                         else if (name == "handOff") OpenPendingHandOff();
@@ -1202,6 +1206,7 @@ namespace Sidearm
             menu.Items.Add(trayPin);
             trayGhost = new ToolStripMenuItem(L("Ghost mode  (" + S.ghostHotkey + ")"), null, (s, e) => ToggleGhost()) { Checked = ghost };
             menu.Items.Add(trayGhost);
+            menu.Items.Add(MiniTrayItem());
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(trayAutostart);
             menu.Items.Add(new ToolStripMenuItem(L("Shortcuts on the desktop and in Start"), null, (s, e) => MakeShortcuts()));
@@ -1313,6 +1318,7 @@ namespace Sidearm
                 foreach (var t in tabs) if (t.View != null) t.View.Dispose();
                 if (video != null && !video.IsDisposed) video.Close();
                 ClosePops();
+                if (mini != null) { Log.Info("Mini-player: " + mini.Cost); mini.Dispose(); mini = null; }
                 FlushRaven();
                 if (ravenTabs != null) ravenTabs.Dispose();
                 if (ravenWin != null) ravenWin.Dispose();

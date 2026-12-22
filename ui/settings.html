@@ -14,7 +14,7 @@
   <div class="s-title"><svg viewBox="0 0 24 24" class="s-ret"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>Settings</div>
   <nav class="s-nav">
     <a href="#general">General</a><a href="#raven" id="ravenNav">Raven</a><a href="#quick">Quick bar</a><a href="#look">Look</a><a href="#search">Search</a><a href="#pages">Pages</a><a href="#lookup">Look-up</a>
-    <a href="#links">Links</a><a href="#translate">Translation</a><a href="#gestures">Gestures</a><a href="#shots">Screenshots</a><a href="#feel">Feel</a><a href="#ai">Ask AI</a><a href="#wiki">Wikipedia</a><a href="#sites">Sites</a><a href="#speed">Speed</a><a href="#advanced">Advanced</a>
+    <a href="#links">Links</a><a href="#translate">Translation</a><a href="#gestures">Gestures</a><a href="#shots">Screenshots</a><a href="#feel">Feel</a><a href="#music">Music</a><a href="#ai">Ask AI</a><a href="#wiki">Wikipedia</a><a href="#sites">Sites</a><a href="#speed">Speed</a><a href="#advanced">Advanced</a>
   </nav>
   <span id="saved" class="s-saved">Saved</span>
 </header>
@@ -232,6 +232,16 @@
     <div class="s-row"><div><b>Mute new pages</b><small>No surprise audio over game comms. Alt + M or the speaker unmutes a tab.</small></div><span data-bool="muteByDefault"></span></div>
     <div class="s-row"><div><b>Clean links</b><small>Copied links lose utm_*, fbclid, gclid and other trackers; Google and Facebook redirects are unwrapped.</small></div><span data-bool="cleanLinks"></span></div>
     <div class="s-row"><div><b>Amnesia mode</b><small>Every holster wipes history, cookies, site data and recent searches, and tabs aren't kept between sessions. Signs you out of everything.</small></div><span data-bool="amnesia"></span></div>
+  </section>
+
+  <section id="music">
+    <h2>Music</h2>
+    <div class="s-row"><div><b>YouTube Music looks like</b><small>Shell: a cover, lyrics and the queue in the cover's own colors. Scope, Cinema and Walkie-talkie are the wild ones. The button in the top corner of YouTube Music changes it too.</small></div>
+      <select data-select="ytmLook"><option value="shell">Shell</option><option value="scope">Scope</option><option value="cinema">Cinema</option><option value="radio">Walkie-talkie</option><option value="off">Plain YouTube Music</option></select></div>
+    <div class="s-row"><div><b>Mini-player</b><small>The music over your game, from any tab. Swipe the island down, or use the tray menu. Drag it anywhere; the wheel changes the volume; right-click for the looks. For games in a window or borderless.</small></div>
+      <select data-select="miniLook"><option value="compact">Compact</option><option value="expanded">Expanded, with lyrics</option><option value="island">Island</option><option value="hud">Arc around the crosshair</option><option value="vinyl">Record</option><option value="tab">Side tab</option><option value="subs">Subtitles</option><option value="pulse">Pulse along the edge</option></select></div>
+    <div class="s-row s-sub"><div><b>Comes up by itself</b><small>When you holster Sidearm with music playing; it goes away when you draw.</small></div><span data-bool="miniAuto"></span></div>
+    <p class="s-note">Subtitles, the arc and the pulse let every click through to the game, so turn them off in the tray menu. Lyrics come from YouTube Music, for songs that have them timed. In ghost mode the ghost key brings the mini-player back.</p>
   </section>
 
   <section id="ai">

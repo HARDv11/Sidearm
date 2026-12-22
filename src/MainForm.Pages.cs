@@ -256,6 +256,7 @@ namespace Sidearm
             {
                 key = pageKey, // 0.9.8: what the page script signs its messages with (see OnContentMessage)
                 lookup = S.lookup,
+                ytmLook = S.ytmLook, motion = MotionLevel, miniOn = miniOn, // 1.0: ui/ytm.js
                 ytAds = S.youtubeAds && S.adblock && !UblockOn,
                 dbl = S.lookupOnDoubleClick,
                 adblock = S.adblock,
@@ -276,7 +277,7 @@ namespace Sidearm
                 fog = Sites.Where(x => x.autoFog),
                 noLookup = Sites.Where(x => x.noLookup)
             });
-            return injectJs.Replace("/*SIDEARM_CFG*/{}", cfg).Replace("/*SIDEARM_SHAPES*/", shapesJs);
+            return injectJs.Replace("/*SIDEARM_CFG*/{}", cfg).Replace("/*SIDEARM_SHAPES*/", shapesJs).Replace("/*SIDEARM_YTM*/", ytmJs);
         }
 
         /// <summary>0.9.5: the joystick's settings for the pages.</summary>
@@ -619,6 +620,15 @@ namespace Sidearm
                     break;
                 case "motion": case "island": case "islandAnim": case "islandAnimRaven": case "islandAnimShot": case "islandAnimDownload": case "islandAnimCopied": case "islandAnimTimer":
                     SendInit(); // the strip saves it, and the open start pages and settings follow (look.js)
+                    if (key == "motion") { PushYtm(); if (mini != null) { mini.Motion = MotionLevel; mini.Apply(); } }
+                    break;
+                case "ytmLook":
+                    foreach (var y in EveryTab.Where(IsYtm)) { y.ZoomHost = null; ApplySiteZoom(y); }
+                    RefreshInjection();
+                    PushYtm();
+                    break;
+                case "miniLook":
+                    ApplyMiniLook();
                     break;
                 case "sounds":
                     ApplySounds();

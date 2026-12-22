@@ -686,6 +686,8 @@ namespace Sidearm
             // any tab, even in the background, may ask for its hiding rules or report a result
             if (t == "cosmetic") { OnCosmeticRequest(tab, m); return; }
             if (t == "media") { OnMediaMessage(tab, m); return; } // 1.0: background tabs are the ones that play music
+            if (t == "mini") { if (IsYtm(tab)) SetMini(Json.Bool(m, "on")); return; }
+            if (t.StartsWith("ytm-", StringComparison.Ordinal)) { OnYtmMessage(tab, t, m); return; } // 1.0: ui/ytm.js
             if (t == "yt-ad") { if (!ytAdLogged) { ytAdLogged = true; Log.Info("YouTube: an ad came up; muted and skipped it"); } return; }
             if (t == "reader-size")
             {
@@ -966,6 +968,7 @@ namespace Sidearm
             double z = 1.0;
             double saved;
             if (host.Length > 0 && TryGetZoom(host, out saved)) z = saved;
+            else if (host == "music.youtube.com" && S.ytmLook != "off") z = 1.0; // 1.0: the looks are made for narrow windows
             else if (host.Length > 0 && S.autoZoom) z = AutoZoom();
             SetZoom(tab, z);
         }
