@@ -1070,6 +1070,7 @@
       case 'holstered':
         closePalette();
         closePanel();
+        if (window.SidearmIsland) window.SidearmIsland.close();
         break;
       case 'island':
       case 'pocketAdd':

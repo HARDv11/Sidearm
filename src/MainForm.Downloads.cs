@@ -139,7 +139,7 @@ namespace Sidearm
             push();
             lastSavedFile = dir;
             Log.Info("Download box: " + done + " saved, " + failed + " failed");
-            Toast(failed == 0 ? "Downloaded " + done + " to " + ShortPath(dir) : "Downloaded " + done + ", " + failed + " didn't come", "Open folder", "showSaved");
+            Toast(failed == 0 ? "Downloaded " + done + " to " + ShortPath(dir) : "Downloaded " + done + ", " + failed + " didn't come", "Open folder", "showSaved", "download");
         }
 
         static readonly Dictionary<string, string> MimeExt = new Dictionary<string, string>

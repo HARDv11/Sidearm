@@ -171,7 +171,7 @@ namespace Sidearm
                     for (int i = 2; File.Exists(path); i++) path = Path.Combine(dir, SafeName(url) + " (" + i + ").png");
                     img.Save(path, ImageFormat.Png); // re-encoded: whatever the site sent, you get a plain PNG
                     Native.MarkFromInternet(path, url);
-                    Toast("Saved to Downloads: " + Path.GetFileName(path), null, null);
+                    Toast("Saved to Downloads: " + Path.GetFileName(path), null, null, "download");
                 }
                 else if (op == "popout")
                 {
@@ -218,7 +218,7 @@ namespace Sidearm
                 for (int i = 2; File.Exists(path) && op == "save"; i++) path = Path.Combine(dir, SafeName(url) + " (" + i + ")" + ext);
                 File.WriteAllBytes(path, bytes);
                 Native.MarkFromInternet(path, url);
-                if (op == "save") Toast("Saved to Downloads: " + Path.GetFileName(path) + " (kept as " + ext.TrimStart('.').ToUpperInvariant() + ")", null, null);
+                if (op == "save") Toast("Saved to Downloads: " + Path.GetFileName(path) + " (kept as " + ext.TrimStart('.').ToUpperInvariant() + ")", null, null, "download");
                 else
                 {
                     var files = new System.Collections.Specialized.StringCollection();

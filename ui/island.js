@@ -78,7 +78,7 @@
     reload: ['\u21BB', 'Reload'], closeTab: ['\u00D7', 'Close tab'], newTab: ['+', 'New tab'], reopen: ['\u21BA', 'Reopen closed tab'],
     home: ['\u2302', 'Start page'], popPage: ['\u29C9', 'Pop out page'], draw: ['\u270E', 'Blank sheet to draw on'], clips: ['\u2398', 'Clipboard history'],
     send: ['\u27A4', 'Send the page to a friend'], reader: ['\u00B6', 'Reader view'], joystick: ['\u2725', 'Scroll joystick'] };
-  var LOOKS = { ghost: 'ghost', translate: 'globe', update: 'update', sound: 'muted', gesture: 'gesture' };
+  var LOOKS = { download: 'down', ghost: 'ghost', translate: 'globe', update: 'update', sound: 'muted', gesture: 'gesture' };
 
   // ───────────── what the capsule shows ─────────────
 
@@ -333,7 +333,9 @@
       var recent = events.filter(function (e) { return !(e.kind === 'download' && e.state === 'going') && !stale(e); }).slice(0, 2);
       if (recent.length) {
         var rc = el('section', 'is-card is-recent');
-        rc.appendChild(el('div', 'is-plbl', 'Just now'));
+        var rh = el('div', 'is-phead'); rh.appendChild(el('span', 'is-plbl', 'Just now'));
+        rh.appendChild(btn('link', 'Clear', 'Clear these messages', function () { events = []; renderPanel(true); }));
+        rc.appendChild(rh);
         recent.forEach(function (e) { rc.appendChild(eventCard(e, false)); });
         body.appendChild(rc);
       }
@@ -375,6 +377,7 @@
     if (ev.sub) txt.appendChild(raw(el('div', 'is-t2' + (ev.kind === 'raven' ? ' msg' : ''), ev.sub)));
     head.appendChild(txt);
     if (big) head.appendChild(btn('x', '\u00D7', 'Close', dismissBurst));
+    else head.appendChild(btn('x is-evx', '\u00D7', 'Remove', function () { forget(ev); renderPanel(true); }));
     c.appendChild(head);
     if (ev.kind === 'download' && ev.state === 'going') {
       var bar = el('div', 'is-prog'); var fill = el('i'); bar.appendChild(fill); c.appendChild(bar);
@@ -758,9 +761,40 @@
     pill.classList.add('open');
     renderPanel(true);
     var g = place();
+    if (!wheelOn) animateOpen(anim || cfg.anim, g); // first: it starts the room small, at the capsule
     S.reportLayout();
-    if (!wheelOn) animateOpen(anim || cfg.anim, g);
+    settle();
   }
+
+  /** Every opening animation is over after ~0.7 s, whatever happened meanwhile (the window hidden, the strip asleep):
+   *  the panel was once left black and empty, its content stuck on the first frame of its fade (Knight, 22 Dec). */
+  // While the panel grows out of the capsule, the room the strip asks Windows for grows with it, frame by frame:
+  // cut at the final size at once, the empty rest showed as a dark box under the growing panel (Knight, 22 Dec).
+  var grow = null, growRaf = 0;
+  function growRoom(g, h, down) {
+    cancelAnimationFrame(growRaf);
+    var from = down ? { x: g.left, y: g.top, w: g.w, h: Math.min(h, g.pill.height) } : { x: g.pill.left, y: g.pill.top, w: g.pill.width, h: g.pill.height };
+    var to = { x: g.left, y: g.top, w: g.w, h: h }, t0 = performance.now(), dur = 340;
+    (function step(now) {
+      var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      if (!open || p >= 1) { grow = null; S.queueLayout(); return; }
+      grow = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, w: from.w + (to.w - from.w) * e, h: from.h + (to.h - from.h) * e, r: 22 };
+      S.reportLayout();
+      growRaf = requestAnimationFrame(step);
+    })(t0);
+  }
+  var settleTimer = 0;
+  function settle() {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(function () {
+      if (!open) return;
+      panel.getAnimations({ subtree: true }).forEach(function (a) { if (a.effect && a.effect.getTiming().iterations !== Infinity) try { a.finish(); } catch (e) {} });
+      S.queueLayout();
+    }, 700);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && open) settle(); });
+  window.addEventListener('focus', function () { if (open) settle(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (open) S.queueLayout(); }).observe(panel);
 
   /** Closes the panel; true when there was one to close (Esc uses it). */
   function close() {
@@ -804,6 +838,7 @@
     var fromCapsule = 'inset(0px ' + r + 'px ' + b + 'px ' + l + 'px round ' + (g.pill.height / 2) + 'px)';
     var whole = 'inset(0px 0px 0px 0px round 22px)';
     if (mo === 'calm') { panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 }); return; }
+    growRoom(g, h, a === 'holster');
     var body = panel.querySelector('.is-body');
     if (a === 'morph' || a === 'holster' || ANIMS.indexOf(a) < 0) {
       if (a === 'holster') panel.animate([{ clipPath: 'inset(0px 0px ' + b + 'px 0px round 22px)', transform: 'translateY(-4px)' }, { clipPath: whole, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.9,.3,1.05)' });
@@ -1005,7 +1040,7 @@
     if (!cfg.on || !text) return false;
     text = T(text);
     look = LOOKS[look] ? look : '';
-    addEvent({ kind: 'note', look: look, key: 'note:' + text, icon: look ? LOOKS[look] : 'note', title: text, rawTitle: true, short: text, cmd: action && action.cmd,
+    addEvent({ kind: 'note', look: look, sound: look === 'download' ? 'done' : undefined, key: 'note:' + text, icon: look ? LOOKS[look] : 'note', title: text, rawTitle: true, short: text, cmd: action && action.cmd,
       actions: action && action.label ? [{ label: action.label, main: true, run: function () { S.send({ type: 'cmd', name: action.cmd }); } }] : [] });
     return true;
   }
@@ -1054,6 +1089,7 @@
   window.addEventListener('resize', function () { fitTicker(); if (open) { place(); S.queueLayout(); } });
 
   function spots() {
+    if (open && grow) return [grow];
     if (!open || !wheelOn || !refs.wheel) return null;
     var out = [], pl = panel.offsetLeft, pt = panel.offsetTop;
     function add(n, pad) {

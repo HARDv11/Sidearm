@@ -43,6 +43,8 @@ const results = {}, errors = [];
       text: pan.textContent, bottom: pan.offsetTop + pan.offsetHeight, left: pan.offsetLeft, width: pan.offsetWidth, dpr: devicePixelRatio };
   });
   results.layout = (await sent('layout')).slice(-1)[0] || null;
+  // while it grows, the room grows with it: the first layouts carry one small box near the capsule
+  results.growing = (await sent('layout')).filter(l => l.cut && l.cut.spots && l.cut.spots.length === 1).map(l => l.cut.spots[0].h);
   await p.screenshot({ path: OUT + 'island-music-' + LANG + '-' + THEME + '.png', clip: { x: 0, y: 0, width: 640, height: 300 } });
 
   // buttons and the wheel
@@ -293,6 +295,7 @@ const results = {}, errors = [];
   check('open', r.open.visible && r.open.wider && r.open.centered);
   // the room the strip asks for holds the whole panel (on 18 Dec it was measured mid-animation, scaled down, and the panel got cut)
   check('layout', r.layout && r.layout.cut && r.layout.full >= r.open.bottom * r.open.dpr && r.layout.cut.w >= r.open.width * r.open.dpr - 1);
+  check('growing', r.growing.length >= 3 && r.growing[0] < r.growing[r.growing.length - 1] && !r.layout.cut.spots);
   check('media', JSON.stringify(r.media) === JSON.stringify(['toggle', 'volume:65', 'volume:70']));
   check('panelWhileWheel', r.panelWhileWheel.op === '1' && r.panelWhileWheel.anims === 0 && r.panelWhileWheel.vol === '70%');
   check('volPill', /70\s?%/.test(r.volPill) && /Night Patrol/.test(r.volPill));

@@ -13,7 +13,7 @@ window.SIDEARM_UK = {
 "Open": "Відкрити",
 "Clear fog": "Прибрати туман",
 "Overlays, blur, scroll locks  ·  Alt+F": "Накладки, розмиття, блок прокрутки  ·  Alt+F",
-"Clear": "Прибрати",
+"Clear": "Очистити",
 "Clear fog on every visit": "Прибирати туман щоразу",
 "Force dark": "Примусово темна",
 "For sites with no dark mode": "Для сайтів без темної теми",
@@ -1048,7 +1048,8 @@ window.SIDEARM_UK = {
 "QR code": "QR-код",
 "Show it as a QR code for your phone": "Показати як QR-код для телефона",
 "Point your phone's camera at it": "Наведіть на нього камеру телефона",
-"Too long for a QR code": "Задовге для QR-коду"
+"Too long for a QR code": "Задовге для QR-коду",
+"Clear these messages": "Прибрати ці повідомлення"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],
