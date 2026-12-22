@@ -33,6 +33,7 @@ Newest first. Every version name is in the log's `starting` line, so log entries
 - **A new icon**: an angular crosshair, for everyone after the update. It takes the accent color, or any other you pick in Workshop → Theme. The round scope is still there to choose, beside a green dagger (Medieval's own) and a blue one. The window, the taskbar and the tray follow at once.
 - Under the hood: Sidearm now knows what any tab is playing (title, artist, cover, position) and can pause it or skip, from any tab. The island and the mini-player will use this.
 - Tests: GitHub builds Sidearm and runs every test on each pull request; tests that only printed their results now fail properly.
+- Fixed: **a site's zoom was lost after Sidearm had been idle.** When a page loads into a new view (a tab coming back after a long holster) or reloads, the engine can change the zoom by itself and raises the same event as Ctrl + scroll; Sidearm saved that as your choice, over the real one in `zoom.json`. Changes during a load or off screen are no longer saved (`IsYourZoom`), and the site's zoom is put back after a load and on waking (`KeepZoom`). Log: `Zoom put back to …`. A zoom that was already overwritten has to be set once more. The strip's zoom buttons save the zoom themselves, Ctrl+0 goes to 100% and is remembered, and zoom in a Glance is remembered for the site too.
 
 ### 0.9.8 · Recon — 2026-12-18
 

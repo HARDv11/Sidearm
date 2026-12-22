@@ -63,6 +63,8 @@ NEW IN 1.0
                         hold Alt+Q for its wheel of buttons, and every click goes to the game
   The pulse             moves with the sound: levels, a living line, a living cover, a glowing edge, needles
   10 seconds back       a key of your own that works in a game: Settings -> Music
+  Zoom                  a site keeps its zoom after Sidearm has been holstered for a long time, after a reload and
+                        when a tab wakes up; Ctrl+0 always goes to 100%
 
 NEW IN 0.9.8
   Music                 a tab you can hear keeps playing when you switch tabs or holster Sidearm: it never goes
