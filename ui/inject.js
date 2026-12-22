@@ -10,6 +10,7 @@
   if (window.top !== window || !window.chrome || !window.chrome.webview) return;
   var CFG = /*SIDEARM_CFG*/{};
   /*SIDEARM_SHAPES*/
+  /*SIDEARM_YTM*/
   var wv = window.chrome.webview;
   // 0.9.8: the shell only listens to messages that carry this key. It lives in this closure and nowhere else, and
   // the sender is taken now, before any of the page's scripts run, so the page can neither read it nor listen in.
@@ -240,7 +241,9 @@
     else if (m.t === 'cosmetic-css' && m.selectors) addHiding(m.selectors);
     else if (m.t === 'fog') { var n = fog(); post({ t: 'fog-done', n: n }); }
     else if (m.t === 'dark') setDark(!!m.on);
-    else if (m.t === 'media-cmd') mediaCmd(m.a, m.v);
+    else if (m.t === 'media-cmd') { if (YTM && (m.a === 'like' || m.a === 'shuffle' || m.a === 'repeat')) YTM.cmd(m.a); else mediaCmd(m.a, m.v); }
+    else if (m.t === 'ytm') { if (YTM) YTM.cfg(m); }
+    else if (m.t === 'ytm-tr') { if (YTM) YTM.tr(m.id, m.texts); }
     else if (m.t === 'cfg') {
       CFG.lookup = !!m.lookup && !OURS; SITE_OFF = !!m.siteOff && !OURS; CFG.dbl = !!m.dbl;
       if ('gestures' in m) GEST = m.gestures || null;
@@ -1752,4 +1755,7 @@
     } catch (e) {}
     setTimeout(function () { mediaReport(true); }, 120);
   }
+
+  // 1.0: YouTube Music's looks, its lyrics and queue for the mini-player (ui/ytm.js, put in by the shell above)
+  var YTM = typeof ytmSkin === 'function' ? ytmSkin() : null;
 })();
