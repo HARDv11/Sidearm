@@ -95,13 +95,23 @@
       full = Math.max(chrome, Math.ceil(r.bottom * dpr));
     }
     var cut = null;
+    // 1.0: the island's panel hangs under its pill the same way the shield panel does
+    var ip = document.getElementById('islandPanel');
+    if (ip && !ip.hidden && !state.panel) {
+      // its box without transforms: the opening animation starts it scaled down, and the room must fit the end
+      var bottom = ip.offsetTop + ip.offsetHeight;
+      full = Math.max(full, Math.ceil((bottom + 4) * dpr));
+      if (!state.open) cut = { x: Math.floor(ip.offsetLeft * dpr), w: Math.ceil(ip.offsetWidth * dpr), r: Math.round(18 * dpr) };
+      var sp = window.SidearmIsland && window.SidearmIsland.spots();
+      if (cut && sp) cut.spots = sp.map(function (s) { return { x: Math.floor(s.x * dpr), y: Math.floor(s.y * dpr), w: Math.ceil(s.w * dpr), h: Math.ceil(s.h * dpr), r: Math.round(s.r * dpr) }; });
+    }
     if (state.panel && !el.panel.hidden) {
       var pr = el.panel.getBoundingClientRect();
       full = Math.max(full, Math.ceil(pr.bottom * dpr));
       // only the panel needs the extra height: the shell clips the strip to it, so the page stays visible beside it
       if (!state.open) cut = { x: Math.floor(pr.left * dpr), w: Math.ceil(pr.width * dpr), r: Math.round(10 * dpr) };
     }
-    var key = chrome + ':' + full + ':' + (cut ? cut.x + ',' + cut.w : '');
+    var key = chrome + ':' + full + ':' + (cut ? JSON.stringify(cut) : '');
     if (key === lastLayout) return;
     lastLayout = key;
     send({ type: 'layout', chrome: chrome, full: full, cut: cut });
@@ -125,7 +135,9 @@
   // ───────────── ticker: tagline, or a toast ─────────────
 
   var toastTimer = 0;
-  function showToast(text, action) {
+  function showToast(text, action, look) {
+    // with the island on, the strip's messages pop out of it instead of running along the ticker
+    if (window.SidearmIsland && window.SidearmIsland.note(text, action, look)) return;
     clearTimeout(toastTimer);
     el.ticker.textContent = '';
     var t = node('span', 'toast', text);
@@ -873,6 +885,7 @@
 
   function openPanel() {
     closePalette();
+    if (window.SidearmIsland) window.SidearmIsland.close();
     if (document.activeElement === el.input) el.input.blur();
     state.panel = true;
     renderPanel(true);
@@ -951,10 +964,16 @@
       e.preventDefault(); send({ type: 'tab', op: 'home' }); return;
     }
     if (e.target === el.input) return;
-    if (e.key === 'Escape') { e.preventDefault(); if (state.panel) closePanel(); else send({ type: 'holster' }); }
+    if (e.key === 'Escape') { e.preventDefault(); if (state.panel) closePanel(); else if (window.SidearmIsland && window.SidearmIsland.close()) return; else send({ type: 'holster' }); }
     else if (e.key === '/') { e.preventDefault(); focusBar(true); }
   });
   document.addEventListener('contextmenu', function (e) { if (e.target !== el.input) e.preventDefault(); });
+
+  // 1.0: what island.js may use from the strip
+  window.SidearmStrip = {
+    send: send, state: state, queueLayout: queueLayout, reportLayout: reportLayout, showToast: showToast,
+    closePanel: closePanel, closePalette: closePalette, node: node, el: el
+  };
 
   // ───────────── messages from the shell ─────────────
 
@@ -997,6 +1016,7 @@
         } catch (e) {}
         queueLayout();
         if (TABS_ONLY) break;
+        document.dispatchEvent(new CustomEvent('sidearm-init', { detail: m }));
         state.hotkey = m.hotkey || 'Alt+`';
         state.ghostKey = m.ghostHotkey || 'Alt+G';
         state.tagline = m.tagline || '';
@@ -1050,9 +1070,17 @@
       case 'holstered':
         closePalette();
         closePanel();
+        if (window.SidearmIsland) window.SidearmIsland.close();
+        break;
+      case 'island':
+      case 'pocketAdd':
+      case 'pocketFetched':
+      case 'pocketGone':
+      case 'pocketDragEnd':
+        document.dispatchEvent(new CustomEvent('sidearm-island', { detail: m }));
         break;
       case 'toast':
-        showToast(m.text, m.action);
+        showToast(m.text, m.action, m.look);
         break;
       case 'pinned':
         state.pinned = !!m.on;
@@ -1084,6 +1112,7 @@
         state.timers = m.list || [];
         state.clockSkew = (m.now || Date.now()) - Date.now();
         renderTimers();
+        document.dispatchEvent(new CustomEvent('sidearm-timers', { detail: state.timers }));
         break;
       case 'raven-friends':
         state.friends = m.list || [];

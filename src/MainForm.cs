@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -54,6 +55,7 @@ namespace Sidearm
             this.drawSignal = drawSignal;
             Lang.Load(S.language);
             ApplySounds();
+            LoadPocketTrust();
 
             Text = Program.ProvingGround ? "Sidearm · Полігон" : "Sidearm";
             FormBorderStyle = FormBorderStyle.None;
@@ -409,7 +411,7 @@ namespace Sidearm
         protected override void OnDeactivate(EventArgs e)
         {
             base.OnDeactivate(e);
-            if (S.autoHolster && !S.pinned && Visible && !dragging && !ghost) deactivateTimer.Start();
+            if (S.autoHolster && !S.pinned && Visible && !dragging && !ghost && !pocketDragging) deactivateTimer.Start();
             // pinned: a game that grabs "topmost" for itself can push Sidearm under it; take the top back once
             if (S.pinned && Visible) BeginInvoke(new Action(() => { if (Visible) Native.SetWindowPos(Handle, Native.HWND_TOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE); }));
         }
@@ -666,6 +668,10 @@ namespace Sidearm
             var m = Json.Parse(e.WebMessageAsJson);
             string type = Json.Str(m, "type");
             if (type == null) return;
+            if (type == "pocketFiles") { if (!IsTabsViewSender(sender)) OnPocketFiles(e); return; } // 1.0: files dropped on the island
+            if (type.StartsWith("pocket", StringComparison.Ordinal)) { if (!IsTabsViewSender(sender)) OnPocketMessage(type, m); return; }
+            if (type == "download") { OnDownloadCommand(m); return; }
+            if (type == "sound") { string sn = Json.Str(m, "name"); if (sn != "timer" && Array.IndexOf(Sounds.Names, sn) >= 0) Sounds.Play(sn); return; }
             if (Log.Verbose) Log.TraceRate("ui " + type, "Strip → shell: " + type);
             try
             {
@@ -698,6 +704,7 @@ namespace Sidearm
                         object cutRaw; m.TryGetValue("cut", out cutRaw);
                         var cut = cutRaw as Dictionary<string, object>;
                         uiCut = cut == null ? null : new[] { (int)Json.Num(cut, "x", 0), (int)Json.Num(cut, "w", 0), (int)Json.Num(cut, "r", 0) };
+                        uiSpots = cut == null ? null : Spots(cut);
                         LayoutChildren();
                         break;
                     case "zoom":
@@ -810,6 +817,7 @@ namespace Sidearm
                         else if (name == "handOff") OpenPendingHandOff();
                         else if (name == "shortcuts") MakeShortcuts();
                         else if (name == "ravenRequests") OpenRaven("list", null, null);
+                        else if (name == "ravenChat") { string rk = Json.Str(m, "key"); if (raven != null && rk.Length > 0 && raven.Find(rk) != null) OpenRaven("chat", rk, null); }
                         else if (name == "showSaved") ShowSavedFile();
                         else if (name == "shot") StartShot(glance ?? active);
                         else if (name == "draw") OpenDrawing(null);
@@ -843,6 +851,9 @@ namespace Sidearm
                 firstRun = S.IsFirstRun,
                 theme = ThemeName,
                 motion = MotionLevel,
+                island = S.island,
+                islandAnim = S.islandAnim,
+                islandAnims = new { raven = S.islandAnimRaven, request = S.islandAnimRaven, shot = S.islandAnimShot, download = S.islandAnimDownload, copied = S.islandAnimCopied, timerdone = S.islandAnimTimer },
                 tabsPosition = S.tabsPosition,
                 ghostHotkey = S.ghostHotkey,
                 lang = Lang.Code,
@@ -885,10 +896,12 @@ namespace Sidearm
             return p != null ? (p.GetValue(message, null) as string ?? "") : "";
         }
 
-        void Toast(string text, string actionLabel, string actionCmd)
+        void Toast(string text, string actionLabel, string actionCmd) { Toast(text, actionLabel, actionCmd, null); }
+        /// <summary>look: how the island shows it (ghost, translate, update, sound); the ticker ignores it.</summary>
+        void Toast(string text, string actionLabel, string actionCmd, string look)
         {
             object action = actionLabel == null ? null : (object)new { label = Lang.T(actionLabel), cmd = actionCmd };
-            PostToUi(new { type = "toast", text = Lang.T(text), action = action });
+            PostToUi(new { type = "toast", text = Lang.T(text), action = action, look = look });
         }
 
         void SetPinned(bool on)
@@ -914,6 +927,24 @@ namespace Sidearm
         int ToPx(int css) { return (int)Math.Round(css * Native.Scale(Handle)); }
 
         int[] uiCut;          // the shield panel's x, width and corner radius, in the strip's device px
+        List<int[]> uiSpots;  // 1.0: or separate rounded boxes under the strip (the island's action wheel floats over the page)
+
+        /// <summary>1.0: the "spots" of a layout cut: up to 16 boxes { x, y, w, h, r } in the strip's device px.</summary>
+        internal static List<int[]> Spots(Dictionary<string, object> cut)
+        {
+            object raw;
+            if (cut == null || !cut.TryGetValue("spots", out raw) || !(raw is System.Collections.IEnumerable) || raw is string) return null;
+            var list = new List<int[]>();
+            foreach (var o in (System.Collections.IEnumerable)raw)
+            {
+                var d = o as Dictionary<string, object>;
+                if (d == null || list.Count >= 16) continue;
+                int w = (int)Json.Num(d, "w", 0), h = (int)Json.Num(d, "h", 0);
+                if (w <= 0 || h <= 0 || w > 4000 || h > 4000) continue;
+                list.Add(new[] { (int)Json.Num(d, "x", 0), (int)Json.Num(d, "y", 0), w, h, Math.Max(0, (int)Json.Num(d, "r", 0)) });
+            }
+            return list.Count > 0 ? list : null;
+        }
         string stripClip = "";
 
         /// <summary>
@@ -923,16 +954,28 @@ namespace Sidearm
         void ClipStrip(int width, int chrome, int height)
         {
             if (ui == null || !ui.IsHandleCreated) return;
-            bool clip = uiCut != null && height > chrome && uiCut[1] > 0;
-            string key = clip ? width + ":" + chrome + ":" + height + ":" + uiCut[0] + ":" + uiCut[1] : "";
+            bool clip = uiCut != null && height > chrome && (uiCut[1] > 0 || uiSpots != null);
+            string key = clip ? width + ":" + chrome + ":" + height + ":" + uiCut[0] + ":" + uiCut[1] + (uiSpots == null ? "" : ":" + string.Join(";", uiSpots.Select(s => string.Join(",", s)))) : "";
             if (key == stripClip) return;
             stripClip = key;
             if (!clip) { Native.SetWindowRgn(ui.Handle, IntPtr.Zero, true); return; }
-            int r = Math.Max(2, uiCut[2]);
             IntPtr bar = Native.CreateRectRgn(0, 0, width, chrome);
-            IntPtr panel = Native.CreateRoundRectRgn(uiCut[0], Math.Max(0, chrome - 2 * r), uiCut[0] + uiCut[1] + 1, height + 1, 2 * r, 2 * r);
-            Native.CombineRgn(bar, bar, panel, Native.RGN_OR);
-            Native.DeleteObject(panel);
+            if (uiSpots != null)
+            {
+                foreach (var s in uiSpots)
+                {
+                    IntPtr spot = Native.CreateRoundRectRgn(s[0], s[1], s[0] + s[2] + 1, s[1] + s[3] + 1, 2 * s[4], 2 * s[4]);
+                    Native.CombineRgn(bar, bar, spot, Native.RGN_OR);
+                    Native.DeleteObject(spot);
+                }
+            }
+            else
+            {
+                int r = Math.Max(2, uiCut[2]);
+                IntPtr panel = Native.CreateRoundRectRgn(uiCut[0], Math.Max(0, chrome - 2 * r), uiCut[0] + uiCut[1] + 1, height + 1, 2 * r, 2 * r);
+                Native.CombineRgn(bar, bar, panel, Native.RGN_OR);
+                Native.DeleteObject(panel);
+            }
             if (Native.SetWindowRgn(ui.Handle, bar, true) == 0) Native.DeleteObject(bar); // on success Windows owns it
         }
         int lastRoom = -1;

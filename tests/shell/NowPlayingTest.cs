@@ -34,6 +34,13 @@ class NowPlayingTest {
     Check("nothing playing: the one paused last", (int)F(Pick(new[] { paused }, now.AddMinutes(10)), "TabId") == 3);
     Check("paused over 30 min ago: nothing", Pick(new[] { paused }, now.AddMinutes(40)) == null);
     Check("nulls are skipped", Pick(new object[] { null }, now) == null);
+    // ── the strip's clip for the island's floating wheel ──
+    var spots = asm.GetType("Sidearm.MainForm").GetMethod("Spots", BF);
+    Func<object, int> SpotsN = c => { var l = spots.Invoke(null, new object[] { c }) as System.Collections.ICollection; return l == null ? 0 : l.Count; };
+    var ser = new System.Web.Script.Serialization.JavaScriptSerializer();
+    Check("spots read", SpotsN(ser.Deserialize<Dictionary<string, object>>("{\"x\":1,\"w\":2,\"spots\":[{\"x\":10,\"y\":80,\"w\":48,\"h\":48,\"r\":24},{\"x\":70,\"y\":90,\"w\":48,\"h\":48,\"r\":24}]}")) == 2);
+    Check("bad spots dropped", SpotsN(ser.Deserialize<Dictionary<string, object>>("{\"spots\":[{\"w\":0,\"h\":5},{\"w\":99999,\"h\":5},\"x\"]}")) == 0);
+    Check("no spots: null", SpotsN(ser.Deserialize<Dictionary<string, object>>("{\"x\":1}")) == 0);
     Console.WriteLine(fails == 0 ? "now playing: all passed" : "now playing: " + fails + " failed");
     Environment.Exit(fails == 0 ? 0 : 1);
   }

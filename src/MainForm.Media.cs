@@ -11,6 +11,7 @@ namespace Sidearm
         public bool Playing, Video, CanNext, CanPrev;
         public string Title = "", Artist = "", Album = "", Art = "";
         public double Pos, Dur, Rate = 1;
+        public int Volume = -1;                    // the page player's own volume, 0-100; -1 when unknown
         public DateTime At = DateTime.UtcNow;      // when Pos was true
         public DateTime Changed = DateTime.UtcNow; // last start or pause
 
@@ -32,6 +33,7 @@ namespace Sidearm
                 Pos = Clamp(Json.Num(m, "pos", 0), 0, 1e7),
                 Dur = Clamp(Json.Num(m, "dur", 0), 0, 1e7),
                 Rate = Clamp(Json.Num(m, "rate", 1), 0.0625, 16),
+                Volume = (int)Clamp(Json.Num(m, "vol", -1), -1, 100),
                 At = now,
                 Changed = now
             };
@@ -112,7 +114,7 @@ namespace Sidearm
                 type = "nowPlaying", on = true, tab = x.TabId, playing = x.Playing, video = x.Video,
                 title = x.Title, artist = x.Artist, album = x.Album, art = x.Art,
                 pos = Math.Round(x.Pos + (x.Playing ? (DateTime.UtcNow - x.At).TotalSeconds * x.Rate : 0), 1),
-                dur = x.Dur, rate = x.Rate, next = x.CanNext, prev = x.CanPrev,
+                dur = x.Dur, rate = x.Rate, vol = x.Volume, next = x.CanNext, prev = x.CanPrev,
                 site = tab != null ? HostOf(tab.Url) : "", muted = tab != null && tab.Muted
             };
         }
@@ -131,7 +133,7 @@ namespace Sidearm
         void OnMediaCommand(Dictionary<string, object> m)
         {
             string a = Json.Str(m, "a");
-            if (a != "toggle" && a != "play" && a != "pause" && a != "next" && a != "prev" && a != "seek" && a != "skip") return;
+            if (a != "toggle" && a != "play" && a != "pause" && a != "next" && a != "prev" && a != "seek" && a != "skip" && a != "volume") return;
             var x = NowPlaying;
             int id = (int)Json.Num(m, "tab", x != null ? x.TabId : -1);
             var tab = tabs.FirstOrDefault(t => t.Id == id && !t.Closed) ?? pops.Select(p => p.Tab).FirstOrDefault(t => t != null && t.Id == id && !t.Closed);

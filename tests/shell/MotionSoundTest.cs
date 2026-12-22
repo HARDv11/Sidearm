@@ -26,6 +26,13 @@ class MotionSoundTest {
     Check("volume clamped to 0", (int)G("soundVolume") == 0, G("soundVolume"));
     st.GetProperty("motion").SetValue(cfg, "sideways", null); st.GetMethod("Normalize").Invoke(cfg, null);
     Check("a hand-edited motion goes back to auto", (string)G("motion") == "auto", G("motion"));
+    // ── the island: the panel opens with morph or holster; each event has its own animation ──
+    Check("island defaults", (bool)G("island") && (string)G("islandAnim") == "morph" && (string)G("islandAnimRaven") == "seal" && (string)G("islandAnimShot") == "shell", G("islandAnim") + " " + G("islandAnimRaven"));
+    Check("an event takes an extra", (bool)set.Invoke(cfg, new object[] { "islandAnimDownload", "crt" }) && (string)G("islandAnimDownload") == "crt");
+    Check("an event refuses nonsense", !(bool)set.Invoke(cfg, new object[] { "islandAnimCopied", "explode" }) && (string)G("islandAnimCopied") == "ink");
+    Check("the panel refuses the extras", !(bool)set.Invoke(cfg, new object[] { "islandAnim", "seal" }) && (string)G("islandAnim") == "morph");
+    st.GetProperty("islandAnim").SetValue(cfg, "crt", null); st.GetProperty("islandAnimTimer").SetValue(cfg, "boom", null); st.GetMethod("Normalize").Invoke(cfg, null);
+    Check("hand-edited island animations are reset", (string)G("islandAnim") == "morph" && (string)G("islandAnimTimer") == "lock" && (string)G("islandAnimDownload") == "crt", G("islandAnim") + " " + G("islandAnimTimer"));
     // ── sounds ──
     var snd = asm.GetType("Sidearm.Sounds");
     var make = snd.GetMethod("Make", BF); var wav = snd.GetMethod("Wav", BF);
