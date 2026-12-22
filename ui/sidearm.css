@@ -1023,7 +1023,7 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 #strip.has-island #timers { display: none; }
 .island-slot {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 32; /* over its own panel */
-  display: flex; justify-content: center; max-width: min(46%, calc(100% - 430px)); min-width: 0; pointer-events: none;
+  display: flex; justify-content: center; max-width: clamp(150px, calc(100% - 430px), 46%); min-width: 0; pointer-events: none;
 }
 .island {
   pointer-events: auto; position: relative; overflow: hidden;
@@ -1130,7 +1130,6 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 .island-panel .is-vbar i { display: block; height: 100%; border-radius: 3px; background: #eceae4; }
 .island-panel .is-foot { display: flex; justify-content: flex-end; margin-top: 2px; }
 .island-panel .is-recent .is-ev { margin-top: 10px; }
-.island-panel .is-recent .is-acts { margin: 8px 0 0 48px; }
 .island-panel .is-recent .is-btn { height: 28px; font-size: 13px; }
 .island-panel .is-dl { display: flex; align-items: center; gap: 10px; min-height: 28px; margin-top: 6px; }
 .island-panel .is-trow { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; min-height: 28px; margin-top: 4px; color: #ffd27a; }
@@ -1155,6 +1154,44 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 .island-panel .is-item .is-btn.x { opacity: 0; flex: none; }
 .island-panel .is-item:hover .is-btn.x { opacity: 1; }
 .island-panel .is-hint { margin-top: 10px; text-align: center; font: italic 13px var(--font-read); color: #77746c; }
+
+/* calmer and more readable (Knight, 22 Dec): lighter titles, tighter spacing; a small window gets a compact panel */
+.island-panel .is-body { gap: 10px; }
+.island-panel .is-t1 { font-size: 14.5px; font-weight: 600; letter-spacing: .005em; }
+.island-panel .is-t2 { font-size: 13px; }
+.island-panel .is-ev-note .is-t1 { font-weight: 500; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.island-panel .is-recent .is-ev .is-t1 { font-size: 14px; font-weight: 500; }
+.island-panel .is-recent .is-bigico { width: 30px; height: 30px; }
+.island-panel .is-recent .is-ev { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.island-panel .is-recent .is-acts { margin: 0; }
+.island-panel .is-recent .is-acts .is-btn:not(:first-child) { display: none; }
+.island-panel .is-go { cursor: pointer; transition: transform var(--t-fast); }
+.island-panel .is-go:hover { transform: scale(1.05); }
+.island-panel .is-prog { margin: 10px 0 4px; height: 4px; }
+.island-panel .is-btn { height: 30px; font-size: 13.5px; }
+.island-panel .is-btn.round { width: 34px; }
+.island-panel .is-btn.main.round { width: 38px; height: 38px; }
+.island-panel .is-item { min-height: 40px; }
+.island-panel .is-item .is-btn.ico { font-size: 14px; }
+.island-panel.compact { border-radius: 18px; font-size: 13.5px; }
+.island-panel.compact .is-body { padding: 0 10px 10px; gap: 8px; }
+.island-panel.compact .is-card + .is-card { padding-top: 8px; }
+.island-panel.compact .is-head { gap: 10px; }
+.island-panel.compact .is-t1 { font-size: 13.5px; }
+.island-panel.compact .is-t2 { font-size: 12px; }
+.island-panel.compact .is-items { grid-template-columns: 1fr; gap: 4px; }
+.island-panel.compact .is-item { min-height: 36px; }
+.island-panel.compact .is-item > img, .island-panel.compact .is-item > .is-svg { width: 26px; height: 26px; }
+.island-panel.compact .is-vbar { width: 64px; }
+.island-panel.compact .is-btn { height: 28px; padding: 0 12px; font-size: 13px; }
+.island-panel.compact .is-btn.round { width: 30px; padding: 0; }
+.island-panel.compact .is-btn.main.round { width: 34px; height: 34px; }
+.island-panel.compact .is-btn.x { width: 22px; height: 22px; padding: 0; }
+.island-panel.compact .is-thumb { width: 48px !important; height: 48px !important; }
+.island-panel.compact .is-reply input { height: 30px; }
+/* hidden: a small dot stays where the capsule was; a click brings it back */
+.island.is-dot { width: 22px; height: 8px; padding: 0; margin-top: 0; background: rgba(0,0,0,.55); box-shadow: none; }
+.island.is-dot:hover { background: #000; width: 36px; }
 
 /* action wheel: a half circle of actions under the capsule, floating over the page (no panel behind it: the strip
    is clipped to the spokes and the label, Knight 18 Dec) */

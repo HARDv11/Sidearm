@@ -90,6 +90,8 @@
     if (dl.length) list.push('download');
     if (t && list.indexOf('timer') < 0) list.push('timer');
     if (!list.length && pocket.length && hiddenKey !== 'pocket') list.push('pocket');
+    // hidden with a swipe or the wheel: a small dot stays, a click brings it back (Knight, 22 Dec)
+    if (!list.length && hiddenKey && (np || pocket.length)) list.push('dot');
     return list.slice(0, 2);
   }
 
@@ -117,6 +119,7 @@
 
   function capsulePart(m, main) {
     var f = document.createDocumentFragment(), t = soonest();
+    if (m === 'dot') return f;
     if (m === 'drop') { f.appendChild(svgIcon(ICON.pocket)); f.appendChild(el('span', 'is-lbl', 'Drop into the pocket')); }
     else if (m === 'flash') f.appendChild(el('span', 'is-lbl', flash.text));
     else if (m === 'event') {
@@ -172,7 +175,7 @@
     pillIn.textContent = '';
     pillIn.appendChild(capsulePart(modes[0], true));
     if (modes[1]) { pillIn.appendChild(el('span', 'is-sep')); pillIn.appendChild(capsulePart(modes[1], false)); }
-    pill.title = mode === 'music' ? (np.title || '') + (np.artist ? ' \u00B7 ' + np.artist : '') : '';
+    pill.title = mode === 'music' ? (np.title || '') + (np.artist ? ' \u00B7 ' + np.artist : '') : mode === 'dot' ? T('Show the island') : '';
     morphWidth(before, wasHidden);
     fitTicker();
     scheduleTick();
@@ -297,6 +300,7 @@
     // the panel looked black while the wheel turned (Knight, 18 Dec)
     if (!fresh && panel._key === key) { patchVolume(); patchProgress(); patchDownloads(); patchTimers(); return; }
     panel._key = key;
+    panel.classList.toggle('compact', document.documentElement.clientWidth < 640 && !wheelOn);
     var scroll = panel.scrollTop;
     panel.textContent = '';
     refs = {};
@@ -314,7 +318,7 @@
       if (dls.length) body.appendChild(downloadCard(dls));
       if (np) body.appendChild(musicCard());
       if (timers.length) body.appendChild(timerCard());
-      var recent = events.filter(function (e) { return !(e.kind === 'download' && e.state === 'going'); }).slice(0, 3);
+      var recent = events.filter(function (e) { return !(e.kind === 'download' && e.state === 'going'); }).slice(0, 2);
       if (recent.length) {
         var rc = el('section', 'is-card is-recent');
         rc.appendChild(el('div', 'is-plbl', 'Just now'));
@@ -402,9 +406,13 @@
   function musicCard() {
     var c = el('section', 'is-card is-music');
     var head = el('div', 'is-head');
-    head.appendChild(cover(60));
+    var cv = cover(panel.classList.contains('compact') ? 40 : 48);
+    cv.classList.add('is-go'); cv.title = T('Go to the tab');
+    cv.addEventListener('click', function (e) { e.stopPropagation(); S.send({ type: 'tab', op: 'activate', id: np.tab }); close(); });
+    head.appendChild(cv);
     var txt = el('div', 'is-txt');
-    txt.appendChild(raw(el('div', 'is-t1', np.title || np.site || '')));
+    var t1 = raw(el('div', 'is-t1', np.title || np.site || '')); t1.title = np.title || '';
+    txt.appendChild(t1);
     txt.appendChild(raw(el('div', 'is-t2', [np.artist, np.site].filter(Boolean).join(' \u00B7 '))));
     head.appendChild(txt);
     if (np.playing) head.appendChild(eq());
@@ -435,9 +443,6 @@
       row.appendChild(v);
     }
     c.appendChild(row);
-    var foot = el('div', 'is-foot');
-    foot.appendChild(btn('link', 'Go to the tab', null, function () { S.send({ type: 'tab', op: 'activate', id: np.tab }); close(); }));
-    c.appendChild(foot);
     return c;
   }
 
@@ -535,6 +540,8 @@
       else tx.appendChild(el('span', 'is-ik', it.k === 'file' ? (size(it.size) || 'File') : it.k === 'image' ? 'Picture' : 'Text'));
       r.appendChild(tx);
       if (it.k === 'file') r.appendChild(btn('x ico', '\u2197', 'Show in its folder', function () { S.send({ type: 'pocketOpen', op: 'show', path: it.v }); }));
+      // a link: copy it for Discord (Discord doesn't take links dragged in from other apps)
+      if (it.k === 'link') r.appendChild(btn('x ico is-copy', '\u29C9', 'Copy the link', function () { S.send({ type: 'pocketCopy', k: 'link', v: it.v }); sound('tick'); showFlash(T('Copied: paste it with Ctrl+V'), 1800); }));
       r.appendChild(btn('x', '\u00D7', 'Take it out', function () { takeOut(it); }));
       r.title = T(it.k === 'link' ? 'Click to open in a tab · drag it anywhere' : 'Click to copy · drag it anywhere');
       r.addEventListener('click', function () {
@@ -545,7 +552,7 @@
       grid.appendChild(r);
     });
     c.appendChild(grid);
-    c.appendChild(el('div', 'is-hint', pocket.length ? 'Drag out into Discord, a tab or anywhere' : 'Drop links, pictures, text or files on the island to keep them here'));
+    if (!pocket.length) c.appendChild(el('div', 'is-hint', 'Drop links, pictures, text or files on the island to keep them here'));
     return c;
   }
 
@@ -682,7 +689,8 @@
     var pr = pill.getBoundingClientRect();
     var vw = document.documentElement.clientWidth;
     // never narrower than the capsule (Knight, 18 Dec), never wider than the window
-    var want = wheelOn ? 300 : panelMode === 'event' ? 380 : 420;
+    var compact = vw < 640;
+    var want = wheelOn ? 300 : compact ? Math.min(340, vw - 12) : panelMode === 'event' ? 360 : 380;
     var w = Math.min(vw - 12, Math.max(Math.ceil(pr.width) + (wheelOn ? 0 : 16), want));
     var cx = pr.left + pr.width / 2;
     var left = Math.round(Math.max(6, Math.min(vw - 6 - w, cx - w / 2)));
@@ -693,6 +701,8 @@
     panel.style.top = top + 'px';
     panel.style.setProperty('--ox', Math.round(cx - left) + 'px');
     var max = S.state.room ? Math.max(160, Math.floor(S.state.room / (window.devicePixelRatio || 1)) - top - 8) : 560;
+    // in a small window it takes at most about two thirds of the height, not the whole page
+    if (S.state.room) max = Math.min(max, Math.max(220, Math.round(S.state.room / (window.devicePixelRatio || 1) * 0.68)));
     panel.style.maxHeight = max + 'px';
     return { pill: pr, left: left, top: top, w: w };
   }
@@ -835,6 +845,7 @@
     var dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (Math.abs(dx) < 24 && Math.abs(dy) < 24) {
       if (p.moved) return;
+      if (mode === 'dot') { hiddenKey = null; renderPill(); return; }
       // a click: an event that's showing opens into the full panel; the full panel closes
       if (open && panelMode === 'full') close();
       else { if (open) { open = false; panel.hidden = true; } openPanel(true); }

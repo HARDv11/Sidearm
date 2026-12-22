@@ -75,10 +75,18 @@ const results = {}, errors = [];
   b = await box();
   await p.mouse.move(b.x, b.y); await p.mouse.down(); await p.mouse.move(b.x, b.y - 40, { steps: 5 }); await p.mouse.up();
   await p.waitForTimeout(100);
-  results.swipeUpHides = await p.evaluate(() => document.getElementById('island').hidden);
+  results.swipeUpHides = await p.evaluate(() => document.getElementById('island').className);
+  // a small dot stays; a click on it brings the island back (Knight, 22 Dec)
+  await p.waitForTimeout(400);
+  await p.click('#island');
+  await p.waitForTimeout(100);
+  results.dotBack = await p.evaluate(() => ({ cls: document.getElementById('island').className, panel: document.getElementById('islandPanel').hidden }));
+  b = await box();
+  await p.mouse.move(b.x, b.y); await p.mouse.down(); await p.mouse.move(b.x, b.y - 40, { steps: 5 }); await p.mouse.up();
+  await p.waitForTimeout(100);
   await msg({ ...np, title: 'Quiet Harbour' }); // a new track brings it back
   await p.waitForTimeout(100);
-  results.newTrackBack = await p.evaluate(() => !document.getElementById('island').hidden);
+  results.newTrackBack = await p.evaluate(() => /is-music/.test(document.getElementById('island').className));
 
   // hold: the action wheel; release over Next
   await p.mouse.move(5, 300); await p.waitForTimeout(500);
@@ -247,6 +255,16 @@ const results = {}, errors = [];
   await p.click('#island'); await p.waitForTimeout(80);
   results.offRunning = await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length);
 
+  // a small window: a compact panel that leaves most of the page free
+  await p.keyboard.press('Escape');
+  await p.evaluate(() => { document.documentElement.dataset.motion = 'full'; });
+  await p.setViewportSize({ width: 460, height: 480 });
+  await msg({ type: 'room', h: 480 * 2 });
+  await msg(np);
+  await p.waitForTimeout(300);
+  await p.click('#island'); await p.waitForTimeout(450);
+  results.compact = await p.evaluate(() => { const pn = document.getElementById('islandPanel'); return { cls: pn.className, w: pn.offsetWidth, h: pn.offsetHeight }; });
+  await p.screenshot({ path: OUT + 'island-compact-' + LANG + '-' + THEME + '.png' });
   await browser.close();
   const r = results;
   const check = (name, ok) => { if (!ok) errors.push(name + ': ' + JSON.stringify(r[name] !== undefined ? r[name] : null)); };
@@ -261,7 +279,8 @@ const results = {}, errors = [];
   check('volPill', /70\s?%/.test(r.volPill) && /Night Patrol/.test(r.volPill));
   check('escCloses', r.escCloses === true);
   check('swipes', JSON.stringify(r.swipes) === JSON.stringify(['next', 'prev']));
-  check('swipeUpHides', r.swipeUpHides === true);
+  check('swipeUpHides', /is-dot/.test(r.swipeUpHides));
+  check('dotBack', /is-music/.test(r.dotBack.cls) && r.dotBack.panel);
   check('newTrackBack', r.newTrackBack === true);
   check('wheel', r.wheel.includes('next') && r.wheel.includes('toggle') && r.wheel.includes('pocket'));
   check('wheelSpots', r.wheelSpots === r.wheel.length + 1);
@@ -288,6 +307,7 @@ const results = {}, errors = [];
   check('shotCleaned', r.shotCleaned === true);
   check('toast', /Pinned|Закріплено/.test(r.toast.pill) && !r.toast.ticker && r.toast.panel);
   check('offRunning', r.offRunning === 0);
+  check('compact', /compact/.test(r.compact.cls) && r.compact.w <= 340);
   console.log(JSON.stringify({ results: r, errors }, null, 1));
   process.exit(errors.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
