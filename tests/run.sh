@@ -50,6 +50,10 @@ mono MotionSoundTest.exe | tail -3
 echo "== now playing (1.0)"
 mono NowPlayingTest.exe | tail -3
 cd "$ROOT"
+echo "== mini-player (1.0)"
+mcs -nologo -sdk:4.5 -main:MiniTest -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Web.Extensions.dll -r:System.Core.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
+  -r:lib/Microsoft.Web.WebView2.Core.dll -r:lib/Microsoft.Web.WebView2.WinForms.dll src/*.cs tests/shell/MiniTest.cs -out:"$W/MiniTest.exe" 2>&1 | grep -i ' error ' || true
+(cd "$W" && SIDEARM_UI="$ROOT/ui" mono MiniTest.exe | tail -5)
 # Raven end to end needs the post office: a local one from server/ (wrangler dev), if it can start
 echo "== Raven end to end (local post office)"
 PO=""
@@ -73,6 +77,8 @@ if [ "$1" = "ui" ]; then
   node tests/ui/draw-ui-test.js uk light | grep '"errors"'
   node tests/ui/island-ui-test.js en | grep '"errors"'
   node tests/ui/island-ui-test.js uk light | grep '"errors"'
+  node tests/ui/ytm-ui-test.js en | grep '"errors"'
+  node tests/ui/ytm-ui-test.js uk | grep '"errors"'
   node tests/ui/map-joy-test.js | grep '"errors"'
   kill "$(cat "$W/http.pid")" 2>/dev/null || true
 fi

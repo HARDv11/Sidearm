@@ -911,7 +911,7 @@ function ytmSkin() {
     '.zoom{display:flex;align-items:center;gap:10px;padding:0 16px;font:var(--num);color:rgba(255,255,255,.75)}.zoom .n{color:#fff;width:24px;text-align:right}.dial{flex:1}.dial:before{height:8px;top:7px;border-radius:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 1px,transparent 1px 10px)}.dial>i{top:10px;height:2px}.dial>b{width:2px;height:16px;top:3px;margin-left:-1px;border-radius:0}',
     '.panel{display:flex;gap:14px;align-items:center;padding:12px;border-radius:12px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.1)}.cap{font:700 10px var(--lab);letter-spacing:.2em;color:rgba(255,255,255,.7);text-transform:uppercase}.radar{position:relative;width:96px;height:96px;flex-shrink:0;border-radius:50%;border:1px solid var(--sm-c1b);overflow:hidden;background:radial-gradient(circle,transparent 0 30%,rgba(255,255,255,.1) 31% 32%,transparent 33% 63%,rgba(255,255,255,.1) 64% 65%,transparent 66%)}',
     '.radar>i{position:absolute;inset:0;background:conic-gradient(transparent 0 300deg,var(--sm-c1b));animation:turn 4s linear infinite}.radar>b{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--sm-c3);box-shadow:0 0 8px var(--sm-c3)}.aims{display:grid;gap:5px;margin-top:6px}.aim{display:flex;gap:8px;align-items:baseline;font-size:13px;width:100%}.aim span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.aim:hover span{text-decoration:underline}.aim em{font:var(--num);color:var(--sm-c3)}',
-    '@media(max-height:640px){.sc .panel{display:none}}',
+    '.aims>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}','@media(max-height:640px){.sc .panel{display:none}}',
     // D
     '.cin{position:relative;height:100%;display:flex;flex-direction:column;box-shadow:inset 0 0 60px var(--sm-c1a)}.cin .blur{position:absolute;inset:-80px;background:var(--sm-cover) center/cover;filter:blur(48px) saturate(1.3);opacity:.85}.cin .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,14,.5),rgba(10,10,14,.35) 40%,rgba(10,10,14,.8))}',
     '.cin>.head,.cin>.words,.cin>.ly,.cin>.foot{position:relative}.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 116px 0 16px}.head .cover{width:40px;height:40px;border-radius:8px;flex-shrink:0}.head .t{font-weight:700;font-size:15px}.head .s{font-size:12.5px;color:rgba(255,255,255,.78)}.head .two{min-width:120px}',
@@ -965,7 +965,15 @@ function ytmSkin() {
       shellLevels();
       if (m.look && m.look !== look) setLook(m.look); else arrange();
     },
-    cmd: function (a) { if (a === 'like') like(); else if (a === 'shuffle') shuffle(); else if (a === 'repeat') repeat(); },
+    /** true when it was ours to do. Next, previous and volume too: the site's own buttons and its own volume scale. */
+    cmd: function (a, v) {
+      if (a === 'like') like(); else if (a === 'shuffle') shuffle(); else if (a === 'repeat') repeat();
+      else if (a === 'next' && bar) next(); else if (a === 'prev' && bar) prev();
+      else if (a === 'volume' && player && typeof v === 'number') { setVolume(v); mediaReport(true); }
+      else return false;
+      return true;
+    },
+    vol: volume,
     tr: function (id, texts) { if (id === tr.busy && tr.got) tr.got(texts); }
   };
 }

@@ -241,7 +241,7 @@
     else if (m.t === 'cosmetic-css' && m.selectors) addHiding(m.selectors);
     else if (m.t === 'fog') { var n = fog(); post({ t: 'fog-done', n: n }); }
     else if (m.t === 'dark') setDark(!!m.on);
-    else if (m.t === 'media-cmd') { if (YTM && (m.a === 'like' || m.a === 'shuffle' || m.a === 'repeat')) YTM.cmd(m.a); else mediaCmd(m.a, m.v); }
+    else if (m.t === 'media-cmd') { if (!YTM || !YTM.cmd(m.a, m.v)) mediaCmd(m.a, m.v); }
     else if (m.t === 'ytm') { if (YTM) YTM.cfg(m); }
     else if (m.t === 'ytm-tr') { if (YTM) YTM.tr(m.id, m.texts); }
     else if (m.t === 'cfg') {
@@ -1698,7 +1698,7 @@
       title: clip(md && md.title || (el ? document.title : ''), 200),
       artist: clip(md && md.artist, 120), album: clip(md && md.album, 120), art: mediaArt(md),
       video: !!(el && el.tagName === 'VIDEO'), pos: el ? Math.round(el.currentTime * 10) / 10 : 0, dur: dur,
-      rate: el ? el.playbackRate : 1, vol: el ? Math.round((el.muted ? 0 : el.volume) * 100) : -1, next: !!(mediaHandlers.nexttrack || document.querySelector('.ytp-next-button')),
+      rate: el ? el.playbackRate : 1, vol: YTM ? YTM.vol() : el ? Math.round((el.muted ? 0 : el.volume) * 100) : -1, next: !!(mediaHandlers.nexttrack || document.querySelector('.ytp-next-button')),
       prev: !!mediaHandlers.previoustrack
     };
   }

@@ -26,6 +26,15 @@ UPDATING
   By hand: copy the old "data" folder next to the new Sidearm.exe before its first start.
   Never send your data folder to anyone: it holds your sign-ins.
 
+NEW IN 1.0
+  YouTube Music         music.youtube.com gets Sidearm's own player: cover, lyrics that follow the song, the queue,
+                        in the cover's colors. The looks button in the top corner: Shell, Scope, Cinema,
+                        Walkie-talkie, or the site as it is (also in Settings -> Music)
+  Mini-player           the music over your game: swipe the island down, or tray icon -> Mini-player. Drag it
+                        anywhere, the wheel is the volume, right-click for eight looks, ghost mode leaves only
+                        the words. For games in a window or borderless (Windows shows nothing over exclusive
+                        full screen)
+
 NEW IN 0.9.8
   Music                 a tab you can hear keeps playing when you switch tabs or holster Sidearm: it never goes
                         to sleep, isn't unloaded and isn't the tab recycled at the 5-tab limit
