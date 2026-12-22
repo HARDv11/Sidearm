@@ -135,9 +135,9 @@
   // ───────────── ticker: tagline, or a toast ─────────────
 
   var toastTimer = 0;
-  function showToast(text, action) {
+  function showToast(text, action, look) {
     // with the island on, the strip's messages pop out of it instead of running along the ticker
-    if (window.SidearmIsland && window.SidearmIsland.note(text, action)) return;
+    if (window.SidearmIsland && window.SidearmIsland.note(text, action, look)) return;
     clearTimeout(toastTimer);
     el.ticker.textContent = '';
     var t = node('span', 'toast', text);
@@ -1079,7 +1079,7 @@
         document.dispatchEvent(new CustomEvent('sidearm-island', { detail: m }));
         break;
       case 'toast':
-        showToast(m.text, m.action);
+        showToast(m.text, m.action, m.look);
         break;
       case 'pinned':
         state.pinned = !!m.on;

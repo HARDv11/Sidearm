@@ -236,8 +236,8 @@ namespace Sidearm
             bool on = !Floats().Any(f => f.Visible && f.Ghost);
             if (on) RegisterGhostHotkey(true); // the way back: a ghost can't be clicked
             ToggleFloatsGhost();
-            if (on && !ghostKeyOk) { SetFloatsGhost(false); Toast(S.ghostHotkey + " is taken by another app, so ghost mode would have no way back", null, null); }
-            else if (on) Toast("Ghost: " + S.ghostHotkey + " brings the pop-outs back", null, null);
+            if (on && !ghostKeyOk) { SetFloatsGhost(false); Toast(S.ghostHotkey + " is taken by another app, so ghost mode would have no way back", null, null, "ghost"); }
+            else if (on) Toast("Ghost: " + S.ghostHotkey + " brings the pop-outs back", null, null, "ghost");
         }
 
         void RestyleFloats() { foreach (var f in Floats()) StyleFloat(f); }

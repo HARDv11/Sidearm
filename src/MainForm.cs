@@ -896,10 +896,12 @@ namespace Sidearm
             return p != null ? (p.GetValue(message, null) as string ?? "") : "";
         }
 
-        void Toast(string text, string actionLabel, string actionCmd)
+        void Toast(string text, string actionLabel, string actionCmd) { Toast(text, actionLabel, actionCmd, null); }
+        /// <summary>look: how the island shows it (ghost, translate, update, sound); the ticker ignores it.</summary>
+        void Toast(string text, string actionLabel, string actionCmd, string look)
         {
             object action = actionLabel == null ? null : (object)new { label = Lang.T(actionLabel), cmd = actionCmd };
-            PostToUi(new { type = "toast", text = Lang.T(text), action = action });
+            PostToUi(new { type = "toast", text = Lang.T(text), action = action, look = look });
         }
 
         void SetPinned(bool on)

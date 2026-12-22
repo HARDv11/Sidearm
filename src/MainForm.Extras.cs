@@ -49,7 +49,7 @@ namespace Sidearm
 
         void ToggleTranslate(Tab tab)
         {
-            if (!IsWebPage(tab)) { Toast("Translate works on web pages", null, null); return; }
+            if (!IsWebPage(tab)) { Toast("Translate works on web pages", null, null, "translate"); return; }
             try
             {
                 if (tab.InPlace || (S.translateMode == "inplace" && !IsTranslated(tab.Url))) { ToggleInPlace(tab); return; }
@@ -61,7 +61,7 @@ namespace Sidearm
                     return;
                 }
                 string tr = TranslateUrl(tab.Url, S.translateTo);
-                if (tr == null) { Toast("This page can't be translated", null, null); return; }
+                if (tr == null) { Toast("This page can't be translated", null, null, "translate"); return; }
                 tab.View.CoreWebView2.Navigate(tr);
             }
             catch (Exception ex) { Log.Error("Translate", ex); }
@@ -87,7 +87,7 @@ namespace Sidearm
             var site = Sites.Get(tab.PageHost);
             if (site.autoTranslate || S.autoTranslate == "always") { ToggleTranslate(tab); return; }
             if (S.autoTranslate == "offer" && offeredTranslate.Add(Sites.Key(tab.PageHost)))
-                Toast("This page is in " + LangName(lang), "Translate", "translate");
+                Toast("This page is in " + LangName(lang), "Translate", "translate", "translate");
         }
 
         static readonly Dictionary<string, string> LangNames = new Dictionary<string, string>

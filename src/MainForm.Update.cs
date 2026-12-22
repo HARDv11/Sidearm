@@ -63,17 +63,17 @@ namespace Sidearm
         {
             if (Updater.Latest == null || updateToasted == Updater.Latest || !Visible) return;
             updateToasted = Updater.Latest;
-            if (Updater.CanInstall) Toast("Sidearm " + Updater.Latest + " is out", "Update", "update");
-            else Toast("Sidearm " + Updater.Latest + " is out. Get it from the Releases page on GitHub", null, null);
+            if (Updater.CanInstall) Toast("Sidearm " + Updater.Latest + " is out", "Update", "update", "update");
+            else Toast("Sidearm " + Updater.Latest + " is out. Get it from the Releases page on GitHub", null, null, "update");
         }
 
         async void UpdateNow()
         {
-            if (!Updater.CanInstall) { Toast("No update to install right now", null, null); return; }
+            if (!Updater.CanInstall) { Toast("No update to install right now", null, null, "update"); return; }
             Updater.Busy = true;
             string version = Updater.Latest;
             Updater.Status = "Downloading Sidearm " + version + "…";
-            Toast(Updater.Status, null, null);
+            Toast(Updater.Status, null, null, "update");
             string app;
             try { app = await Task.Run(() => Updater.Prepare()); }
             catch (Exception ex)
@@ -81,13 +81,13 @@ namespace Sidearm
                 Updater.Busy = false;
                 Updater.Status = "Update failed: " + ex.Message;
                 Log.Error("Update to " + version, ex);
-                Toast("Sidearm couldn't update: " + ex.Message, null, null);
+                Toast("Sidearm couldn't update: " + ex.Message, null, null, "update");
                 foreach (var t in tabs) if (IsTrustedPage(t.Url)) PushSettingsSnapshot(t);
                 return;
             }
             // Checked and unpacked. From here Sidearm restarts either way: into the new version, or (if a file
             // couldn't be swapped, and everything was put back) into this one, which then says what went wrong.
-            Toast("Restarting into Sidearm " + version + "…", null, null);
+            Toast("Restarting into Sidearm " + version + "…", null, null, "update");
             bool tray = !Visible;
             await Task.Delay(500);
             ReleaseEngineForUpdate(); // so no page engine holds a file in ui\ open while it's swapped

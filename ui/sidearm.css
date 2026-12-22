@@ -1193,6 +1193,24 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 .island.is-dot { width: 22px; height: 8px; padding: 0; margin-top: 0; background: rgba(0,0,0,.55); box-shadow: none; }
 .island.is-dot:hover { background: #000; width: 36px; }
 
+/* each kind of message has its own look (Knight, 22 Dec) */
+.island .is-glyph { font: 700 15px/1 var(--font-text); color: var(--accent); width: 18px; text-align: center; margin-left: 6px; }
+.island.look-gesture { box-shadow: 0 0 0 1px rgba(var(--accent-rgb),.45), 0 2px 8px rgba(0,0,0,.35); }
+.island.look-ghost { background: rgba(0,0,0,.45); color: rgba(244,242,236,.8); box-shadow: 0 0 0 1px rgba(255,255,255,.25) inset; backdrop-filter: blur(6px); }
+.island.look-ghost .is-svg { animation: is-float 1.6s ease-in-out infinite alternate; }
+@keyframes is-float { to { transform: translateY(-2px); } }
+.island.look-translate .is-svg, .island-panel .look-translate .is-bigico { color: #6fa8ff; }
+.island.look-translate { box-shadow: 0 0 0 1px rgba(111,168,255,.45), 0 2px 8px rgba(0,0,0,.35); }
+.island.look-update { background: linear-gradient(100deg, #000 30%, #2a2208 50%, #000 70%) 0 0 / 300% 100%; animation: is-shine 2.4s linear infinite; }
+.island.look-update .is-svg, .island-panel .look-update .is-bigico { color: #ffd27a; }
+@keyframes is-shine { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.island.look-sound .is-svg, .island-panel .look-sound .is-bigico { color: var(--warn); }
+.island-panel .look-ghost .is-bigico { color: #cfcabe; background: #1f2126; }
+:root[data-motion="calm"] .island.look-update, :root[data-motion="off"] .island.look-update, :root[data-motion="off"] .island.look-ghost .is-svg { animation: none; }
+.island-panel .is-qr { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 12px; }
+.island-panel .is-qr svg { width: 168px; height: 168px; border-radius: 10px; }
+.island-panel .is-qr .is-hint { margin-top: 0; }
+
 /* action wheel: a half circle of actions under the capsule, floating over the page (no panel behind it: the strip
    is clipped to the spokes and the label, Knight 18 Dec) */
 .island-panel.is-wheelmode { background: transparent; box-shadow: none; overflow: visible; }

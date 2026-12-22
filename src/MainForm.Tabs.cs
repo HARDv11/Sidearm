@@ -720,7 +720,7 @@ namespace Sidearm
             else if (t == "gesture") OnGesture(tab, Json.Str(m, "a"));
             else if (t == "pagelang") OnPageLang(tab, Json.Str(m, "lang"));
             else if (t == "hasvideo") { if (!tab.HasVideo) { tab.HasVideo = true; PushTabs(); } }
-            else if (t == "tr-state") { tab.InPlace = Json.Bool(m, "on"); PushTabs(); if (Json.Bool(m, "failed")) Toast("Google Translate didn't answer. Try again in a minute, or switch to the page proxy in Settings", null, null); }
+            else if (t == "tr-state") { tab.InPlace = Json.Bool(m, "on"); PushTabs(); if (Json.Bool(m, "failed")) Toast("Google Translate didn't answer. Try again in a minute, or switch to the page proxy in Settings", null, null, "translate"); }
             else if (t == "reader-none") Toast("No article found on this page", null, null);
             else if (t == "fog-done")
             {

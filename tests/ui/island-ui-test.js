@@ -228,6 +228,25 @@ const results = {}, errors = [];
   await p.waitForTimeout(80);
   results.toast = await p.evaluate(() => ({ pill: document.getElementById('island').textContent, ticker: document.getElementById('ticker').classList.contains('has-toast'), panel: document.getElementById('islandPanel').hidden }));
   await p.waitForTimeout(3700);
+  // looks: a translate message is blue, a gesture shows its arrow; a copied link has a QR code
+  await msg({ type: 'toast', text: 'This page is in Polish', look: 'translate', action: { label: 'Translate', cmd: 'translate' } });
+  await p.waitForTimeout(450);
+  results.looks = await p.evaluate(() => ({ pill: document.getElementById('island').className, card: !!document.querySelector('#islandPanel .is-ev.look-translate') }));
+  await p.click('#islandPanel .is-acts .is-btn.main');
+  await p.waitForTimeout(200);
+  results.noteGone = await p.evaluate(() => !window.SidearmIsland._events().some(e => /Polish|польськ/i.test(e.title)));
+  await msg({ type: 'island', kind: 'gesture', a: 'back' });
+  await p.waitForTimeout(80);
+  results.gesture = await p.evaluate(() => ({ cls: document.getElementById('island').className, text: document.getElementById('island').textContent, panel: document.getElementById('islandPanel').hidden }));
+  await p.waitForTimeout(1700);
+  await msg({ type: 'island', kind: 'copied', text: 'https://example.com/raid?day=3', cleaned: false });
+  await p.waitForTimeout(400);
+  await p.click('#islandPanel .is-acts .is-btn:first-child');
+  await p.waitForTimeout(150);
+  results.qr = await p.evaluate(() => { const svg = document.querySelector('#islandPanel .is-qr svg path'); return svg ? svg.getAttribute('d').length : 0; });
+  await p.screenshot({ path: OUT + 'island-qr-' + LANG + '-' + THEME + '.png', clip: { x: 0, y: 0, width: 640, height: 400 } });
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(100);
 
   // every animation runs and ends inside the panel; motion off: nothing runs
   results.anims = {};
@@ -305,6 +324,10 @@ const results = {}, errors = [];
   check('sounds', r.sounds.includes('note'));
   check('shot', r.shot.thumb && r.shot.cls.includes('ia-shell') && r.shot.fx.some(c => /casing/.test(c)));
   check('shotCleaned', r.shotCleaned === true);
+  check('looks', /look-translate/.test(r.looks.pill) && r.looks.card);
+  check('noteGone', r.noteGone === true);
+  check('gesture', /look-gesture/.test(r.gesture.cls) && /\u2190/.test(r.gesture.text) && r.gesture.panel);
+  check('qr', r.qr > 200);
   check('toast', /Pinned|Закріплено/.test(r.toast.pill) && !r.toast.ticker && r.toast.panel);
   check('offRunning', r.offRunning === 0);
   check('compact', /compact/.test(r.compact.cls) && r.compact.w <= 340);

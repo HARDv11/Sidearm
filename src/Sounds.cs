@@ -63,15 +63,90 @@ namespace Sidearm
             {
                 // two rounds of E6 then A6 with a bell decay: the chime timers always had
                 case "timer": return Notes(new[] { 1318.5, 1760.0, 0, 1318.5, 1760.0 }, new[] { 0.16, 0.34, 0.12, 0.16, 0.42 }, 7.5, 0.32 * g);
-                case "tick": return Notes(new[] { 1046.5 }, new[] { 0.05 }, 70, 0.1 * g);
-                case "tickLow": return Notes(new[] { 784.0 }, new[] { 0.05 }, 70, 0.1 * g);
-                case "on": return Notes(new[] { 659.3, 987.8 }, new[] { 0.05, 0.08 }, 30, 0.09 * g);
-                case "off": return Notes(new[] { 987.8, 659.3 }, new[] { 0.05, 0.08 }, 30, 0.09 * g);
-                case "note": return Notes(new[] { 659.3, 987.8 }, new[] { 0.07, 0.16 }, 14, 0.11 * g);
-                case "warn": return Notes(new[] { 220.0, 196.0 }, new[] { 0.07, 0.11 }, 14, 0.14 * g);
-                case "done": return Notes(new[] { 523.3, 659.3, 784.0 }, new[] { 0.06, 0.06, 0.16 }, 12, 0.11 * g);
-                case "shutter": return Noise(0.06, 70, 0.16 * g);
+                // 1.0 (Knight, 22 Dec): tactile, "real" sounds instead of beeps, made the way physical things ring:
+                // a click is a burst of noise through a few quickly dying resonances, wood and kalimba are their partials
+                case "tick": return Pen(g);                                  // a pen's click
+                case "tickLow": return Mix(0.08, b => Wood(b, 0, 520, 1.0, 0.055 * g));   // a knuckle on a wooden desk
+                case "on": return Mix(0.12, b => { Click(b, 0, 2600, 0.09 * g, 3); Click(b, 0.055, 3600, 0.07 * g, 4); });  // a switch flipped down
+                case "off": return Mix(0.12, b => { Click(b, 0, 3600, 0.07 * g, 5); Click(b, 0.055, 2400, 0.09 * g, 6); });  // and back up
+                case "note": return Mix(0.28, b => { Kalimba(b, 0, 659.3, 0.065 * g); Kalimba(b, 0.09, 987.8, 0.06 * g); });   // a letter: two kalimba tines
+                case "done": return Mix(0.29, b => { Kalimba(b, 0, 523.3, 0.08 * g); Kalimba(b, 0.07, 659.3, 0.08 * g); Kalimba(b, 0.14, 784.0, 0.09 * g); });
+                case "warn": return Mix(0.2, b => { Wood(b, 0, 196, 1.0, 0.16 * g); Wood(b, 0.1, 174.6, 1.0, 0.13 * g); });   // two dull knocks
+                case "shutter": return Mix(0.16, b => { Click(b, 0, 4200, 0.12 * g, 7); Swish(b, 0.012, 0.05, 0.035 * g); Click(b, 0.075, 3000, 0.1 * g, 8); }); // a camera: blades, spring, blades
                 default: return Notes(new[] { 1760.0 }, new[] { 0.03 }, 90, 0.06 * g);
+            }
+        }
+
+        // ── tactile sounds: written into a float buffer, then turned into samples ──
+        static short[] Mix(double seconds, Action<double[]> draw)
+        {
+            var buf = new double[(int)(seconds * Rate)];
+            draw(buf);
+            var outp = new short[buf.Length];
+            int fade = (int)(0.01 * Rate);
+            for (int i = 0; i < buf.Length; i++)
+            {
+                double v = buf[i];
+                if (i > buf.Length - fade) v *= (buf.Length - i) / (double)fade; // no click at the very end
+                outp[i] = Clip(v);
+            }
+            return outp;
+        }
+        /// <summary>A plastic click: a 2 ms burst of noise ringing a few resonances that die in ~15 ms.</summary>
+        static void Click(double[] b, double at, double f, double amp, int seed)
+        {
+            var rnd = new Random(seed);
+            int s0 = (int)(at * Rate), len = (int)(0.03 * Rate);
+            double[] ratios = { 1, 1.47, 2.09 }, gains = { 1, 0.6, 0.35 }, decays = { 260, 340, 420 };
+            double lp = 0;
+            for (int i = 0; i < len && s0 + i < b.Length; i++)
+            {
+                double t = (double)i / Rate, v = 0;
+                for (int k = 0; k < ratios.Length; k++) v += Math.Sin(2 * Math.PI * f * ratios[k] * t + k) * gains[k] * Math.Exp(-t * decays[k]);
+                if (i < Rate * 0.002) { lp = lp * 0.4 + (rnd.NextDouble() * 2 - 1) * 0.6; v += lp * 1.4; } // the hit itself
+                b[s0 + i] += v * amp * 0.38; // a click is all transient: kept well under the timer
+            }
+        }
+        /// <summary>A pen: the press and, a moment later, the spring catching.</summary>
+        static short[] Pen(double g) { return Mix(0.07, b => { Click(b, 0, 3100, 0.1 * g, 1); Click(b, 0.028, 4300, 0.05 * g, 2); }); }
+        /// <summary>A knock on wood: a low partial and two quickly fading higher ones, with a soft thump.</summary>
+        static void Wood(double[] b, double at, double f, double hard, double amp)
+        {
+            int s0 = (int)(at * Rate), len = (int)(0.12 * Rate);
+            double[] ratios = { 1, 2.57, 4.9 }, gains = { 1, 0.35 * hard, 0.12 * hard }, decays = { 38, 90, 160 };
+            for (int i = 0; i < len && s0 + i < b.Length; i++)
+            {
+                double t = (double)i / Rate, v = 0;
+                double attack = Math.Min(1, i / (0.0015 * Rate));
+                for (int k = 0; k < ratios.Length; k++) v += Math.Sin(2 * Math.PI * f * ratios[k] * t) * gains[k] * Math.Exp(-t * decays[k]);
+                b[s0 + i] += v * attack * amp;
+            }
+        }
+        /// <summary>A kalimba tine: the note, a bright metallic partial that's gone in a few ms, a soft pluck.</summary>
+        static void Kalimba(double[] b, double at, double f, double amp)
+        {
+            int s0 = (int)(at * Rate), len = (int)(0.22 * Rate);
+            for (int i = 0; i < len && s0 + i < b.Length; i++)
+            {
+                double t = (double)i / Rate;
+                double attack = Math.Min(1, i / (0.002 * Rate));
+                double v = Math.Sin(2 * Math.PI * f * t) * Math.Exp(-t * 14)
+                         + Math.Sin(2 * Math.PI * f * 5.4 * t) * 0.22 * Math.Exp(-t * 120)
+                         + Math.Sin(2 * Math.PI * f * 2 * t) * 0.08 * Math.Exp(-t * 40);
+                b[s0 + i] += v * attack * amp;
+            }
+        }
+        /// <summary>A short swish of soft noise (a camera's spring).</summary>
+        static void Swish(double[] b, double at, double length, double amp)
+        {
+            var rnd = new Random(11);
+            int s0 = (int)(at * Rate), len = (int)(length * Rate);
+            double lp = 0;
+            for (int i = 0; i < len && s0 + i < b.Length; i++)
+            {
+                double x = (double)i / len, env = Math.Sin(Math.PI * x);
+                lp = lp * 0.7 + (rnd.NextDouble() * 2 - 1) * 0.3;
+                b[s0 + i] += lp * env * amp * 3;
             }
         }
 

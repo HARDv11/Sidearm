@@ -115,7 +115,7 @@ namespace Sidearm
                     if (tab.Audible && tab.Muted && !tab.MuteHinted && (tab == active || tab == glance))
                     {
                         tab.MuteHinted = true;
-                        Toast("This page is playing sound, muted", "Unmute", "unmute");
+                        Toast("This page is playing sound, muted", "Unmute", "unmute", "sound");
                     }
                     PushTabs();
                 };
@@ -138,7 +138,7 @@ namespace Sidearm
             var tab = glance ?? active;
             if (tab == null) return;
             SetMuted(tab, !tab.Muted);
-            Toast(tab.Muted ? "Muted this tab" : "Sound on for this tab", null, null);
+            Toast(tab.Muted ? "Muted this tab" : "Sound on for this tab", null, null, "sound");
         }
 
         void OnMuteMessage(System.Collections.Generic.Dictionary<string, object> m)
@@ -197,6 +197,9 @@ namespace Sidearm
                 }
             }
             catch (Exception ex) { Log.Error("Gesture " + a, ex); }
+            // the island says which stroke did what (Knight, 22 Dec); the ones with their own message say it themselves
+            if (Array.IndexOf(new[] { "shot", "ghost", "mute", "translate", "close", "zen", "zenPrivate", "raven", "off" }, a) < 0)
+                IslandEvent("gesture", new System.Collections.Generic.Dictionary<string, object> { { "a", a } });
         }
 
         // ───────────────────────── clean links, quick copy ─────────────────────────

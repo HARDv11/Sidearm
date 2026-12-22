@@ -66,8 +66,19 @@
     pocket: 'M4 5h16v6a8 8 0 0 1-16 0zM8 9l4 3 4-3',
     friend: 'M15 19a6 6 0 0 0-12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M16 11h6',
     file: 'M14 3H6v18h12V7zM14 3v4h4',
-    vol: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6'
+    vol: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6',
+    ghost: 'M6 20V11a6 6 0 0 1 12 0v9l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5zM10 11h.01M14 11h.01',
+    globe: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5M12 3.5C9.4 5.9 8.2 8.7 8.2 12s1.2 6.1 3.8 8.5',
+    update: 'M12 3v12M7 10l5 5 5-5M4 21h16M5 17v4M19 17v4',
+    muted: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.5l5 5M20.5 9.5l-5 5',
+    gesture: 'M5 19c3-6 5-12 7-12s1 7 3 7 3-4 4-6'
   };
+  // the strip's messages each get their own look (Knight, 22 Dec): ghost, translate, update, sound, gestures
+  var GESTURES = { back: ['\u2190', 'Back'], forward: ['\u2192', 'Forward'], top: ['\u2912', 'Top of page'], bottom: ['\u2913', 'Bottom of page'],
+    reload: ['\u21BB', 'Reload'], closeTab: ['\u00D7', 'Close tab'], newTab: ['+', 'New tab'], reopen: ['\u21BA', 'Reopen closed tab'],
+    home: ['\u2302', 'Start page'], popPage: ['\u29C9', 'Pop out page'], draw: ['\u270E', 'Blank sheet to draw on'], clips: ['\u2398', 'Clipboard history'],
+    send: ['\u27A4', 'Send the page to a friend'], reader: ['\u00B6', 'Reader view'], joystick: ['\u2725', 'Scroll joystick'] };
+  var LOOKS = { ghost: 'ghost', translate: 'globe', update: 'update', sound: 'muted', gesture: 'gesture' };
 
   // ───────────── what the capsule shows ─────────────
 
@@ -127,6 +138,7 @@
       if (dd) return capsulePart('download', true);
       if (ev.thumb) f.appendChild(cover(20, ev.thumb));
       else if (ev.av != null) f.appendChild(cover(20, 'avatars/' + ev.av + '.webp'));
+      else if (ev.glyph) f.appendChild(el('b', 'is-glyph', ev.glyph));
       else f.appendChild(svgIcon(ICON[ev.icon] || ICON.note));
       f.appendChild(raw(el('span', 'is-lbl', ev.short || ev.title)));
     }
@@ -171,7 +183,7 @@
     var wasHidden = pill.hidden;
     pill.hidden = false;
     var before = wasHidden ? 0 : pill.offsetWidth;
-    pill.className = 'island is-' + mode + (modes[1] ? ' two' : '') + (np && np.playing ? ' playing' : '') + (open ? ' open' : '') + (pill.classList.contains('over') ? ' over' : '');
+    pill.className = 'island is-' + mode + (mode === 'event' && burst.look ? ' look-' + burst.look : '') + (modes[1] ? ' two' : '') + (np && np.playing ? ' playing' : '') + (open ? ' open' : '') + (pill.classList.contains('over') ? ' over' : '');
     pillIn.textContent = '';
     pillIn.appendChild(capsulePart(modes[0], true));
     if (modes[1]) { pillIn.appendChild(el('span', 'is-sep')); pillIn.appendChild(capsulePart(modes[1], false)); }
@@ -253,7 +265,7 @@
     renderPill();
     if (open && panelMode === 'full') { renderPanel(true); holdBurst(); return; }
     // a plain message only widens the capsule; anything with a picture, a reply or a button opens a card
-    if (burst.kind === 'note' && !(burst.actions && burst.actions.length)) {
+    if ((burst.kind === 'note' || burst.kind === 'gesture') && !(burst.actions && burst.actions.length)) {
       if (open) { open = false; panel.hidden = true; panelMode = 'full'; pill.classList.remove('open'); S.queueLayout(); }
       holdBurst();
       return;
@@ -268,7 +280,7 @@
   /** How long an event stays open: longer for a letter; never ends while the pointer is on it or you type a reply. */
   function holdBurst() {
     clearTimeout(burstTimer);
-    var ms = burst.kind === 'raven' || burst.kind === 'request' ? 7000 : burst.kind === 'note' ? 3500 : 4500;
+    var ms = burst.kind === 'raven' || burst.kind === 'request' ? 7000 : burst.kind === 'gesture' ? 1400 : burst.kind === 'note' ? 3500 : 4500;
     burstTimer = setTimeout(function check() {
       if (hoverPanel || (document.activeElement && panel.contains(document.activeElement))) { burstTimer = setTimeout(check, 800); return; }
       nextBurst();
@@ -311,14 +323,14 @@
     else if (panelMode === 'event' && burst) { body.appendChild(el('div', 'is-top')); body.appendChild(eventCard(burst, true)); }
     else {
       var head = el('div', 'is-top');
-      head.appendChild(el('span', 'is-plbl', 'Island'));
+      head.appendChild(el('span')); // the capsule itself sits in the middle of this row
       head.appendChild(btn('x', '\u00D7', 'Close', close));
       body.appendChild(head);
       var dls = running();
       if (dls.length) body.appendChild(downloadCard(dls));
       if (np) body.appendChild(musicCard());
       if (timers.length) body.appendChild(timerCard());
-      var recent = events.filter(function (e) { return !(e.kind === 'download' && e.state === 'going'); }).slice(0, 2);
+      var recent = events.filter(function (e) { return !(e.kind === 'download' && e.state === 'going') && !stale(e); }).slice(0, 2);
       if (recent.length) {
         var rc = el('section', 'is-card is-recent');
         rc.appendChild(el('div', 'is-plbl', 'Just now'));
@@ -332,9 +344,25 @@
     S.queueLayout();
   }
 
+  /** A QR code of a link, drawn as SVG squares (vendor/qrcode.js does the encoding). */
+  function qrBox(text) {
+    var box = el('div', 'is-qr');
+    try {
+      var q = window.qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(text))); q.make();
+      var n = q.getModuleCount(), d = '';
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
+      var svg = svgEl('svg', { viewBox: '-2 -2 ' + (n + 4) + ' ' + (n + 4), 'shape-rendering': 'crispEdges', role: 'img', 'aria-label': 'QR' });
+      svg.appendChild(svgEl('rect', { x: -2, y: -2, width: n + 4, height: n + 4, fill: '#fff' }));
+      svg.appendChild(svgEl('path', { d: d, fill: '#000' }));
+      box.appendChild(svg);
+      box.appendChild(el('span', 'is-hint', 'Point your phone\'s camera at it'));
+    } catch (e) { box.appendChild(el('span', 'is-hint', 'Too long for a QR code')); }
+    return box;
+  }
+
   /** One event as a card: its picture or icon, what happened, and what you can do about it. */
   function eventCard(ev, big) {
-    var c = el(big ? 'section' : 'div', (big ? 'is-card ' : '') + 'is-ev is-ev-' + ev.kind + (big ? ' big' : ''));
+    var c = el(big ? 'section' : 'div', (big ? 'is-card ' : '') + 'is-ev is-ev-' + ev.kind + (ev.look ? ' look-' + ev.look : '') + (big ? ' big' : ''));
     var head = el('div', 'is-head');
     if (ev.thumb) {
       var th = cover(big ? 64 : 36, ev.thumb); th.classList.add('is-thumb');
@@ -370,10 +398,18 @@
       input.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') { input.blur(); dismissBurst(); } });
       c.appendChild(row);
     }
+    if (ev.qr && ev.showQr) c.appendChild(qrBox(ev.qr));
     var acts = (ev.actions || []).filter(function (a) { return big || !a.bigOnly; });
     if (acts.length) {
       var ar = el('div', 'is-acts');
-      acts.forEach(function (a) { ar.appendChild(btn(a.main ? 'main' : '', a.label, a.title, function () { a.run(); if (big) dismissBurst(); })); });
+      acts.forEach(function (a) {
+        ar.appendChild(btn(a.main ? 'main' : '', a.label, a.title, function () {
+          a.run();
+          if (a.toggle) return; // shows more in place (the QR code)
+          if (ev.kind === 'note') forget(ev); // done: "Unmute" doesn't hang around
+          if (big) dismissBurst(); else if (open) renderPanel(true);
+        }));
+      });
       c.appendChild(ar);
     }
     return c;
@@ -927,7 +963,16 @@
     }
     if (k === 'copied') {
       addEvent({ kind: 'copied', icon: 'link', title: T(m.cleaned ? 'Link copied, tracking removed' : 'Link copied'), sub: m.text, short: T(m.cleaned ? 'Copied, tracking removed' : 'Link copied'),
-        actions: [{ label: 'Into the pocket', run: function () { putInPocket({ k: 'link', v: m.text, t: m.title || m.text.replace(/^https?:\/\/(www\.)?/, '') }); } }] });
+        qr: m.text,
+        actions: [{ label: 'QR code', title: 'Show it as a QR code for your phone', toggle: true, run: function () { var ev = burst && burst.qr === m.text ? burst : events.filter(function (e) { return e.qr === m.text; })[0]; if (ev) { ev.showQr = !ev.showQr; clearTimeout(burstTimer); if (open) renderPanel(true); } } },
+                  { label: 'Into the pocket', run: function () { putInPocket({ k: 'link', v: m.text, t: m.title || m.text.replace(/^https?:\/\/(www\.)?/, '') }); } }] });
+      return;
+    }
+    if (k === 'gesture') {
+      // a stroke on a page: the capsule says what it did, with an arrow for it (no card)
+      var g = GESTURES[m.a];
+      if (!g) return;
+      addEvent({ kind: 'gesture', look: 'gesture', key: 'gesture', icon: 'gesture', glyph: g[0], title: T(g[1]), short: T(g[1]) });
       return;
     }
     if (k === 'raven') {
@@ -946,11 +991,21 @@
     }
   }
 
+  /** An old message that no longer holds: "playing sound, muted" once no tab is muted; any message after 3 minutes. */
+  function stale(e) {
+    if (e.kind !== 'note' && e.kind !== 'gesture') return false;
+    if (Date.now() - e.at > 180000) return true;
+    if (e.cmd === 'unmute') return !(S.state.tabs || []).some(function (t) { return t.muted; });
+    return false;
+  }
+  function forget(ev) { events = events.filter(function (e) { return e !== ev; }); }
+
   /** The strip's own messages (they used to run along the ticker). False when the island is off. */
-  function note(text, action) {
+  function note(text, action, look) {
     if (!cfg.on || !text) return false;
     text = T(text);
-    addEvent({ kind: 'note', key: 'note:' + text, icon: 'note', title: text, rawTitle: true, short: text,
+    look = LOOKS[look] ? look : '';
+    addEvent({ kind: 'note', look: look, key: 'note:' + text, icon: look ? LOOKS[look] : 'note', title: text, rawTitle: true, short: text, cmd: action && action.cmd,
       actions: action && action.label ? [{ label: action.label, main: true, run: function () { S.send({ type: 'cmd', name: action.cmd }); } }] : [] });
     return true;
   }

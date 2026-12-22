@@ -1044,7 +1044,11 @@ window.SIDEARM_UK = {
 "How its panel grows out of it when you click it.": "Як його панель виростає з нього, коли ви на нього натискаєте.",
 "A black capsule in the middle of the strip for what's going on: music in any tab, downloads, timers, screenshots, Raven letters, the pocket. Something new pops out of it for a moment. Click it to open; the wheel over it changes the volume; swipe it sideways for the next or previous track; hold it for the action wheel.": "Чорна капсула посередині смужки для всього, що відбувається: музика в будь-якій вкладці, завантаження, таймери, скріншоти, листи Ворона, кишеня. Усе нове на мить виринає з неї. Натисніть, щоб відкрити; коліщатко над нею змінює гучність; проведіть убік для наступного чи попереднього треку; затисніть для кола дій.",
 "Show the island": "Показати острівець",
-"Copy the link": "Скопіювати посилання"
+"Copy the link": "Скопіювати посилання",
+"QR code": "QR-код",
+"Show it as a QR code for your phone": "Показати як QR-код для телефона",
+"Point your phone's camera at it": "Наведіть на нього камеру телефона",
+"Too long for a QR code": "Задовге для QR-коду"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],
