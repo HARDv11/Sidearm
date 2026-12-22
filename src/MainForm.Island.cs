@@ -221,6 +221,44 @@ namespace Sidearm
             PostToUi(new { type = "pocketAdd", items = list });
         }
 
+        /// <summary>
+        /// A picture's bytes from the strip (dragged out of a page, or a data: address): saved into data\pocket so it
+        /// goes out again as a real file. Only pictures (checked by their first bytes), at most 25 MB.
+        /// </summary>
+        void PocketSave(string name, string data)
+        {
+            byte[] bytes = null; string ext = null;
+            try
+            {
+                int comma = (data ?? "").IndexOf(',');
+                if (comma < 0 || !data.StartsWith("data:", StringComparison.Ordinal) || data.Length > 36 * 1024 * 1024) return;
+                bytes = Convert.FromBase64String(data.Substring(comma + 1));
+                ext = PictureExt(bytes);
+                if (ext == null || bytes.Length > 25 * 1024 * 1024) { Log.Info("Pocket: a dropped file wasn't a picture"); return; }
+                Directory.CreateDirectory(PocketDir);
+                string stem = Path.GetFileNameWithoutExtension(name ?? "");
+                foreach (char c in Path.GetInvalidFileNameChars()) stem = stem.Replace(c, '_');
+                stem = stem.Trim().Trim('.');
+                if (stem.Length == 0 || stem.Length > 80) stem = "picture";
+                string p = UniquePath(PocketDir, stem, ext, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                File.WriteAllBytes(p, bytes);
+                Allow(p);
+                Log.Info("Pocket: a picture saved (" + bytes.Length / 1024 + " KB)");
+                PostToUi(new { type = "pocketAdd", items = new[] { PocketFile(p) } });
+            }
+            catch (Exception ex) { Log.Info("Pocket: couldn't save a picture (" + ex.Message + ")"); }
+        }
+        static string PictureExt(byte[] b)
+        {
+            if (b == null || b.Length < 12) return null;
+            if (b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) return ".png";
+            if (b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return ".jpg";
+            if (b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46) return ".gif";
+            if (b[0] == 0x42 && b[1] == 0x4D) return ".bmp";
+            if (b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46 && b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50) return ".webp";
+            return null;
+        }
+
         /// <summary>A picture's address dropped in: fetched into data\pocket, so it can go out again as a file.</summary>
         async void PocketFetch(string url, string referer)
         {
@@ -233,9 +271,9 @@ namespace Sidearm
                     Directory.CreateDirectory(PocketDir);
                     using (var res = OpenFollowing(url, referer, null))
                     {
-                        if ((int)res.StatusCode >= 400) return null;
+                        if ((int)res.StatusCode >= 400) { Log.Info("Pocket: picture fetch answered " + (int)res.StatusCode); return null; }
                         string type = (res.ContentType ?? "").Split(';')[0].Trim().ToLowerInvariant();
-                        if (!type.StartsWith("image/", StringComparison.Ordinal)) return null;
+                        if (!type.StartsWith("image/", StringComparison.Ordinal)) { Log.Info("Pocket: the address gave " + type + ", not a picture"); return null; }
                         if (res.ContentLength > 25 * 1024 * 1024) return null;
                         var parts = NameFor(res.Headers["Content-Disposition"], null, res.ResponseUri.AbsolutePath, type);
                         string p = UniquePath(PocketDir, parts[0], parts[1], new HashSet<string>(StringComparer.OrdinalIgnoreCase));
@@ -374,6 +412,7 @@ namespace Sidearm
                 case "pocketDrag": OnPocketDrag(m); break;
                 case "pocketCopy": OnPocketCopy(m); break;
                 case "pocketFetch": PocketFetch(Json.Str(m, "url"), Json.Str(m, "referer")); break;
+                case "pocketSave": PocketSave(Json.Str(m, "name"), Json.Str(m, "data")); break;
                 case "pocketForget": OnPocketForget(m); break;
                 case "pocketKnown": OnPocketKnown(m); break;
                 case "pocketOpen": OnDownloadCommand(m); break;

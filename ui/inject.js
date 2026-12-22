@@ -1737,7 +1737,15 @@
         var fn = mediaHandlers[a === 'next' ? 'nexttrack' : 'previoustrack'];
         if (fn) fn({ action: a === 'next' ? 'nexttrack' : 'previoustrack' });
         else if (a === 'next') { var b = document.querySelector('.ytp-next-button'); if (b) b.click(); }
-        else if (el) el.currentTime = 0;
+        // back: past the first 3 seconds it starts the video again; pressed again right away (or at the very start)
+        // it goes to the previous one: the player's own button in a playlist, otherwise the page before (Knight, 22 Dec)
+        else if (el && el.currentTime > 3) el.currentTime = 0;
+        else {
+          var pb = document.querySelector('.ytp-prev-button');
+          if (pb && pb.offsetParent && getComputedStyle(pb).display !== 'none') pb.click();
+          else if (history.length > 1) history.back();
+          else if (el) el.currentTime = 0;
+        }
       } else if (a === 'seek' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, Math.min(v, el.duration || v));
       else if (a === 'volume' && el && typeof v === 'number' && isFinite(v)) { el.volume = Math.max(0, Math.min(1, v / 100)); if (v > 0) el.muted = false; }
       else if (a === 'skip' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, el.currentTime + v);

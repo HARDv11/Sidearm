@@ -63,13 +63,13 @@ namespace Sidearm
             {
                 // two rounds of E6 then A6 with a bell decay: the chime timers always had
                 case "timer": return Notes(new[] { 1318.5, 1760.0, 0, 1318.5, 1760.0 }, new[] { 0.16, 0.34, 0.12, 0.16, 0.42 }, 7.5, 0.32 * g);
-                case "tick": return Notes(new[] { 2093.0 }, new[] { 0.035 }, 90, 0.09 * g);
-                case "tickLow": return Notes(new[] { 1396.9 }, new[] { 0.04 }, 80, 0.09 * g);
-                case "on": return Notes(new[] { 1046.5, 1568.0 }, new[] { 0.045, 0.07 }, 40, 0.08 * g);
-                case "off": return Notes(new[] { 1568.0, 1046.5 }, new[] { 0.045, 0.07 }, 40, 0.08 * g);
-                case "note": return Notes(new[] { 1318.5, 1975.5 }, new[] { 0.06, 0.14 }, 16, 0.1 * g);
+                case "tick": return Notes(new[] { 1046.5 }, new[] { 0.05 }, 70, 0.1 * g);
+                case "tickLow": return Notes(new[] { 784.0 }, new[] { 0.05 }, 70, 0.1 * g);
+                case "on": return Notes(new[] { 659.3, 987.8 }, new[] { 0.05, 0.08 }, 30, 0.09 * g);
+                case "off": return Notes(new[] { 987.8, 659.3 }, new[] { 0.05, 0.08 }, 30, 0.09 * g);
+                case "note": return Notes(new[] { 659.3, 987.8 }, new[] { 0.07, 0.16 }, 14, 0.11 * g);
                 case "warn": return Notes(new[] { 220.0, 196.0 }, new[] { 0.07, 0.11 }, 14, 0.14 * g);
-                case "done": return Notes(new[] { 1046.5, 1318.5, 1568.0 }, new[] { 0.06, 0.06, 0.16 }, 12, 0.1 * g);
+                case "done": return Notes(new[] { 523.3, 659.3, 784.0 }, new[] { 0.06, 0.06, 0.16 }, 12, 0.11 * g);
                 case "shutter": return Noise(0.06, 70, 0.16 * g);
                 default: return Notes(new[] { 1760.0 }, new[] { 0.03 }, 90, 0.06 * g);
             }
@@ -88,10 +88,11 @@ namespace Sidearm
                 {
                     if (notes[n] == 0) continue;
                     double t = (double)i / Rate;
-                    double attack = Math.Min(1.0, i / (0.004 * Rate));
-                    double release = Math.Min(1.0, (len - i) / (0.004 * Rate)); // no click at the end of a note
+                    double attack = Math.Min(1.0, i / (0.006 * Rate)); // a soft start: no click, closer to a mallet than a beep
+                    double release = Math.Min(1.0, (len - i) / (0.006 * Rate)); // no click at the end of a note
                     double env = attack * release * Math.Exp(-t * decay);
-                    double v = Math.Sin(2 * Math.PI * notes[n] * t) * 0.7 + Math.Sin(2 * Math.PI * notes[n] * 2 * t) * 0.18 + Math.Sin(2 * Math.PI * notes[n] * 3 * t) * 0.06;
+                    // warm: mostly the note itself, a little of the octave, a quickly fading 4th partial for the "wood"
+                    double v = Math.Sin(2 * Math.PI * notes[n] * t) * 0.8 + Math.Sin(2 * Math.PI * notes[n] * 2 * t) * 0.12 + Math.Sin(2 * Math.PI * notes[n] * 4 * t) * 0.08 * Math.Exp(-t * 60);
                     samples[pos] = Clip(v * env * amp);
                 }
             }

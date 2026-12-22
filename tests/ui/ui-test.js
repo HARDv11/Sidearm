@@ -190,11 +190,19 @@ const results = {};
     out.quietInAd = media().length === n0;
     pl.classList.remove('ad-showing'); await wait(1300);
     out.afterAd = media().length > n0;
+    // back without the site's own handler: past 3 s it starts over; pressed again near the start it goes back a page
+    let backs = 0; const hb = history.back; history.back = () => { backs++; };
+    history.pushState({}, '', location.href);
+    t = 40; window.__deliver({ t: 'media-cmd', a: 'prev' }); await wait(30);
+    out.prevRestart = t === 0 && backs === 0;
+    t = 1.2; window.__deliver({ t: 'media-cmd', a: 'prev' }); await wait(30);
+    out.prevBack = backs === 1;
+    history.back = hb;
     return out;
   });
   { const m = results.media, f = m.first || {};
     if (!(f.playing && f.title === 'Song A' && f.artist === 'Band' && f.art === 'https://img.example/512.jpg' && f.dur === 200 && f.next && !f.video
-      && m.afterToggle === false && m.nexts === 1 && m.seekPos === 90 && m.quietRepeat && m.quietInAd && m.afterAd)) errors.push('media: ' + JSON.stringify(m)); }
+      && m.afterToggle === false && m.nexts === 1 && m.seekPos === 90 && m.quietRepeat && m.quietInAd && m.afterAd && m.prevRestart && m.prevBack)) errors.push('media: ' + JSON.stringify(m)); }
 
   // ── 5. field manual ──
   const n = await ctx.newPage(); n.on('pageerror', e => errors.push('newtab: ' + e.message));

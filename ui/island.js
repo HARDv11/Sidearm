@@ -561,9 +561,9 @@
     var href = a ? a.getAttribute('href') : '';
     if (!uri && isWeb(text.trim())) uri = text.trim();
     if (!uri && isWeb(href)) uri = href;
-    var imgSrc = img && isWeb(img.getAttribute('src')) ? img.getAttribute('src') : '';
+    var src0 = img ? img.getAttribute('src') || '' : '', imgSrc = isWeb(src0) || /^data:image\/(png|jpe?g|gif|webp|bmp);base64,/.test(src0) ? src0 : '';
     // a picture on its own (not a link that happens to have a picture in it)
-    if (imgSrc && (!a || href === imgSrc || !uri || uri === imgSrc)) return { k: 'image', v: imgSrc, t: (img.getAttribute('alt') || '').trim().slice(0, 80) || imgSrc.split('/').pop().split('?')[0] || 'Picture' };
+    if (imgSrc && (!a || href === imgSrc || !uri || uri === imgSrc || /^data:/.test(imgSrc))) return { k: 'image', v: imgSrc, t: (img.getAttribute('alt') || '').trim().slice(0, 80) || (/^data:/.test(imgSrc) ? 'picture' : imgSrc.split('/').pop().split('?')[0]) || 'picture' };
     if (uri && isWeb(uri)) {
       if (/\.(png|jpe?g|gif|webp|avif|bmp)(\?|#|$)/i.test(uri)) return { k: 'image', v: uri, t: uri.split('/').pop().split('?')[0] };
       // the link's own words when there are any, else its address without the scheme
@@ -574,6 +574,13 @@
     }
     if (text.trim()) return { k: 'text', v: text.slice(0, 20000), t: '\u00AB' + text.trim().replace(/\s+/g, ' ').slice(0, 70) + '\u00BB' };
     return null;
+  }
+  function hasType(dt, t) { var ty = dt && dt.types; if (!ty) return false; for (var i = 0; i < ty.length; i++) if (ty[i] === t) return true; return false; }
+  /** A picture's bytes to the shell (data\pocket); it answers with pocketAdd. */
+  function saveBytes(file, name, about) {
+    var r = new FileReader();
+    r.onload = function () { S.send({ type: 'pocketSave', name: (about && about.k === 'image' && about.t) || name || 'picture', data: r.result }); };
+    r.readAsDataURL(file);
   }
   function wantsDrop(e) {
     var ty = e.dataTransfer && e.dataTransfer.types;
@@ -586,6 +593,13 @@
     e.preventDefault(); e.stopPropagation();
     dragDepth = 0; pill.classList.remove('over');
     var dt = e.dataTransfer;
+    var fromPage = hasType(dt, 'text/html') || hasType(dt, 'text/uri-list');
+    // a picture dragged out of a page arrives as a file with no path (and often a data: address): its bytes are read
+    // here and saved by the shell, so it goes out again as a real file (22 Dec: Discord got only text before)
+    if (dt.files && dt.files.length && fromPage) {
+      var pic = Array.prototype.filter.call(dt.files, function (f) { return /^image\//.test(f.type) && f.size > 0 && f.size <= 25 * 1048576; })[0];
+      if (pic) { saveBytes(pic, pic.name, fromDrop(dt)); renderPill(); return; }
+    }
     if (dt.files && dt.files.length) {
       // the page can't see a file's path; the shell can, from the same File objects
       var wv = window.chrome && window.chrome.webview;
@@ -595,6 +609,7 @@
     }
     var it = fromDrop(dt);
     if (!it) { renderPill(); return; }
+    if (it.k === 'image' && /^data:image\//.test(it.v)) { S.send({ type: 'pocketSave', name: it.t, data: it.v }); renderPill(); return; }
     // a picture is saved as a file right away, so it still drags into Discord when the site's link stops working
     if (it.k === 'image') { it.pending = true; S.send({ type: 'pocketFetch', url: it.v, referer: '' }); }
     putInPocket(it);
@@ -877,7 +892,7 @@
       if (m.state === 'going') {
         if (!d.told) {
           d.told = true;
-          addEvent({ kind: 'download', key: 'dl' + m.id, dlId: m.id, state: 'going', icon: 'down', title: T('Downloading'), sub: d.name, rawTitle: false, short: d.name, sound: 'tick' });
+          addEvent({ kind: 'download', key: 'dl' + m.id, dlId: m.id, state: 'going', icon: 'down', title: T('Downloading'), sub: d.name, rawTitle: false, short: d.name });
         } else { renderPill(); if (open) renderPanel(false); }
         return;
       }
@@ -900,7 +915,7 @@
       return;
     }
     if (k === 'copied') {
-      addEvent({ kind: 'copied', icon: 'link', title: T(m.cleaned ? 'Link copied, tracking removed' : 'Link copied'), sub: m.text, short: T(m.cleaned ? 'Copied, tracking removed' : 'Link copied'), sound: 'tick',
+      addEvent({ kind: 'copied', icon: 'link', title: T(m.cleaned ? 'Link copied, tracking removed' : 'Link copied'), sub: m.text, short: T(m.cleaned ? 'Copied, tracking removed' : 'Link copied'),
         actions: [{ label: 'Into the pocket', run: function () { putInPocket({ k: 'link', v: m.text, t: m.title || m.text.replace(/^https?:\/\/(www\.)?/, '') }); } }] });
       return;
     }
@@ -937,7 +952,11 @@
     // files in the pocket from last time: the shell checks they're still there and lets them be dragged again
     var files = pocket.filter(function (i) { return i.k === 'file'; }).map(function (i) { return i.v; });
     if (files.length) S.send({ type: 'pocketKnown', paths: files });
-    pocket.forEach(function (i) { i.pending = false; });
+    pocket.forEach(function (i) {
+      i.pending = false;
+      // a picture kept only as its address (an older pocket, or the fetch failed): try to save it as a file again
+      if (i.k === 'image' && isWeb(i.v) && !i.tried) { i.tried = true; i.pending = true; S.send({ type: 'pocketFetch', url: i.v, referer: '' }); }
+    });
     if (!cfg.on && open) close();
     renderPill();
   });
