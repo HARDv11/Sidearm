@@ -1077,13 +1077,11 @@ window.SIDEARM_UK = {
 "The mini-player comes up as soon as something plays": "Міні-плеєр з'явиться, щойно щось заграє",
 "YouTube Music": "YouTube Music",
 "Open music.youtube.com": "Відкрий music.youtube.com",
-"The player is Sidearm's: cover, lyrics that follow the song, the queue. Pages, search and playlists stay YouTube Music's, in Sidearm's colors": "Програвач тут від Sidearm: обкладинка, слова в такт, черга. Сторінки, пошук і плейлисти лишаються від YouTube Music, у кольорах Sidearm",
 "The looks button in the top corner": "Кнопка вигляду у верхньому куті",
 "Swipe the island down": "Змахни острівець униз",
 "tray menu": "меню в треї",
 "The mini-player over the game (again puts it away)": "Міні-плеєр поверх гри (ще раз — прибрати)",
 "On the mini-player": "На міні-плеєрі",
-"Drag to move · the wheel is the volume · double-click for lyrics · right-click for eight looks · the cover goes back to Sidearm": "Тягни, щоб пересунути · коліщатко — гучність · подвійний клік — слова · правий клік — вісім виглядів · обкладинка веде назад у Sidearm",
 "The ghost on the mini-player": "Привид на міні-плеєрі",
 "Cassette deck": "Касета",
 "Shell: a cover, lyrics and the queue in the cover's own colors. Scope, Cinema and Cassette deck are the wild ones. The looks button on YouTube Music changes it too.": "Оболонка: обкладинка, слова й черга в кольорах самої обкладинки. Приціл, Кіно й Касета — шалені. Змінити можна й кнопкою вигляду в самому YouTube Music.",
@@ -1102,7 +1100,11 @@ window.SIDEARM_UK = {
 "The song's name and two brackets around the crosshair, for four seconds.": "Назва пісні й дві дужки навколо прицілу, на чотири секунди.",
 "And subtitles": "Разом із субтитрами",
 "And the pulse": "Разом із пульсом",
-"And the arc on a new song": "Дуга на новій пісні"
+"And the arc on a new song": "Дуга на новій пісні",
+"The player is Sidearm's: cover or video, lyrics that follow the song, a queue you sort by dragging. Pages, search and playlists stay YouTube Music's, in Sidearm's colors": "Програвач тут від Sidearm: обкладинка або відео, слова в такт, черга, яку можна сортувати перетягуванням. Сторінки, пошук і плейлисти лишаються від YouTube Music, у кольорах Sidearm",
+"Drag to move · the wheel is the volume · double-click for lyrics · right-click for eight looks, and subtitles, the pulse or the arc beside them · the pin keeps it over other windows · the cover goes back to Sidearm": "Тягни, щоб пересунути · коліщатко — гучність · подвійний клік — слова · правий клік — вісім виглядів, а разом із ними субтитри, пульс чи дуга · шпилька тримає його поверх інших вікон · обкладинка веде назад у Sidearm",
+"Turn the record": "Крутити платівку",
+"Winds the song back and forth by hand; its middle is play and pause": "Мотає пісню назад і вперед рукою; середина — пауза й відтворення"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],
