@@ -365,7 +365,6 @@ namespace Sidearm
         public static List<MiniZone> Draw(Graphics g, MiniModel m, Size size, double scale)
         {
             var z = new List<MiniZone>(); float s = (float)scale; see = 1;
-            if (Environment.OSVersion.Platform == PlatformID.Win32NT) g.SmoothingMode = (SmoothingMode)5; // 8 × 8: finer edges for the letters
             switch (m.Look)
             {
                 case "hud": Hud(g, m, size, s); break;

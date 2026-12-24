@@ -49,7 +49,8 @@ window.where = () => ({ at, t: now(), vol, paused });
 const WORDS = ['Місто ще спить під водою', 'Ніч тримає ліхтарі над рікою', 'і хтось іде мостом назустріч нам', 'Не гаси, не гаси це світло', 'хай горить, поки ми йдемо додому крізь туман', '', 'Кораблі з паперу пливуть', 'Вулиця тиха', 'і ранок стоїть на порозі'];
 function api(url, body) {
   if (url.includes('get_search_suggestions')) return { c: ['mori calliope', 'mori calliope lofi', 'mori calliope end of a life'].map(x => ({ searchSuggestionRenderer: { suggestion: { runs: [{ text: x }] } } })) };
-  if (url.includes('/next')) return { a: { browseId: 'MPLYt_x' }, b: { browseId: 'MPTR_x' } };
+  if (url.includes('/next')) return { a: { browseId: body.videoId === 's2' ? 'MPLYt_v' : 'MPLYt_x' }, b: { browseId: 'MPTR_x' } };
+  if (body.browseId === 'MPLYt_v') return { x: { timedLyricsData: WORDS.map(s => ({ lyricLine: s })) } }; // a video's: no times
   if (body.browseId === 'MPLYt_x') return { x: { timedLyricsData: WORDS.map((s, i) => ({ lyricLine: s, cueRange: { startTimeMilliseconds: String(60000 + i * 11000), endTimeMilliseconds: String(70500 + i * 11000) } })) } };
   return { items: SONGS.map(s => ({ musicResponsiveListItemRenderer: { playlistItemData: { videoId: 'r' + s[0] }, flexColumns: [s[1], s[2]].map(x => ({ musicResponsiveListItemFlexColumnRenderer: { text: { runs: [{ text: x }] } } })) } })) };
 }
@@ -155,6 +156,8 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
   await q.evaluate(() => { const i = __root.querySelector('.find input'); i.focus(); i.value = 'mori'; i.dispatchEvent(new Event('input')); }); await q.waitForTimeout(500);
   ok('search suggests', await q.evaluate(() => __root.querySelectorAll('.hints button').length) === 3); await q.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-search.png`) });
   await q.evaluate(() => __root.querySelector('.find input').blur()); await q.waitForTimeout(250);
+  await q.evaluate(NEXT => { __root.querySelectorAll('.tab')[0].click(); __root.querySelector('[title="' + NEXT + '"]').click(); }, LANG === 'uk' ? 'Наступна' : 'Next'); await q.waitForTimeout(900);
+  ok('words without times are plain words', await q.evaluate(() => !__root.querySelector('.ly.timed') && !__root.querySelector('.ly .now') && __root.querySelectorAll('.ly p').length > 3));
   await q.evaluate(() => __root.querySelectorAll('.tab')[2].click()); await q.waitForTimeout(500); await q.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-related.png`) }); await see(q);
   // the cinema's wave drags without touching the lines above; the others have the queue in a drawer; a deck key clacks and winds
   await Promise.all(['cinema', 'scope', 'radio'].map(async look => {

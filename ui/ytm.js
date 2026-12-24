@@ -337,6 +337,8 @@ function ytmSkin() {
       // the phone app's answer has the times; the web's has only the words
       return api('browse', { browseId: ly[1] }, ['ANDROID_MUSIC', '7.21.50']).then(function (r) { return find(r, 'timedLyricsData'); }, function () { return null; }).then(function (td) {
         if (tk.id !== id) return;
+        // music videos come with the same list but no times in it: plain words then, not the last line for the whole song
+        if (td && td.length && !td.some(function (x) { return x.cueRange && +x.cueRange.startTimeMilliseconds > 0; })) { done('ok', false, td.map(function (x) { return { t: -1, e: -1, s: String(x.lyricLine || '').trim() }; })); return; }
         if (td && td.length) {
           done('ok', true, td.map(function (x) { return { t: (+(x.cueRange && x.cueRange.startTimeMilliseconds) || 0) / 1000, e: (+(x.cueRange && x.cueRange.endTimeMilliseconds) || 0) / 1000, s: String(x.lyricLine || '').trim() }; }));
           return;

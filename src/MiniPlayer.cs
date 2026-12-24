@@ -82,7 +82,8 @@ namespace Sidearm
             Model.Volume = x.Volume;
             // just wound: the page may still report the old moment for a second, which made the line jump back
             double told = x.Pos + (x.Playing ? (DateTime.UtcNow - x.At).TotalSeconds * x.Rate : 0); Now();
-            if (other || DateTime.UtcNow > seekHold || Math.Abs(told - Model.Pos) < 2.5) { posBase = x.Pos; posAt = x.At; rate = x.Rate; if (other) seekHold = DateTime.MinValue; }
+            bool inHand = !other && (Model.Turning || down == "seek"); // the hand decides until it lets go
+            if (!inHand && (other || DateTime.UtcNow > seekHold || Math.Abs(told - Model.Pos) < 2.5)) { posBase = x.Pos; posAt = x.At; rate = x.Rate; if (other) seekHold = DateTime.MinValue; }
             else { posBase = Model.Pos; posAt = DateTime.UtcNow; }
             if (other) hudUntil = DateTime.UtcNow.AddSeconds(4);
             Apply();
@@ -188,7 +189,7 @@ namespace Sidearm
             if (Opening) ms = 15;
             timer.Interval = ms;
             bool hud = Model.Look == "hud" && DateTime.UtcNow < hudUntil.AddMilliseconds(200);
-            timer.Enabled = Visible && (Model.Playing && Model.Look != "hud" || hud || Opening || Model.Open > 0 || Model.Look == "pulse" && Model.Level > 0.01 || DateTime.UtcNow < volUntil.AddMilliseconds(300));
+            timer.Enabled = Visible && (Model.Playing && Model.Look != "hud" || hud || Opening || Model.Open > 0 || Model.Look == "island" && Model.Over || Model.Look == "pulse" && Model.Level > 0.01 || DateTime.UtcNow < volUntil.AddMilliseconds(300));
         }
         bool Opening { get { return Model.Open != (wantOpen ? 1 : 0) || wantOpen != IslandWanted; } }
         /// <summary>Open once the pointer has rested on it for a moment, closed a little after it left: a pointer flying past does nothing.</summary>
