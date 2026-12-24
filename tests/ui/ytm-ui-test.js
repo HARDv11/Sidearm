@@ -41,10 +41,14 @@ const lay = document.querySelector('ytmusic-app-layout'), pb = document.querySel
 on('.next-button', () => { at = (at + 1) % 5; t = 0; fill(); }); on('.toggle-player-page-button', () => lay.toggleAttribute('player-page-open'));
 on('.repeat', () => pb.setAttribute('repeat-mode', { NONE: 'ALL', ALL: 'ONE', ONE: 'NONE' }[pb.getAttribute('repeat-mode')]));
 on('.like button', () => pb.querySelector('ytmusic-like-button-renderer').setAttribute('like-status', 'LIKE'));
+q.getState = () => ({ queue: { items: SONGS.map(s => ({ playlistPanelVideoRenderer: { videoId: s[0] } })), automixItems: [], selectedItemIndex: at, nextQueueItemId: 9 } });
+q.dispatch = a => { (window.__disp = window.__disp || []).push(a.type); if (a.type === 'MOVE_ITEM') { const cur = SONGS[at][0], x = SONGS.splice(a.payload.fromIndex, 1)[0]; SONGS.splice(a.payload.toIndex, 0, x); at = SONGS.findIndex(s => s[0] === cur); } if (a.type === 'REMOVE_ITEM') { SONGS.splice(a.payload, 1); if (a.payload < at) at--; } fill(); };
+window.order = () => SONGS.map(s => s[0]).join(); window.lag = ms => { mp.seekTo = x => setTimeout(() => { v.currentTime = x; }, ms); };
 window.where = () => ({ at, t: now(), vol, paused });
 </script></body></html>`;
 const WORDS = ['Місто ще спить під водою', 'Ніч тримає ліхтарі над рікою', 'і хтось іде мостом назустріч нам', 'Не гаси, не гаси це світло', 'хай горить, поки ми йдемо додому крізь туман', '', 'Кораблі з паперу пливуть', 'Вулиця тиха', 'і ранок стоїть на порозі'];
 function api(url, body) {
+  if (url.includes('get_search_suggestions')) return { c: ['mori calliope', 'mori calliope lofi', 'mori calliope end of a life'].map(x => ({ searchSuggestionRenderer: { suggestion: { runs: [{ text: x }] } } })) };
   if (url.includes('/next')) return { a: { browseId: 'MPLYt_x' }, b: { browseId: 'MPTR_x' } };
   if (body.browseId === 'MPLYt_x') return { x: { timedLyricsData: WORDS.map((s, i) => ({ lyricLine: s, cueRange: { startTimeMilliseconds: String(60000 + i * 11000), endTimeMilliseconds: String(70500 + i * 11000) } })) } };
   return { items: SONGS.map(s => ({ musicResponsiveListItemRenderer: { playlistItemData: { videoId: 'r' + s[0] }, flexColumns: [s[1], s[2]].map(x => ({ musicResponsiveListItemFlexColumnRenderer: { text: { runs: [{ text: x }] } } })) } })) };
@@ -82,7 +86,7 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
       if (w === 780) ok(look + ' says hello', (await posted(p, 'ytm-hello')).length === 1);
       const s = await text(p);
       ok(look + ' ' + w + ' shows the song', /Ранковий туман/i.test(s), s.slice(0, 200));
-      if (look !== 'radio') ok(look + ' ' + w + ' shows the line', s.includes('мостом'), s.slice(-300));
+      ok(look + ' ' + w + ' shows the line', s.includes('мостом'), s.slice(-300));
       const o = await wide(p); ok(look + ' ' + w + ' fits', o.length === 0, o.slice(0, 4));
       await p.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-${look}-${w}.png`) });
       await see(p); await p.context().close();
@@ -129,11 +133,47 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
   // plain
   await p.evaluate(() => __shell({ t: 'ytm', look: 'off', mini: false, levels: false, motion: 'full' })); await p.waitForTimeout(300);
   ok('plain leaves the site alone', await p.evaluate(() => !document.documentElement.classList.contains('sidearm-music') && __root.querySelector('.dock').hidden && __root.querySelector('.stage').hidden));
+  ok('and offers the way back', await p.evaluate(() => !__root.querySelector('.backb').hidden)); await see(p);
   // the shell look's other tabs, and the radio's channels
   const q = await open('shell', 520, 820);
   const tabs = await q.evaluate(() => __root.querySelectorAll('.tab').length); ok('lyrics, up next, related', tabs === 3, tabs);
   await q.evaluate(() => __root.querySelectorAll('.tab')[1].click()); await q.waitForTimeout(300); ok('up next lists the queue', (await text(q)).includes('Кава о третій')); await q.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-upnext.png`) });
+  // sorting: the fourth song dragged up under the first, then dropped songs
+  const grip = async i => q.evaluate(i => { const r = __root.querySelectorAll('.grip')[i].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, i);
+  await q.setViewportSize({ width: 520, height: 1100 }); await q.waitForTimeout(400);
+  { const a = await grip(3), b = await grip(1); await q.mouse.move(...a); await q.mouse.down(); await q.mouse.move(a[0], (a[1] + b[1]) / 2, { steps: 4 }); await q.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-sorting.png`) }); await q.mouse.move(...b, { steps: 4 }); await q.mouse.up(); await q.waitForTimeout(300); }
+  ok('the queue can be sorted', (await q.evaluate(() => order())) === 's1,s4,s2,s3,s5', await q.evaluate(() => order()));
+  await q.evaluate(() => __root.querySelectorAll('.drop')[0].click()); await q.waitForTimeout(300); ok('and a song taken out', (await q.evaluate(() => order())) === 's1,s2,s3,s5');
+  // seeking: shows at once although the site takes two seconds, and follows the drag
+  await q.evaluate(() => lag(2000));
+  const bar = await q.evaluate(() => { const r = __root.querySelector('.left > .sl').getBoundingClientRect(); return [r.x, r.y + r.height / 2, r.width]; });
+  const clock = () => q.evaluate(() => __root.querySelector('.times span').textContent);
+  await q.mouse.move(bar[0] + bar[2] * 0.2, bar[1]); await q.mouse.down(); await q.mouse.move(bar[0] + bar[2] * 0.5, bar[1], { steps: 5 }); ok('the clock follows the drag', (await clock()) === '1:47', await clock());
+  await q.mouse.up(); await q.waitForTimeout(500); ok('a seek shows at once', /^1:4[78]$/.test(await clock()), await clock()); await q.waitForTimeout(2200); ok('and stays there', /^1:(4[6-9]|5\d)$/.test(await clock()) && (await q.evaluate(() => where())).t > 105, await clock());
+  // volume in plain sight, search with suggestions
+  ok('a volume line', await q.evaluate(() => __root.querySelector('.volume .n').textContent) === '70');
+  await q.evaluate(() => { const i = __root.querySelector('.find input'); i.focus(); i.value = 'mori'; i.dispatchEvent(new Event('input')); }); await q.waitForTimeout(500);
+  ok('search suggests', await q.evaluate(() => __root.querySelectorAll('.hints button').length) === 3); await q.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-search.png`) });
+  await q.evaluate(() => __root.querySelector('.find input').blur()); await q.waitForTimeout(250);
   await q.evaluate(() => __root.querySelectorAll('.tab')[2].click()); await q.waitForTimeout(500); await q.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-related.png`) }); await see(q);
+  // the cinema's wave drags without touching the lines above; the others have the queue in a drawer; a deck key clacks and winds
+  await Promise.all(['cinema', 'scope', 'radio'].map(async look => {
+    const c = await open(look, 520, 820);
+    if (look === 'cinema') {
+      const r = await c.evaluate(() => { const r = __root.querySelector('.wave').getBoundingClientRect(); return [r.x, r.y + r.height / 2, r.width]; });
+      await c.mouse.move(r[0] + r[2] * 0.3, r[1]); await c.mouse.down(); await c.mouse.move(r[0] + r[2] * 0.75, r[1] - 200, { steps: 6 }); await c.mouse.up(); await c.waitForTimeout(200);
+      const t = (await c.evaluate(() => where())).t; ok('the wave drags', Math.abs(t - 160.5) < 3, t);
+      await c.evaluate(() => __root.querySelectorAll('.chip')[1].click()); await c.waitForTimeout(100); await c.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-sync.png`) });
+    }
+    if (look === 'radio') {
+      const k = await c.evaluate(() => { const r = __root.querySelectorAll('.key')[2].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), t0 = (await c.evaluate(() => where())).t;
+      await c.mouse.move(...k); await c.mouse.down(); await c.waitForTimeout(1000); await c.mouse.up(); await c.waitForTimeout(200);
+      const w = await c.evaluate(() => where()); ok('a held key winds on', w.at === 0 && w.t > t0 + 6, w); ok('deck keys clack', (await posted(c, 'ytm-sound')).length >= 2);
+    }
+    await c.evaluate(l => __root.querySelector('[title="' + l + '"]').click(), LANG === 'uk' ? 'Слова й черга' : 'Lyrics and queue'); await c.waitForTimeout(400);
+    ok(look + ' has the queue', (await c.evaluate(() => __root.querySelectorAll('.drawer .qrow').length)) === 5); await c.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-${look}-drawer.png`) });
+    await see(c); await c.context().close();
+  }));
   if (LANG === 'uk') ok('every word is translated', Object.keys(missing).length === 0, Object.keys(missing));
   await browser.close();
   console.log(JSON.stringify({ lang: LANG, checks: Object.keys(res).length, errors }));
