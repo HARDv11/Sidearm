@@ -761,9 +761,24 @@
     pill.classList.add('open');
     renderPanel(true);
     var g = place();
+    if (!wheelOn) askBack(g);
     if (!wheelOn) animateOpen(anim || cfg.anim, g); // first: it starts the room small, at the capsule
     S.reportLayout();
     settle();
+  }
+
+  // Frosted glass (Knight, 24 Dec). The strip and the page are separate engine windows, so a CSS blur can't see the page:
+  // the shell sends the piece under the panel once, already blurred down to a few pixels, and it stays put like Mica.
+  var backSeq = 0;
+  function askBack(g) {
+    panel.classList.remove('mica'); pill.classList.remove('mica'); panel.style.removeProperty('--back');
+    var k = window.devicePixelRatio || 1;
+    S.send({ type: 'islandBack', id: ++backSeq, x: Math.round(g.left * k), y: Math.round(g.top * k), w: Math.round(g.w * k), h: Math.round((panel.offsetHeight || 260) * k) });
+  }
+  function onBack(m) {
+    if (!open || wheelOn || m.id !== backSeq || !/^data:image\/png;base64,[\w+/=]+$/.test(m.img || '')) return;
+    panel.style.setProperty('--back', 'url(' + m.img + ')');
+    panel.classList.add('mica'); pill.classList.add('mica');
   }
 
   /** Every opening animation is over after ~0.7 s, whatever happened meanwhile (the window hidden, the strip asleep):
@@ -805,7 +820,7 @@
     panelMode = 'full';
     hoverPanel = false;
     panel.hidden = true;
-    panel.className = 'island-panel';
+    panel.className = 'island-panel'; panel.style.removeProperty('--back'); pill.classList.remove('mica'); backSeq++;
     panel.getAnimations().forEach(function (a) { a.cancel(); });
     fx.textContent = '';
     pill.classList.remove('open');
@@ -1072,6 +1087,7 @@
   document.addEventListener('sidearm-island', function (e) {
     var m = e.detail || {};
     if (m.type === 'island') onIsland(m);
+    else if (m.type === 'islandBack') onBack(m);
     else if (m.type === 'pocketAdd') {
       (m.items || []).forEach(function (it) { putInPocket(it, true); });
       if ((m.items || []).length) { sound('tick'); showFlash(T('In the pocket') + ' \u00B7 ' + pocket.length, 1500); }

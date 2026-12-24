@@ -15,8 +15,13 @@ namespace Sidearm
     internal sealed partial class MainForm
     {
         MiniPlayer mini;
+        // subtitles, the pulse and the arc beside the main look: windows of their own that let every click through
+        readonly Dictionary<string, MiniPlayer> miniExtras = new Dictionary<string, MiniPlayer>();
+        AudioMeter miniMeter;
+        IEnumerable<MiniPlayer> Minis() { return (mini == null ? new MiniPlayer[0] : new[] { mini }).Concat(miniExtras.Values).ToList(); }
+        bool MiniExtra(string look) { return S.miniLook != look && (look == "subs" ? S.miniSubs : look == "pulse" ? S.miniPulse : look == "hud" && S.miniArc); }
         bool miniOn, miniGhost;
-        string miniArt = "", miniSongKey = "";
+        string miniArt = "";
         // what YouTube Music last said about its song, by tab
         sealed class YtmInfo { public string Id = "", LyricsId = ""; public bool Like; public string Repeat = "NONE", Next = ""; public double Offset; public List<KeyValuePair<double, string>> Lines = new List<KeyValuePair<double, string>>(); }
         readonly Dictionary<int, YtmInfo> ytm = new Dictionary<int, YtmInfo>();
@@ -24,7 +29,7 @@ namespace Sidearm
 
         static bool IsYtm(Tab t) { return t != null && HostOf(t.Url) == "music.youtube.com"; }
         IEnumerable<Tab> EveryTab { get { return tabs.Concat(PoppedTabs).Where(t => !t.Closed); } }
-        bool MiniWantsLevels { get { return miniOn && !miniGhost && (S.miniLook == "pulse" || S.miniLook == "island"); } }
+        bool MiniWantsLevels { get { return miniOn && (S.miniLook == "pulse" || S.miniLook == "island" || S.miniPulse); } }
 
         bool miniByHolster;
         /// <summary>The ghost key also belongs to a mini-player that can be clicked: ghosted, it has no other way back.</summary>
@@ -68,7 +73,11 @@ namespace Sidearm
                     x.Id = Json.Str(m, "id") ?? ""; x.Like = Json.Bool(m, "like"); x.Repeat = Json.Str(m, "repeat") ?? "NONE"; x.Next = Trim(Json.Str(m, "next") ?? "", 120);
                     UpdateMini();
                     break;
-                case "ytm-level": if (mini != null && MiniWantsLevels) mini.SetLevel(Clamp(Json.Num(m, "v", 0), 0, 100) / 100); break;
+                case "ytm-level": if (MiniWantsLevels) foreach (var w in Minis()) w.SetLevel(Clamp(Json.Num(m, "v", 0), 0, 100) / 100); break;
+                case "ytm-sound": // the cassette deck's keys, and nothing else
+                    string snd = Json.Str(m, "v") ?? "";
+                    if (snd.StartsWith("deck", StringComparison.Ordinal) && Array.IndexOf(Sounds.Names, snd) >= 0) Sounds.Play(snd);
+                    break;
                 case "ytm-tr": TranslateLyrics(tab, m); break;
                 case "ytm-log": Log.Info("YouTube Music: " + Trim(Json.Str(m, "text") ?? "", 240)); break;
             }
@@ -134,9 +143,12 @@ namespace Sidearm
                 {
                     Log.Info("Mini-player off: " + mini.Cost);
                     var w = mini; mini = null;
-                    miniArt = miniSongKey = "";
+                    miniArt = "";
                     var img = w.Model.Cover;
                     w.Dispose();
+                    foreach (var k in miniExtras.Values) k.Dispose();
+                    miniExtras.Clear();
+                    if (miniMeter != null) { miniMeter.Dispose(); miniMeter = null; }
                     if (img != null) img.Dispose();
                 }
                 if (!Visible) RegisterGhostHotkey(AnyFloatShown());
@@ -155,31 +167,51 @@ namespace Sidearm
             try
             {
                 var x = NowPlaying;
-                if (x == null) { if (mini != null && mini.Visible) { mini.Hide(); if (!Visible) RegisterGhostHotkey(AnyFloatShown()); } return; }
+                if (x == null) { if (mini != null && mini.Visible) { foreach (var w in Minis()) w.Hide(); if (!Visible) RegisterGhostHotkey(AnyFloatShown()); } return; }
+                if (miniMeter == null) miniMeter = new AudioMeter(WebViewPids);
                 if (mini == null)
                 {
-                    mini = new MiniPlayer { Places = S.miniPlaces ?? "", Area = Screen.FromControl(this).Bounds };
+                    mini = NewMini(Screen.FromControl(this).Bounds);
                     mini.Command += OnMiniCommand;
-                    mini.PlacesChanged += () => { S.miniPlaces = mini.Places; SaveSettingsSoon(); };
+                    mini.PlacesChanged += () => { S.miniPlaces = mini.Places; foreach (var w in miniExtras.Values) { w.Area = mini.Area; w.Apply(); } SaveSettingsSoon(); };
                     mini.SetLook(S.miniLook, false);
                 }
-                mini.Motion = MotionLevel; mini.Model.Hint = S.ghostHotkey;
+                foreach (var look in new[] { "subs", "pulse", "hud" })
+                {
+                    MiniPlayer w; bool has = miniExtras.TryGetValue(look, out w), want = MiniExtra(look);
+                    if (has && !want) { miniExtras.Remove(look); w.Dispose(); }
+                    else if (want && !has)
+                    {
+                        miniExtras[look] = w = NewMini(mini.Area);
+                        w.Model.Cover = mini.Model.Cover; w.Model.C1 = mini.Model.C1; w.Model.C2 = mini.Model.C2; w.Model.C3 = mini.Model.C3;
+                        w.SetLook(look, false);
+                    }
+                }
                 var tab = EveryTab.FirstOrDefault(t => t.Id == x.TabId);
                 bool music = IsYtm(tab);
                 YtmInfo y = null;
                 if (music) ytm.TryGetValue(tab.Id, out y);
-                string key = x.TabId + "|" + x.Title + "|" + x.Artist;
-                if (key != miniSongKey) miniSongKey = key;
                 // the words of the song before mustn't show under this one: both ids have to agree
                 bool same = y != null && y.LyricsId.Length > 0 && (y.Id.Length == 0 || y.Id == y.LyricsId);
-                mini.Model.Lines = same ? y.Lines : new List<KeyValuePair<double, string>>();
-                mini.Model.Offset = same ? y.Offset : 0;
-                mini.Model.Like = y != null && y.Like; mini.Model.Repeat = y != null ? y.Repeat : "NONE"; mini.Model.Next = y != null ? y.Next : "";
                 if (x.Art != miniArt) { miniArt = x.Art; LoadMiniCover(x.Art); }
-                mini.SetSong(x, music);
-                if (!mini.Visible) { mini.Show(); if (!Visible) RegisterGhostHotkey(AnyFloatShown()); }
+                foreach (var w in Minis())
+                {
+                    w.Motion = MotionLevel; w.Model.Hint = S.ghostHotkey;
+                    w.Model.Lines = same ? y.Lines : new List<KeyValuePair<double, string>>();
+                    w.Model.Offset = same ? y.Offset : 0;
+                    w.Model.Like = y != null && y.Like; w.Model.Repeat = y != null ? y.Repeat : "NONE"; w.Model.Next = y != null ? y.Next : "";
+                    w.SetSong(x, music);
+                    if (!w.Visible) { w.Show(); if (w == mini && !Visible) RegisterGhostHotkey(AnyFloatShown()); }
+                }
             }
             catch (Exception ex) { Log.Error("Mini-player", ex); }
+        }
+
+        MiniPlayer NewMini(Rectangle area)
+        {
+            var w = new MiniPlayer { Places = S.miniPlaces ?? "", Area = area, Meter = () => miniMeter != null ? miniMeter.Level() : -1 };
+            w.SetPin(S.miniPin);
+            return w;
         }
 
         async void LoadMiniCover(string url)
@@ -190,7 +222,7 @@ namespace Sidearm
                 if (IsWebUrl(url))
                 {
                     // Google's picture servers scale and pick the format: a small JPEG, which GDI+ can read
-                    string small = System.Text.RegularExpressions.Regex.Replace(url, @"=w\d+-h\d+(-[^?]*)?$", "=w226-h226-l90-rj");
+                    string small = System.Text.RegularExpressions.Regex.Replace(url, @"=w\d+-h\d+(-[^?]*)?$", "=w420-h420-l90-rj");
                     // YouTube's covers may be WebP, which GDI+ can't read: the same picture is there as a JPEG
                     small = System.Text.RegularExpressions.Regex.Replace(small, @"^(https?://i\d?\.ytimg\.com)/vi_webp/([^/]+)/([^/.?]+)\.webp.*$", "$1/vi/$2/$3.jpg");
                     pic = await Task.Run(() =>
@@ -206,7 +238,7 @@ namespace Sidearm
                                 ms.Position = 0;
                                 using (var full = Image.FromStream(ms))
                                 {
-                                    double k = Math.Min(1.0, 300.0 / Math.Min(full.Width, full.Height)); // kept small in memory
+                                    double k = Math.Min(1.0, 420.0 / Math.Min(full.Width, full.Height)); // kept small in memory
                                     return new Bitmap(full, Math.Max(1, (int)(full.Width * k)), Math.Max(1, (int)(full.Height * k)));
                                 }
                             }
@@ -218,10 +250,9 @@ namespace Sidearm
             catch (Exception ex) { Log.Info("Mini-player: no cover from " + HostOf(url) + (url.IndexOf("webp", StringComparison.OrdinalIgnoreCase) >= 0 ? " (WebP)" : "") + ": " + ex.Message); }
             if (mini == null || miniArt != url) { if (pic != null) pic.Dispose(); return; }
             var old = mini.Model.Cover;
-            mini.Model.Cover = pic;
             if (cols == null) cols = new[] { AccentColor, Color.FromArgb(0x3A, 0x3F, 0x55), Color.FromArgb(0xE8, 0xD9, 0xA8) };
-            mini.Model.C1 = cols[0]; mini.Model.C2 = cols[1]; mini.Model.C3 = cols[2];
-            mini.Apply();
+            foreach (var w in Minis()) { w.Model.Cover = pic; w.Model.C1 = cols[0]; w.Model.C2 = cols[1]; w.Model.C3 = cols[2]; }
+            foreach (var w in Minis()) w.Apply();
             if (old != null) old.Dispose();
         }
 
@@ -233,12 +264,16 @@ namespace Sidearm
                 case "close": BeginInvoke(new Action(() => SetMini(false))); break;
                 case "ghost": SetMiniGhost(!miniGhost, true); break;
                 case "size": SetMiniLook(S.miniLook == "compact" ? "expanded" : "compact"); break;
+                case "pin":
+                    if (S.Set("miniPin", !S.miniPin)) { SaveSettingsSoon(); ApplySetting("miniPin"); PushSettingsSnapshot(); }
+                    break;
                 case "menu": BeginInvoke(new Action(ShowMiniMenu)); break;
                 case "back": if (x != null) BackToMusic(x.TabId); break;
                 case "volume":
                     if (x == null || x.Volume < 0) return;
                     x.Volume = Math.Max(0, Math.Min(100, x.Volume + (int)v)); // quick turns add up before the page answers
                     OnMediaCommand(new Dictionary<string, object> { { "a", "volume" }, { "v", x.Volume } });
+                    foreach (var w in Minis()) if (w == mini || w.Model.Look == "hud") w.ShowVolume(x.Volume);
                     break;
                 default: OnMediaCommand(new Dictionary<string, object> { { "a", op }, { "v", v } }); break;
             }
@@ -282,15 +317,28 @@ namespace Sidearm
         void ShowMiniMenu()
         {
             if (mini == null) return;
-            var menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
+            var menu = MenuSkin.Menu(mini.Model.C1, Native.Scale(mini.Handle));
+            mini.MenuOpen = true;
             FillMiniLooks(menu.Items);
             menu.Items.Add(new ToolStripSeparator());
+            MiniSwitch(menu.Items, "miniSubs", "And subtitles", S.miniSubs, "subs");
+            MiniSwitch(menu.Items, "miniPulse", "And the pulse", S.miniPulse, "pulse");
+            MiniSwitch(menu.Items, "miniArc", "And the arc on a new song", S.miniArc, "hud");
+            menu.Items.Add(new ToolStripSeparator());
+            MiniSwitch(menu.Items, "miniPin", "Keep over other windows", S.miniPin, null);
             menu.Items.Add(Lang.T("Ghost: only the words, clicks go to the game"), null, (s, e) => BeginInvoke(new Action(() => SetMiniGhost(true, true))));
             menu.Items.Add(Lang.T("Back to Sidearm"), null, (s, e) => BeginInvoke(new Action(() => OnMiniCommand("back", 0))));
             menu.Items.Add(Lang.T("Close"), null, (s, e) => BeginInvoke(new Action(() => SetMini(false))));
-            menu.Closed += (s, e) => BeginInvoke(new Action(menu.Dispose));
+            menu.Closed += (s, e) => { if (mini != null) mini.MenuOpen = false; BeginInvoke(new Action(menu.Dispose)); };
             Native.SetForegroundWindow(mini.Handle); // or the menu wouldn't close on a click elsewhere
             menu.Show(Cursor.Position);
+        }
+
+        void MiniSwitch(ToolStripItemCollection items, string setting, string text, bool on, string look)
+        {
+            var it = new ToolStripMenuItem(Lang.T(text)) { Checked = on || look == S.miniLook, Enabled = look != S.miniLook };
+            it.Click += (s, e) => BeginInvoke(new Action(() => { if (S.Set(setting, !on)) { SaveSettingsSoon(); ApplySetting(setting); PushSettingsSnapshot(); } }));
+            items.Add(it);
         }
 
         void FillMiniLooks(ToolStripItemCollection items)
@@ -315,7 +363,7 @@ namespace Sidearm
         void ApplyMiniLook()
         {
             miniGhost = false;
-            if (mini != null) mini.SetLook(S.miniLook, false);
+            if (mini != null) { mini.SetLook(S.miniLook, false); UpdateMini(); }
             if (!Visible) RegisterGhostHotkey(AnyFloatShown());
             PushYtm();
         }

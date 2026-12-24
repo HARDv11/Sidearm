@@ -54,6 +54,10 @@ namespace Sidearm
         public string ytmLook { get; set; }        // 1.0: YouTube Music: shell, scope, cinema, radio or off (the site as it is)
         public string miniLook { get; set; }       // 1.0: the mini-player over the game: one of MiniPaint.Looks
         public string miniPlaces { get; set; }     // 1.0: where each look was dragged to, "compact:x,y;vinyl:x,y"
+        public bool miniPin { get; set; }          // 1.0: it stays over every other window
+        public bool miniSubs { get; set; }         // 1.0: subtitles, the pulse and the arc can come along with any look
+        public bool miniPulse { get; set; }
+        public bool miniArc { get; set; }
         public bool miniAuto { get; set; }         // 1.0: comes up by itself when you holster with music on
         public string tabsPosition { get; set; }   // top or bottom
         public string zenPath { get; set; }        // old name of browserPath, read once and moved
@@ -156,7 +160,7 @@ namespace Sidearm
             claudeOpenIn = "app"; // app = Claude desktop app, tab = a Sidearm tab, browser = your default browser
             theme = "dark";
             motion = "auto"; sounds = true; soundVolume = 60; island = true; islandAnim = "morph";
-            ytmLook = "shell"; miniLook = "compact"; miniPlaces = "";
+            ytmLook = "shell"; miniLook = "compact"; miniPlaces = ""; miniPin = true;
             islandAnimRaven = "seal"; islandAnimShot = "shell"; islandAnimDownload = "scroll"; islandAnimCopied = "ink"; islandAnimTimer = "lock";
             tabsPosition = "top";
             zenPath = "";

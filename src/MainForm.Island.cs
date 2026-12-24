@@ -32,6 +32,37 @@ namespace Sidearm
             PostToUi(m);
         }
 
+        // ───────────── the frosted panel ─────────────
+
+        /// <summary>The piece of the page under the open panel, blurred down to 40 × 40 pixels. Taken once per opening, kept nowhere;
+        /// the engine's own preview, because a DevTools picture at another scale makes the page flicker.</summary>
+        async void SendIslandBack(Dictionary<string, object> m)
+        {
+            try
+            {
+                var tab = active; var v = tab != null ? tab.View : null;
+                if (v == null || v.CoreWebView2 == null || !v.Visible || ui == null) return;
+                var want = new Rectangle((int)Json.Num(m, "x", 0) + ui.Left - v.Left, (int)Json.Num(m, "y", 0) + ui.Top - v.Top, (int)Clamp(Json.Num(m, "w", 0), 1, 4000), (int)Clamp(Json.Num(m, "h", 0), 1, 4000));
+                int id = (int)Json.Num(m, "id", 0), vw = Math.Max(1, v.Width);
+                using (var ms = new MemoryStream())
+                {
+                    await v.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, ms);
+                    string img = await Task.Run(() =>
+                    {
+                        ms.Position = 0;
+                        using (var page = Image.FromStream(ms, false, false))
+                        {
+                            float k = (float)page.Width / vw; // the preview may have another scale
+                            using (var b = MiniPaint.Blur(page, new RectangleF(want.X * k, want.Y * k, want.Width * k, want.Height * k)))
+                            using (var o = new MemoryStream()) { b.Save(o, ImageFormat.Png); return Convert.ToBase64String(o.ToArray()); }
+                        }
+                    });
+                    PostToUi(new { type = "islandBack", id = id, img = "data:image/png;base64," + img });
+                }
+            }
+            catch (Exception ex) { Log.Info("Island: no frosted background: " + ex.Message); } // stays black, as before
+        }
+
         // ───────────── downloads (the page's own, not the download box) ─────────────
 
         int downloadSeq;

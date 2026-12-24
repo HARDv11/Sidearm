@@ -14,31 +14,58 @@ namespace Sidearm
     internal sealed class MiniPlayer : LayeredForm
     {
         public readonly MiniModel Model = new MiniModel();
-        readonly Timer timer = new Timer();
+        readonly Timer timer = new Timer(), keep = new Timer { Interval = 1500 };
         readonly ToolTip tip = new ToolTip { InitialDelay = 500, ShowAlways = true };
         List<MiniZone> zones = new List<MiniZone>();
-        DateTime posAt = DateTime.UtcNow, hudUntil = DateTime.MinValue, leftAt = DateTime.MinValue;
+        DateTime posAt = DateTime.UtcNow, hudUntil = DateTime.MinValue, leftAt = DateTime.MinValue, overAt = DateTime.MinValue, stepAt = DateTime.UtcNow, seekHold = DateTime.MinValue, volUntil = DateTime.MinValue;
         double posBase, rate = 1;
         string drawn = "", down;
         Point press, start;
-        bool moving, transparent;
+        bool moving, transparent, wantOpen, ticks;
+        double handAt, handFrom, handTurn; // the record in the hand: the last angle, where the song was, how far it has been turned
         long frames, drawTicks, slow;
         public string Motion = "full";
         public Rectangle Area;                      // the screen it lives on
         public string Places = "";                  // where each look was dragged to: "compact:x,y;vinyl:x,y"
-        public event Action<string, double> Command; // toggle, prev, next, seek, volume, like, shuffle, repeat, back, ghost, close, menu
+        public event Action<string, double> Command; // toggle, prev, next, seek, volume, like, shuffle, repeat, back, ghost, pin, close, menu
         public event Action PlacesChanged;
+        public Func<double> Meter;                  // how loud Sidearm is now, 0-1; -1 when only the page can say
+        public bool MenuOpen;                       // its own menu must stay above it
 
         public MiniPlayer()
         {
             Text = "Sidearm · mini-player";
             Area = Screen.PrimaryScreen.Bounds;
             timer.Tick += (s, e) => Step();
+            keep.Tick += (s, e) => StayOnTop();
         }
 
         protected override CreateParams CreateParams
         {
-            get { var cp = base.CreateParams; if (transparent) cp.ExStyle |= 0x20; return cp; } // WS_EX_TRANSPARENT: clicks go to the game
+            get { var cp = base.CreateParams;
+                if (transparent) cp.ExStyle |= 0x20; // WS_EX_TRANSPARENT: clicks go to the game
+                if (Model != null && Model.Pinned) cp.ExStyle |= 8; else cp.ExStyle &= ~8; // WS_EX_TOPMOST: a form shown without activation doesn't get it from TopMost
+                return cp; }
+        }
+
+        // ───────────── over the other windows ─────────────
+
+        /// <summary>Pinned stays over everything; unpinned is a window like any other.</summary>
+        public void SetPin(bool on)
+        {
+            bool other = Model.Pinned != on;
+            Model.Pinned = on;
+            if (IsHandleCreated && (other || on)) Lift(on ? Native.HWND_TOPMOST : new IntPtr(-2));
+            keep.Enabled = on && Visible;
+            drawn = ""; Step();
+        }
+        void Lift(IntPtr after) { Native.SetWindowPos(Handle, after, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE); }
+
+        /// <summary>A game or another "always on top" window may have climbed over it: back up, but only when something really covers it.</summary>
+        void StayOnTop()
+        {
+            if (!Model.Pinned || !Visible || MenuOpen || down != null) return;
+            if (Native.CoveredByOthers(Handle)) Lift(Native.HWND_TOPMOST);
         }
 
         void Fire(string op, double v) { var h = Command; if (h != null) h(op, v); }
@@ -52,7 +79,11 @@ namespace Sidearm
             Model.Title = x.Title; Model.Artist = x.Artist; Model.Album = x.Album;
             Model.Playing = x.Playing; Model.Dur = x.Dur; Model.Music = music;
             Model.CanNext = x.CanNext || music; Model.CanPrev = x.CanPrev || music;
-            posBase = x.Pos; posAt = x.At; rate = x.Rate;
+            Model.Volume = x.Volume;
+            // just wound: the page may still report the old moment for a second, which made the line jump back
+            double told = x.Pos + (x.Playing ? (DateTime.UtcNow - x.At).TotalSeconds * x.Rate : 0); Now();
+            if (other || DateTime.UtcNow > seekHold || Math.Abs(told - Model.Pos) < 2.5) { posBase = x.Pos; posAt = x.At; rate = x.Rate; if (other) seekHold = DateTime.MinValue; }
+            else { posBase = Model.Pos; posAt = DateTime.UtcNow; }
             if (other) hudUntil = DateTime.UtcNow.AddSeconds(4);
             Apply();
         }
@@ -60,7 +91,7 @@ namespace Sidearm
         public void SetLook(string look, bool ghost)
         {
             Model.Look = Array.IndexOf(MiniPaint.Looks, look) >= 0 ? look : "compact";
-            Model.Ghost = ghost; Model.Hover = false; Model.Hot = -1;
+            Model.Ghost = ghost; Model.Hot = -1; Model.HotOp = ""; Model.Open = 0; wantOpen = false; Model.Turning = false; down = null;
             hudUntil = DateTime.UtcNow.AddSeconds(4); // so picking the arc shows it at once
             Apply();
         }
@@ -69,7 +100,7 @@ namespace Sidearm
         public void Apply()
         {
             Now();
-            if (transparent != Model.Passive) { transparent = Model.Passive; if (IsHandleCreated) UpdateStyles(); }
+            if (transparent != Model.Passive) { transparent = Model.Passive; if (IsHandleCreated) { UpdateStyles(); if (Model.Pinned) Lift(Native.HWND_TOPMOST); } }
             drawn = "";
             Place();
             Pace();
@@ -92,7 +123,7 @@ namespace Sidearm
             switch (look)
             {
                 case "island": p = new Point(area.X + (area.Width - size.Width) / 2, area.Y + (int)(12 * scale)); break;
-                case "hud": p = new Point(area.X + (area.Width - size.Width) / 2, area.Y + area.Height / 2 - (int)Math.Round(112 * scale)); break; // the arc's middle on the crosshair
+                case "hud": p = new Point(area.X + (area.Width - size.Width) / 2, area.Y + area.Height / 2 - (int)Math.Round(128 * scale)); break; 
                 case "vinyl": p = new Point(area.Right - size.Width, area.Y + area.Height / 5); break;
                 case "tab": p = new Point(area.X, area.Y + area.Height / 5); break;
                 case "subs": p = new Point(area.X + (area.Width - size.Width) / 2, area.Bottom - size.Height - area.Height / 14); break;
@@ -127,11 +158,20 @@ namespace Sidearm
             if (moving) return;
             Model.Wide = Area.Width;
             var size = MiniPaint.Want(Model, Dpi);
-            var at = Home(PlaceKey, size, Area, Dpi, Places);
-            if (Model.Look == "island" && Model.Hover) at = new Point(Math.Max(Area.X, Math.Min(Area.Right - size.Width, Left + Width / 2 - size.Width / 2)), Top); // opens where it is
+            Point at;
+            if (Model.Look == "island" && !Model.Ghost)
+            {
+                // the place is the capsule's; the window is as big as the open island and mostly empty
+                var pill = PillSize; at = Home("island", pill, Area, Dpi, Places);
+                int x = Math.Max(Area.X, Math.Min(Area.Right - size.Width, at.X + pill.Width / 2 - size.Width / 2)), y = Math.Max(Area.Y, Math.Min(Area.Bottom - size.Height, at.Y));
+                Model.PillX = (float)((at.X - x) / Dpi); Model.PillY = (float)((at.Y - y) / Dpi);
+                at = new Point(x, y);
+            }
+            else at = Home(PlaceKey, size, Area, Dpi, Places);
             var b = new Rectangle(at, size);
             if (b != Bounds) Bounds = b;
         }
+        Size PillSize { get { return new Size((int)Math.Round(MiniPaint.Pill.Width * Dpi), (int)Math.Round(MiniPaint.Pill.Height * Dpi)); } }
 
         // ───────────── pace ─────────────
 
@@ -139,32 +179,50 @@ namespace Sidearm
         {
             bool still = Motion != "full";
             int ms = 250; // a clock and a line of text need no more
-            if (Model.Look == "subs" && !still) ms = 66;
-            else if (Model.Look == "vinyl" && !still) ms = 42;
-            else if (Model.Look == "pulse" || Model.Look == "island" && !Model.Ghost && !still) ms = 80;
-            else if (Model.Look == "hud" && DateTime.UtcNow < hudUntil) ms = 50;
-            if (slow > 40) ms = Math.Max(ms, 160); // this PC draws it slowly: fewer pictures
+            if (Model.Look == "subs" && !still) ms = 50;
+            else if (Model.Look == "vinyl" && !still) ms = 33;
+            else if (Model.Look == "pulse") ms = 33;
+            else if (Model.Look == "island" && !Model.Ghost && !still) ms = 66;
+            else if (Model.Look == "hud" && DateTime.UtcNow < hudUntil) ms = 33;
+            if (slow > 40) ms = Math.Max(ms, 120); // this PC draws it slowly: fewer pictures
+            if (Opening) ms = 15;
             timer.Interval = ms;
             bool hud = Model.Look == "hud" && DateTime.UtcNow < hudUntil.AddMilliseconds(200);
-            timer.Enabled = Visible && (Model.Playing && Model.Look != "hud" || hud || Model.Hover);
+            timer.Enabled = Visible && (Model.Playing && Model.Look != "hud" || hud || Opening || Model.Open > 0 || Model.Look == "pulse" && Model.Level > 0.01 || DateTime.UtcNow < volUntil.AddMilliseconds(300));
+        }
+        bool Opening { get { return Model.Open != (wantOpen ? 1 : 0) || wantOpen != IslandWanted; } }
+        /// <summary>Open once the pointer has rested on it for a moment, closed a little after it left: a pointer flying past does nothing.</summary>
+        bool IslandWanted
+        {
+            get
+            {
+                if (Model.Look != "island" || Model.Ghost) return false;
+                if (MenuOpen || moving || down != null) return wantOpen;
+                return Model.Over ? wantOpen || (DateTime.UtcNow - overAt).TotalMilliseconds > 110 : wantOpen && (DateTime.UtcNow - leftAt).TotalMilliseconds < 320;
+            }
         }
 
         void Step()
         {
             if (!Visible || IsDisposed) return;
             Now();
-            if (Model.Look == "vinyl" && Model.Playing && Motion == "full") Model.Spin = (Model.Spin + 200f * timer.Interval / 1000f) % 360; // 33 turns a minute
+            var now = DateTime.UtcNow; double gone = Math.Min(0.1, (now - stepAt).TotalSeconds); stepAt = now;
+            if (Model.Look == "vinyl" && Model.Playing && !Model.Turning && Motion == "full") Model.Spin = (float)((Model.Spin + 40 * gone) % 360); // calm: a real 33 looked frantic this small
             if (Model.Look == "hud")
             {
-                double left = (hudUntil - DateTime.UtcNow).TotalMilliseconds;
+                double left = (hudUntil - now).TotalMilliseconds;
                 Model.Fade = Motion == "off" ? (left > 0 ? 1 : 0) : Math.Max(0, Math.Min(1, left / 500));
                 if (left < -200) timer.Stop();
             }
-            if (Model.Hover && Model.Look == "island" && leftAt != DateTime.MinValue && (DateTime.UtcNow - leftAt).TotalMilliseconds > 350 && !Bounds.Contains(MousePosition))
+            if (Model.Look == "island")
             {
-                leftAt = DateTime.MinValue; Model.Hover = false; Model.Hot = -1; Place(); Pace();
+                wantOpen = IslandWanted;
+                if (Model.Open != (wantOpen ? 1 : 0)) { Model.Open = Motion == "off" ? (wantOpen ? 1 : 0) : (float)Math.Max(0, Math.Min(1, Model.Open + (wantOpen ? gone / 0.24 : -gone / 0.18))); ticks = true; }
+                else if (ticks && !Opening) { ticks = false; Pace(); }
             }
-            Model.ShowHint = Model.Ghost && Model.Hint.Length > 0 && DateTime.UtcNow < hudUntil;
+            if (Meter != null && (Model.Look == "pulse" || Model.Look == "island")) { double v = Model.Playing ? Meter() : 0; if (v >= 0) Model.Level = v > Model.Level ? Model.Level * 0.35 + v * 0.65 : Model.Level * 0.86 + v * 0.14; }
+            Model.ShowHint = Model.Ghost && Model.Hint.Length > 0 && now < hudUntil;
+            Model.ShowVol = now < volUntil;
             var key = Key();
             if (key == drawn) return;
             drawn = key;
@@ -175,12 +233,12 @@ namespace Sidearm
         string Key()
         {
             var m = Model;
-            string k = m.Look + m.Ghost + m.ShowHint + m.Hover + m.Hot + m.Playing + m.Like + m.Repeat + m.LineAt + m.Title + "|" + (m.Cover != null ? m.Cover.GetHashCode() : 0) + "|" + m.C1.ToArgb() + Width + "x" + Height;
-            if (m.Look == "vinyl") return k + m.Spin + (int)(m.Frac * 200);
-            if (m.Look == "hud") return k + m.Fade.ToString("0.00");
-            if (m.Look == "pulse") return k + (int)(m.Level * 40);
-            if (m.Look == "subs") return k + (Motion == "full" ? (int)(m.Pos * 15) : 0);
-            if (m.Look == "island") k += (int)(m.Level * 12);
+            string k = m.Look + m.Ghost + m.ShowHint + m.Over + m.Pinned + m.Hot + m.HotOp + (m.ShowVol ? m.Volume : -1) + m.Turning + m.Playing + m.Like + m.Repeat + m.LineAt + m.Title + "|" + (m.Cover != null ? m.Cover.GetHashCode() : 0) + "|" + m.C1.ToArgb() + Width + "x" + Height;
+            if (m.Look == "vinyl") return k + m.Spin.ToString("0.0") + (int)(m.Frac * 200) + (m.Turning ? (int)m.Pos : 0);
+            if (m.Look == "hud") return k + m.Fade.ToString("0.00") + (int)m.Pos + m.Volume;
+            if (m.Look == "pulse") return k + (int)(m.Level * 120);
+            if (m.Look == "subs") return k + (Motion == "full" ? (int)(m.Pos * 20) : 0);
+            if (m.Look == "island") k += (int)(m.Level * 14) + "o" + m.Open.ToString("0.000");
             return k + (int)m.Pos;
         }
 
@@ -197,20 +255,38 @@ namespace Sidearm
 
         public void SetLevel(double v)
         {
+            if (Meter != null && Meter() >= 0) return; // Windows knows better, and in time
             Model.Level = v > Model.Level ? v : Model.Level * 0.7 + v * 0.3;
         }
 
-        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); drawn = ""; if (Visible) { Place(); Pace(); } else timer.Stop(); }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); drawn = ""; stepAt = DateTime.UtcNow; keep.Enabled = Visible && Model.Pinned; if (Visible) { Place(); Pace(); if (Model.Pinned) Lift(Native.HWND_TOPMOST); } else timer.Stop(); }
 
         // ───────────── the mouse ─────────────
 
         int Hit(Point p) { for (int i = 0; i < zones.Count; i++) if (zones[i].R.Contains(p)) return i; return -1; }
 
+        /// <summary>The pointer's angle around the record's middle, in degrees.</summary>
+        double Angle(Point p) { return Math.Atan2(p.Y - MiniPaint.DiscY * Dpi, p.X - MiniPaint.DiscX * Dpi) * 180 / Math.PI; }
+        internal const double SecondsATurn = 24;
+        internal static double Shortest(double d) { return ((d + 540) % 360 + 360) % 360 - 180; }
+
+        /// <summary>The record follows the hand; one whole turn is 24 seconds of the song, either way.</summary>
+        void Turn(Point p)
+        {
+            double a = Angle(p), d = Shortest(a - handAt);
+            handAt = a; handTurn += d;
+            double to = Math.Max(0, Math.Min(Model.Dur, handFrom + handTurn / 360 * SecondsATurn));
+            handTurn = (to - handFrom) / SecondsATurn * 360; // at either end it doesn't wind up any further
+            Model.Spin = (float)(((Model.Spin + d) % 360 + 360) % 360);
+            posBase = to; posAt = DateTime.UtcNow; Model.Pos = to;
+            Step();
+        }
+
         void Seek(Point p)
         {
             var z = zones.FirstOrDefault(x => x.Op == "seek");
             if (z == null || Model.Dur <= 0) return;
-            double to = Math.Max(0, Math.Min(1, (p.X - z.R.X) / z.R.Width)) * Model.Dur;
+            double to = Math.Max(0, Math.Min(1, Model.Look == "tab" ? (p.Y - z.R.Y) / z.R.Height : (p.X - z.R.X) / z.R.Width)) * Model.Dur;
             posBase = to; posAt = DateTime.UtcNow;
             Step();
         }
@@ -218,15 +294,17 @@ namespace Sidearm
         protected override void OnMouseEnter(EventArgs e)
         {
             base.OnMouseEnter(e);
-            leftAt = DateTime.MinValue;
-            if (Model.Look == "island" && !Model.Hover && !moving) { Model.Hover = true; Place(); Pace(); drawn = ""; Step(); }
+            if (!Model.Over) { Model.Over = true; overAt = DateTime.UtcNow; }
+            Pace(); Step();
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
+            if (down != null) return;
             leftAt = DateTime.UtcNow;
-            if (Model.Hot != -1) { Model.Hot = -1; Step(); }
+            Model.Over = false; Model.Hot = -1; Model.HotOp = "";
+            Pace(); Step();
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -236,13 +314,20 @@ namespace Sidearm
             int h = Hit(e.Location);
             down = h >= 0 ? zones[h].Op : "";
             press = MousePosition; start = Location;
+            if (!Model.Pinned) Lift(IntPtr.Zero); // a click brings an unpinned one to the front
             if (down == "seek") Seek(e.Location);
+            if (down == "turn")
+            {
+                if (Model.Dur <= 0) { down = ""; return; }
+                Now(); handAt = Angle(e.Location); handFrom = Model.Pos; handTurn = 0; Model.Turning = true; Step();
+            }
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
             if (down == "seek") { Seek(e.Location); return; }
+            if (down == "turn") { Turn(e.Location); return; }
             if (down != null)
             {
                 var at = MousePosition;
@@ -253,8 +338,8 @@ namespace Sidearm
             }
             int h = Hit(e.Location);
             if (h == Model.Hot) return;
-            Model.Hot = h;
-            Cursor = h >= 0 ? Cursors.Hand : Cursors.Default;
+            Model.Hot = h; Model.HotOp = h >= 0 ? zones[h].Op : "";
+            Cursor = h < 0 ? Cursors.Default : zones[h].Op == "turn" ? Cursors.SizeAll : Cursors.Hand;
             tip.SetToolTip(this, h >= 0 && zones[h].Tip.Length > 0 ? Lang.T(zones[h].Tip) : null);
             Step();
         }
@@ -270,13 +355,20 @@ namespace Sidearm
                 moving = false;
                 var scr = Screen.FromPoint(new Point(Left + Width / 2, Top + Height / 2)).Bounds; // dragged to another screen: it lives there now
                 Area = scr;
-                int x = Left; if (Model.Look == "island" && Model.Hover) x += (Width - MiniPaint.Want(new MiniModel { Look = "island" }, Dpi).Width) / 2;
-                Places = Remember(Places, PlaceKey, x - scr.X, Top - scr.Y);
+                int x = Left, y = Top;
+                if (Model.Look == "island" && !Model.Ghost) { x += (Width - PillSize.Width) / 2; y += (int)(Model.PillY * Dpi); } // dragged open: the capsule comes back under its middle
+                Places = Remember(Places, PlaceKey, x - scr.X, y - scr.Y);
                 Place();
                 var pc = PlacesChanged; if (pc != null) pc();
                 return;
             }
-            if (was == "seek") { Now(); Fire("seek", Model.Pos); return; }
+            if (was == "seek" || was == "turn")
+            {
+                Now(); Model.Turning = false;
+                if (was == "seek" || Math.Abs(handTurn) > 3) { seekHold = DateTime.UtcNow.AddSeconds(2.5); Fire("seek", Model.Pos); }
+                if (!Bounds.Contains(MousePosition)) { Model.Over = false; leftAt = DateTime.UtcNow; }
+                Pace(); Step(); return;
+            }
             int h = Hit(e.Location);
             if (!string.IsNullOrEmpty(was) && h >= 0 && zones[h].Op == was) Fire(was, 0);
         }
@@ -287,8 +379,20 @@ namespace Sidearm
             if (e.Button == MouseButtons.Left && Hit(e.Location) < 0 && (Model.Look == "compact" || Model.Look == "expanded")) Fire("size", 0);
         }
 
-        protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); Fire("volume", e.Delta > 0 ? 5 : -5); }
+        protected override void OnMouseWheel(MouseEventArgs e) 
+        {
+            base.OnMouseWheel(e);
+            Fire("volume", e.Delta > 0 ? 5 : -5);
+        }
 
-        protected override void Dispose(bool disposing) { if (disposing) { timer.Dispose(); tip.Dispose(); } base.Dispose(disposing); }
+        /// <summary>The volume moved: it's shown for a moment.</summary>
+        public void ShowVolume(int v)
+        {
+            Model.Volume = v; volUntil = DateTime.UtcNow.AddMilliseconds(1200);
+            if (Model.Look == "hud") hudUntil = DateTime.UtcNow.AddSeconds(2);
+            Pace(); Step();
+        }
+
+        protected override void Dispose(bool disposing) { if (disposing) { timer.Dispose(); keep.Dispose(); tip.Dispose(); } base.Dispose(disposing); }
     }
 }

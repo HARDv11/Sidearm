@@ -1082,6 +1082,21 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
   font: 14.5px/1.3 var(--font-text); scrollbar-width: thin;
 }
 .island-panel[hidden] { display: none; }
+/* frosted: the page under the panel, blurred by the shell to a few pixels and stretched; the shade fades to half */
+@property --shade { syntax: '<number>'; inherits: false; initial-value: 1; }
+.island-panel.mica {
+  --shade: .5; transition: --shade .22s var(--ease-out);
+  background: linear-gradient(rgba(6,6,9,var(--shade)), rgba(6,6,9,var(--shade))), var(--back) center / cover, #0b0b0e;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.13), 0 16px 40px rgba(0,0,0,.6);
+}
+.island-panel.mica .is-t2, .island-panel.mica .is-times, .island-panel.mica .is-vol { color: #cfccc4; }
+.island-panel.mica .is-plbl, .island-panel.mica .is-ik, .island-panel.mica .is-hint, .island-panel.mica .is-btn.x { color: #b9b6ae; }
+.island-panel.mica .is-prog, .island-panel.mica .is-vbar { background: rgba(255,255,255,.18); }
+.island-panel.mica .is-btn:not(.main):not(.link):not(.x), .island-panel.mica .is-item, .island-panel.mica .is-bigico { background: rgba(255,255,255,.12); }
+.island-panel.mica .is-btn:not(.main):not(.link):hover, .island-panel.mica .is-item:hover { background: rgba(255,255,255,.2); }
+.island-panel.mica .is-reply input { background: rgba(0,0,0,.35); border-color: rgba(255,255,255,.18); }
+.island.open.mica { background: transparent; box-shadow: none; }
+:root[data-motion="off"] .island-panel.mica { transition: none; }
 .island-panel .is-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 12px; }
 .island-panel .is-top { display: flex; justify-content: space-between; align-items: center; height: 26px; flex: none; margin: 0 -6px 0 2px; }
 .island-panel .is-card + .is-card { border-top: 1px solid rgba(255,255,255,.08); padding-top: 12px; }

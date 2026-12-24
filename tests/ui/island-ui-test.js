@@ -47,6 +47,15 @@ const results = {}, errors = [];
   results.growing = (await sent('layout')).filter(l => l.cut && l.cut.spots && l.cut.spots.length === 1).map(l => l.cut.spots[0].h);
   await p.screenshot({ path: OUT + 'island-music-' + LANG + '-' + THEME + '.png', clip: { x: 0, y: 0, width: 640, height: 300 } });
 
+  // frosted: it asks for the page under it, takes only the answer to its last question, and only a picture
+  const ask = (await sent('islandBack')).slice(-1)[0], PIC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAAOElEQVR4nO3NsQkAIBAEwXuxBGNLtP9I7EJBZtl8aszVsu/fU3kSGAwGg8FgMBgMBoPBYDD4R/gAE6UoZQFzG4QAAAAASUVORK5CYII=';
+  results.asksForBack = !!ask && ask.w > 300 && ask.h > 80;
+  await msg({ type: 'islandBack', id: ask.id - 1, img: PIC }); results.oldBackIgnored = await p.evaluate(() => !document.getElementById('islandPanel').classList.contains('mica'));
+  await msg({ type: 'islandBack', id: ask.id, img: 'x);color:red' }); results.badBackIgnored = await p.evaluate(() => !document.getElementById('islandPanel').classList.contains('mica'));
+  await msg({ type: 'islandBack', id: ask.id, img: PIC }); await p.waitForTimeout(350);
+  results.frosted = await p.evaluate(() => getComputedStyle(document.getElementById('islandPanel')).backgroundImage.includes('data:image/png'));
+  await p.screenshot({ path: OUT + 'island-frosted-' + LANG + '-' + THEME + '.png', clip: { x: 0, y: 0, width: 640, height: 300 } });
+
   // buttons and the wheel
   await clear();
   await p.click('#islandPanel .is-btn.main');
@@ -309,6 +318,7 @@ const results = {}, errors = [];
   check('wheelBg', /rgba\(0, 0, 0, 0\)|transparent/.test(r.wheelBg));
   check('wheelPick', JSON.stringify(r.wheelPick) === JSON.stringify(['next']));
   check('wheelClosed', r.wheelClosed === true);
+  for (const k of ['asksForBack', 'oldBackIgnored', 'badBackIgnored', 'frosted']) check(k, r[k] === true);
   check('two', /\btwo\b/.test(r.two));
   check('goneAgain', r.goneAgain === true);
   check('pocket', r.pocket.dropShown && r.pocket.items.length === 3 && r.pocket.items[1] === 'text:AB12CD34' && r.pocket.items[2] === 'link:https://example.com/patch-notes' && r.pocket.saved === 3);

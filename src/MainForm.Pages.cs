@@ -620,15 +620,18 @@ namespace Sidearm
                     break;
                 case "motion": case "island": case "islandAnim": case "islandAnimRaven": case "islandAnimShot": case "islandAnimDownload": case "islandAnimCopied": case "islandAnimTimer":
                     SendInit(); // the strip saves it, and the open start pages and settings follow (look.js)
-                    if (key == "motion") { PushYtm(); if (mini != null) { mini.Motion = MotionLevel; mini.Apply(); } }
+                    if (key == "motion") { PushYtm(); foreach (var w in Minis()) { w.Motion = MotionLevel; w.Apply(); } }
                     break;
                 case "ytmLook":
                     foreach (var y in EveryTab.Where(IsYtm)) { y.ZoomHost = null; ApplySiteZoom(y); }
                     RefreshInjection();
                     PushYtm();
                     break;
-                case "miniLook":
-                    ApplyMiniLook();
+                case "miniLook": case "miniSubs": case "miniPulse": case "miniArc":
+                    if (key == "miniLook") ApplyMiniLook(); else { UpdateMini(); PushYtm(); }
+                    break;
+                case "miniPin":
+                    foreach (var w in Minis()) w.SetPin(S.miniPin);
                     break;
                 case "sounds":
                     ApplySounds();

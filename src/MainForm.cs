@@ -672,6 +672,7 @@ namespace Sidearm
             string type = Json.Str(m, "type");
             if (type == null) return;
             if (type == "pocketFiles") { if (!IsTabsViewSender(sender)) OnPocketFiles(e); return; } // 1.0: files dropped on the island
+            if (type == "islandBack") { if (!IsTabsViewSender(sender)) SendIslandBack(m); return; } // 1.0: the frosted panel
             if (type.StartsWith("pocket", StringComparison.Ordinal)) { if (!IsTabsViewSender(sender)) OnPocketMessage(type, m); return; }
             if (type == "download") { OnDownloadCommand(m); return; }
             if (type == "sound") { string sn = Json.Str(m, "name"); if (sn != "timer" && Array.IndexOf(Sounds.Names, sn) >= 0) Sounds.Play(sn); return; }
@@ -1319,6 +1320,8 @@ namespace Sidearm
                 if (video != null && !video.IsDisposed) video.Close();
                 ClosePops();
                 if (mini != null) { Log.Info("Mini-player: " + mini.Cost); mini.Dispose(); mini = null; }
+                foreach (var w in miniExtras.Values) w.Dispose();
+                miniExtras.Clear(); if (miniMeter != null) { miniMeter.Dispose(); miniMeter = null; }
                 FlushRaven();
                 if (ravenTabs != null) ravenTabs.Dispose();
                 if (ravenWin != null) ravenWin.Dispose();

@@ -65,6 +65,32 @@ namespace Sidearm
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
         public const int WM_NCLBUTTONDOWN = 0x00A1, HTCAPTION = 2, WM_ENTERSIZEMOVE = 0x0231;
         public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out WRECT r);
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr hwnd, int index);
+        [StructLayout(LayoutKind.Sequential)] struct WRECT { public int l, t, r, b; }
+
+        /// <summary>1.0: another program's window lies over this one (tooltips and click-through layers don't count).</summary>
+        public static bool CoveredByOthers(IntPtr hwnd)
+        {
+            WRECT me, it; if (!GetWindowRect(hwnd, out me)) return false;
+            uint own = GetCurrentProcessId();
+            var h = hwnd;
+            for (int i = 0; i < 200 && (h = GetWindow(h, 3)) != IntPtr.Zero; i++) // GW_HWNDPREV: the next one up
+            {
+                if (!IsWindowVisible(h) || !GetWindowRect(h, out it) || it.l >= me.r || it.r <= me.l || it.t >= me.b || it.b <= me.t) continue;
+                uint pid; GetWindowThreadProcessId(h, out pid);
+                if (pid == own || (GetWindowLong(h, -20) & 0x20) != 0) continue; // WS_EX_TRANSPARENT
+                var c = new System.Text.StringBuilder(64); GetClassName(h, c, 64); string cls = c.ToString();
+                if (cls == "tooltips_class32" || cls == "#32768") continue; // someone's tooltip or menu: short-lived
+                return true;
+            }
+            return false;
+        }
+        [DllImport("kernel32.dll")] static extern uint GetCurrentProcessId();
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int max);
+
         public const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10;
 
         [DllImport("user32.dll")]

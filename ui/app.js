@@ -1073,6 +1073,7 @@
         if (window.SidearmIsland) window.SidearmIsland.close();
         break;
       case 'island':
+      case 'islandBack':
       case 'pocketAdd':
       case 'pocketFetched':
       case 'pocketGone':

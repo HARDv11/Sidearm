@@ -20,7 +20,7 @@ namespace Sidearm
         public static int Volume = 60;
 
         /// <summary>Every sound by name, with its group (for switching groups off later) and how loud it is at volume 60.</summary>
-        public static readonly string[] Names = { "timer", "tick", "tickLow", "on", "off", "note", "warn", "shutter", "done" };
+        public static readonly string[] Names = { "timer", "tick", "tickLow", "on", "off", "note", "warn", "shutter", "done", "deckKey", "deckUp", "deckKnob", "deckSwitch" };
 
         static readonly Dictionary<string, byte[]> cache = new Dictionary<string, byte[]>();
         static SoundPlayer player;
@@ -73,6 +73,11 @@ namespace Sidearm
                 case "done": return Mix(0.29, b => { Kalimba(b, 0, 523.3, 0.08 * g); Kalimba(b, 0.07, 659.3, 0.08 * g); Kalimba(b, 0.14, 784.0, 0.09 * g); });
                 case "warn": return Mix(0.2, b => { Wood(b, 0, 196, 1.0, 0.16 * g); Wood(b, 0.1, 174.6, 1.0, 0.13 * g); });   // two dull knocks
                 case "shutter": return Mix(0.16, b => { Click(b, 0, 4200, 0.12 * g, 7); Swish(b, 0.012, 0.05, 0.035 * g); Click(b, 0.075, 3000, 0.1 * g, 8); }); // a camera: blades, spring, blades
+                // the cassette deck (Knight, 24 Dec): a long lever goes down, hits the chassis and latches; the spring lets it up again
+                case "deckKey": return Mix(0.2, b => { Click(b, 0, 1500, 0.1 * g, 21); Wood(b, 0.018, 142, 1.3, 0.17 * g); Click(b, 0.02, 2100, 0.17 * g, 22); Swish(b, 0.03, 0.04, 0.012 * g); Click(b, 0.062, 3300, 0.07 * g, 23); });
+                case "deckUp": return Mix(0.14, b => { Click(b, 0, 2700, 0.07 * g, 24); Wood(b, 0.012, 210, 1.1, 0.07 * g); Click(b, 0.034, 1800, 0.06 * g, 25); });
+                case "deckKnob": return Mix(0.07, b => { Click(b, 0, 1900, 0.11 * g, 26); Wood(b, 0.002, 330, 1.0, 0.045 * g); }); // a detent
+                case "deckSwitch": return Mix(0.1, b => { Click(b, 0, 2300, 0.12 * g, 27); Click(b, 0.016, 3700, 0.08 * g, 28); Wood(b, 0.016, 420, 1.0, 0.03 * g); });
                 default: return Notes(new[] { 1760.0 }, new[] { 0.03 }, 90, 0.06 * g);
             }
         }
