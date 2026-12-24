@@ -304,7 +304,7 @@ const results = {}, errors = [];
   check('open', r.open.visible && r.open.wider && r.open.centered);
   // the room the strip asks for holds the whole panel (on 18 Dec it was measured mid-animation, scaled down, and the panel got cut)
   check('layout', r.layout && r.layout.cut && r.layout.full >= r.open.bottom * r.open.dpr && r.layout.cut.w >= r.open.width * r.open.dpr - 1);
-  check('growing', r.growing.length >= 3 && r.growing[0] < r.growing[r.growing.length - 1] && !r.layout.cut.spots);
+  check('growing', r.growing.length >= 3 && r.growing[0] < r.growing[r.growing.length - 1] && r.layout.cut.spots.length === 1 && Math.abs(r.layout.cut.spots[0].y + r.layout.cut.spots[0].h - r.open.bottom * r.open.dpr) < 1);
   check('media', JSON.stringify(r.media) === JSON.stringify(['toggle', 'volume:65', 'volume:70']));
   check('panelWhileWheel', r.panelWhileWheel.op === '1' && r.panelWhileWheel.anims === 0 && r.panelWhileWheel.vol === '70%');
   check('volPill', /70\s?%/.test(r.volPill) && /Night Patrol/.test(r.volPill));

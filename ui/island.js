@@ -83,7 +83,7 @@
   // ───────────── what the capsule shows ─────────────
 
   function npKey() { return np ? np.tab + '|' + np.title : ''; }
-  function pos() { return np ? Math.min(np.dur || 1e9, np.pos + (np.playing ? (Date.now() - npAt) / 1000 * (np.rate || 1) : 0)) : 0; }
+  function pos() { return np ? Math.min(np.dur || 1e9, np.pos + (np.playing && !np.wait ? (Date.now() - npAt) / 1000 * (np.rate || 1) : 0)) : 0; }
   function soonest() { return timers.slice().sort(function (a, b) { return a.ends - b.ends; })[0] || null; }
   function leftOf(t) { return (t.ends - (Date.now() + skew())) / 1000; }
   function running() { var r = []; for (var k in downloads) if (downloads[k].state === 'going') r.push(downloads[k]); return r; }
@@ -140,7 +140,9 @@
       else if (ev.av != null) f.appendChild(cover(20, 'avatars/' + ev.av + '.webp'));
       else if (ev.glyph) f.appendChild(el('b', 'is-glyph', ev.glyph));
       else f.appendChild(svgIcon(ICON[ev.icon] || ICON.note));
-      f.appendChild(raw(el('span', 'is-lbl', ev.short || ev.title)));
+      // its card says the same words right below: then the picture is enough here (Knight, 24 Dec)
+      var twice = !plainNote(ev) && (!open || panelMode === 'event') && (!ev.short || ev.short === ev.title);
+      if (!twice) f.appendChild(raw(el('span', 'is-lbl', ev.short || ev.title)));
     }
     else if (m === 'pocket') { f.appendChild(svgIcon(ICON.pocket)); f.appendChild(el('span', 'is-lbl', 'Pocket')); f.appendChild(el('b', 'is-num', String(pocket.length))); }
     else if (m === 'music') {
@@ -253,6 +255,7 @@
     if (!burst) nextBurst();
   }
 
+  function plainNote(ev) { return (ev.kind === 'note' || ev.kind === 'gesture') && !(ev.actions && ev.actions.length); }
   function nextBurst() {
     clearTimeout(burstTimer);
     burst = burstQueue.shift() || null;
@@ -265,7 +268,7 @@
     renderPill();
     if (open && panelMode === 'full') { renderPanel(true); holdBurst(); return; }
     // a plain message only widens the capsule; anything with a picture, a reply or a button opens a card
-    if ((burst.kind === 'note' || burst.kind === 'gesture') && !(burst.actions && burst.actions.length)) {
+    if (plainNote(burst)) {
       if (open) { open = false; panel.hidden = true; panelMode = 'full'; pill.classList.remove('open'); S.queueLayout(); }
       holdBurst();
       return;
@@ -1107,6 +1110,8 @@
 
   function spots() {
     if (open && grow) return [grow];
+    // the room is exactly the panel: a few spare pixels under it showed as a black strip (Knight, 24 Dec)
+    if (open && !wheelOn) return [{ x: panel.offsetLeft, y: panel.offsetTop, w: panel.offsetWidth, h: panel.offsetHeight, r: panel.classList.contains('compact') ? 18 : 22, exact: true }];
     if (!open || !wheelOn || !refs.wheel) return null;
     var out = [], pl = panel.offsetLeft, pt = panel.offsetTop;
     function add(n, pad) {

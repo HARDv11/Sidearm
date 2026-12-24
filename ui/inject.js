@@ -1663,6 +1663,30 @@
   } catch (e) {}
 
   var mediaLast = '', mediaTimer = 0, mediaWatch = 0;
+  // "Playing" is only what the element was told to do. After a long pause (or a sleep) its stream may be gone: it isn't
+  // paused, yet its time stands still, and the mini-player's line ran on in silence (Knight, 24 Dec). So the time itself is
+  // watched: standing still is reported as waiting, and a player that slept too long is nudged to fetch the sound again.
+  var mediaStuck = false, stuckTimer = 0, pausedAt = 0, nudges = 0, sleptLong = false;
+  function mediaCheck(el, ms) {
+    clearTimeout(stuckTimer);
+    if (!el) return;
+    var from = el.currentTime;
+    stuckTimer = setTimeout(function () {
+      var still = !el.paused && !el.ended && el.isConnected && el === mainMedia() && Math.abs(el.currentTime - from) < 0.02 && !inAd();
+      if (still !== mediaStuck) { mediaStuck = still; mediaReport(true); }
+      if (!still) { nudges = 0; sleptLong = false; return; }
+      if (sleptLong && nudges < 2) { nudges++; mediaNudge(el, nudges); }
+      mediaCheck(el, 3000);
+    }, ms);
+  }
+  function mediaNudge(el, n) {
+    try {
+      var yt = /(^|\.)youtube\.com$/.test(location.hostname) && document.getElementById('movie_player'), at = el.currentTime;
+      if (yt && n > 1 && yt.getVideoData && yt.loadVideoById) yt.loadVideoById(yt.getVideoData().video_id, at); // the whole song anew, from the same moment
+      else if (yt && yt.seekTo) { yt.seekTo(at + 0.05, true); if (yt.playVideo) yt.playVideo(); }
+      else el.currentTime = at + 0.05;
+    } catch (e) {}
+  }
   /** The element that matters: the playing one with the longest duration, else the last one that played. */
   var mediaEl = null;
   function mainMedia() {
@@ -1697,7 +1721,7 @@
       t: 'media', playing: playing,
       title: clip(md && md.title || (el ? document.title : ''), 200),
       artist: clip(md && md.artist, 120), album: clip(md && md.album, 120), art: mediaArt(md),
-      video: !!(el && el.tagName === 'VIDEO'), pos: el ? Math.round(el.currentTime * 10) / 10 : 0, dur: dur,
+      wait: playing && mediaStuck, video: !!(el && el.tagName === 'VIDEO'), pos: el ? Math.round(el.currentTime * 10) / 10 : 0, dur: dur,
       rate: el ? el.playbackRate : 1, vol: YTM ? YTM.vol() : el ? Math.round((el.muted ? 0 : el.volume) * 100) : -1, next: !!(mediaHandlers.nexttrack || document.querySelector('.ytp-next-button')),
       prev: !!mediaHandlers.previoustrack
     };
@@ -1711,21 +1735,30 @@
       var st = mediaState();
       if (!st) { if (mediaLast) { mediaLast = ''; post({ t: 'media', gone: true }); } return; }
       // position moves by itself (the shell counts it on); only a jump (seeked) or a change of track or state is news
-      var key = [st.playing, st.title, st.artist, st.art, st.dur, st.rate, st.vol, st.next, st.prev].join('|');
+      var key = [st.playing, st.wait, st.title, st.artist, st.art, st.dur, st.rate, st.vol, st.next, st.prev].join('|');
       if (key === mediaLast && !now) return;
       mediaLast = key;
       post(st);
     }, now ? 0 : 250);
     // the site changes the title without a media event (a playlist's next song): look again every 3 s while playing
     clearInterval(mediaWatch);
-    if (mediaEl && !mediaEl.paused) mediaWatch = setInterval(function () { mediaReport(false); }, 3000);
+    if (mediaEl && !mediaEl.paused) mediaWatch = setInterval(function () { mediaReport(false); if (!mediaStuck) mediaCheck(mediaEl, 900); }, 3000);
   }
   ['play', 'pause', 'ended', 'loadedmetadata', 'seeked', 'ratechange', 'volumechange', 'emptied'].forEach(function (ev) {
     document.addEventListener(ev, function (e) {
       var t = e.target;
-      if (t && (t.tagName === 'VIDEO' || t.tagName === 'AUDIO')) mediaReport(ev === 'play' || ev === 'pause' || ev === 'seeked');
+      if (!t || t.tagName !== 'VIDEO' && t.tagName !== 'AUDIO') return;
+      mediaReport(ev === 'play' || ev === 'pause' || ev === 'seeked');
+      if (t !== mainMedia()) return;
+      if (ev === 'pause') { pausedAt = Date.now(); clearTimeout(stuckTimer); mediaStuck = false; }
+      else if (ev === 'play') { if (pausedAt && Date.now() - pausedAt > 60000) sleptLong = true; nudges = 0; mediaCheck(t, 900); }
     }, true);
   });
+  document.addEventListener('waiting', function (e) { if (e.target === mediaEl) mediaCheck(e.target, 900); }, true);
+  document.addEventListener('timeupdate', function (e) {
+    if (!mediaStuck || e.target !== mediaEl || e.target.readyState < 3) return;
+    mediaCheck(e.target, 250); // moving again: said within a quarter of a second
+  }, true);
   window.addEventListener('pagehide', function () { if (mediaLast) post({ t: 'media', gone: true }); });
 
   function mediaCmd(a, v) {

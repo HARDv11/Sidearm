@@ -30,7 +30,7 @@ const page = `<!doctype html><html><head><meta charset="utf-8"><style>body{margi
 window.ytcfg = { get: k => k === 'LOGGED_IN' ? true : k === 'INNERTUBE_CONTEXT' ? { client: { hl: 'uk', gl: 'UA' } } : null };
 const SONGS = ${JSON.stringify(SONGS)}; let at = 0, vol = 70; const v = document.querySelector('video'); let t = 83, paused = false, last = performance.now();
 const now = () => { const n = performance.now(); if (!paused) t += (n - last) / 1000; last = n; return t; };
-Object.defineProperties(v, { currentTime: { get: now, set: x => { now(); t = x; } }, duration: { get: () => 214 }, paused: { get: () => paused }, ended: { get: () => false } });
+Object.defineProperties(v, { currentTime: { configurable: true, get: now, set: x => { now(); t = x; } }, duration: { get: () => 214 }, paused: { get: () => paused }, ended: { get: () => false } });
 v.play = () => { now(); paused = false; v.dispatchEvent(new Event('play')); return Promise.resolve(); }; v.pause = () => { now(); paused = true; v.dispatchEvent(new Event('pause')); };
 const mp = document.getElementById('movie_player'); Object.assign(mp, { getVideoData: () => ({ video_id: SONGS[at][0], title: SONGS[at][1], author: SONGS[at][2] }), getVolume: () => vol, setVolume: x => vol = x, isMuted: () => false, unMute() {}, seekTo: x => { v.currentTime = x; } });
 const q = document.querySelector('ytmusic-player-queue'), art = 'https://lh3.googleusercontent.com/cover=w544-h544-l90-rj';
@@ -58,7 +58,7 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
-  async function open(look, w, h) {
+  async function open(look, w, h, ad) {
     const p = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage();
     p.on('pageerror', e => errors.push(look + ': ' + e.message));
     await p.route('**/*', r => {
@@ -66,7 +66,7 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
       if (u.includes('/youtubei/')) return r.fulfill({ json: api(u, r.request().postDataJSON()) });
       if (u.includes('googleusercontent')) return r.fulfill({ contentType: 'image/svg+xml', body: cover, headers: { 'access-control-allow-origin': '*' } });
       if (u.includes('/fonts/')) { const f = path.join(UI, 'fonts', path.basename(new URL(u).pathname)); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); }
-      return r.fulfill({ contentType: 'text/html', body: page });
+      return r.fulfill({ contentType: 'text/html', body: ad ? page.replace('id="movie_player"', 'id="movie_player" class="ad-showing"') : page });
     });
     await p.addInitScript(stub); await p.addInitScript(script(look));
     await p.goto('https://music.youtube.com/');
@@ -113,6 +113,14 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
   // ads: the look says so, and shows no words of another song
   await p.evaluate(() => document.getElementById('movie_player').classList.add('ad-showing')); await p.waitForTimeout(700);
   ok('an ad is told apart', await p.evaluate(() => !__root.querySelector('.adchip').hidden)); await p.evaluate(() => document.getElementById('movie_player').classList.remove('ad-showing'));
+  // told to play, but the time stands still (a stream gone after a long pause): said as waiting, and unsaid once it moves
+  await p.evaluate(() => { const v = document.querySelector('video'), d = Object.getOwnPropertyDescriptor(v, 'currentTime'); window.__ct = d; const at = v.currentTime; Object.defineProperty(v, 'currentTime', { configurable: true, get: () => at, set() {} }); v.dispatchEvent(new Event('waiting')); });
+  await p.waitForTimeout(1300); const stuck = (await posted(p, 'media')).pop(); ok('silence is told as waiting', stuck.playing && stuck.wait === true, stuck);
+  await p.evaluate(() => Object.defineProperty(document.querySelector('video'), 'currentTime', { configurable: true, get: __ct.get, set: __ct.set }));
+  await p.waitForTimeout(3600); const going = (await posted(p, 'media')).pop(); ok('and back once it moves', going.playing && !going.wait, going);
+  // opened with an ad before anything has played: the queue's song shows, not an empty shell with the ad's clock
+  const p0 = await open('shell', 520, 820, 'ad'); const t0 = await p0.evaluate(() => __root.querySelector('.left').textContent); await p0.screenshot({ path: path.join(SHOTS, 'ytm-ad-first.png') });
+  ok('an ad first: the song is there already', /Ранковий туман/.test(t0) && t0.includes('0:00') && t0.includes('3:34'), t0.slice(0, 200)); await p0.context().close();
   // the menu, another look, the shell hears about it
   const lk = LANG === 'uk' ? 'Вигляд' : 'Looks';
   await p.evaluate(l => __root.querySelector('.tools [title="' + l + '"]').click(), lk); await p.waitForTimeout(100);

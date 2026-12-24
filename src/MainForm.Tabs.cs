@@ -32,7 +32,7 @@ namespace Sidearm
         public PageWindow Pop;           // 0.9: popped out into its own window (and off the strip)
         public bool HadView;             // 0.9: a view existed before (it was unloaded or the tab came back from the session)
         public string ZoomHost;           // site the current zoom belongs to
-        public bool Muted, MuteKnown, MuteHinted, Audible;
+        public bool Muted, MuteKnown, MuteHinted, Audible, Waking; // Waking: told to play after a sleep, the sound is on its way
         public string Lang = "";          // the page's language, as it reported it
         public string NoAutoTranslate;    // you asked for the original of this address: don't translate it again
         public long NavStart, FilterTicks; // load timing (Stopwatch ticks)
@@ -283,7 +283,7 @@ namespace Sidearm
         /// </summary>
         static bool KeepAwake(Tab tab)
         {
-            return tab != null && tab.Audible && !tab.Muted && !tab.Closed;
+            return tab != null && !tab.Closed && (tab.Audible && !tab.Muted || tab.Waking);
         }
 
         static void StopSuspendTimer(Tab tab)

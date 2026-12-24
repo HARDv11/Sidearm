@@ -80,7 +80,7 @@ The shell is one `MainForm` split into partial classes by concern. The UI is sta
 | `src/CrashCheck.cs` | 0.8.1: a `running.txt` note in `data\` while Sidearm runs; if it's still there at the next start, Windows' crash record (Application Error / .NET Runtime) is copied into the log |
 | `src/ClipHistory.cs`, `src/MainForm.Clips.cs` | 0.9: clipboard history (`cb`, Alt + V). Memory only; no clipboard listener, see the gotcha |
 | `src/FloatWindow.cs`, `src/PageWindow.cs`, `src/MainForm.Pop.cs` | 0.9: what the pop-outs share (opacity, ghost), the page pop-out window, and moving a tab's view into it and back. 0.9.5: no Windows caption; `FloatBar` is Sidearm's own strip (drag, ↩, ghost, ×, wheel = opacity, right-click menu) and the thin frame resizes |
-| `src/LayeredForm.cs` | 0.9.5: a top window drawn with per-pixel alpha (`UpdateLayeredWindow`): smooth edges, clear pixels click through. Raven's side tabs use it |
+| `src/LayeredForm.cs` | 0.9.5: a top window drawn with per-pixel alpha (`UpdateLayeredWindow`): smooth edges, clear pixels click through. Raven's side tabs and the mini-player use it. One DIB-backed canvas per window, reused for every picture; `MiniPaint.Layer` keeps the parts that don't change (the plate, the closed capsule, the outlined words) |
 | `src/MainForm.Shots.cs`, `src/DrawStore.cs` | 0.9.5: screenshots (picker token, DevTools capture, copy / save / draw), the drawing page's backend, and the drawings kept in `data\notes\drawings\` |
 | `src/MainForm.Downloads.cs` | 0.9.5: the Alt + drag box: the token, the folder, and the downloads (3 at a time, site cookies, `.part` until whole, never overwrites) |
 | `src/GlanceRail.cs` | 0.9: Glance's round buttons, painted by WinForms; also the wing icon (a tiny SVG path reader) |

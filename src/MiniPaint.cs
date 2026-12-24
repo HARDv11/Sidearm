@@ -19,7 +19,7 @@ namespace Sidearm
         public int Volume = -1; public bool ShowVol; // shown for a moment after the wheel
         public string Hint = ""; public bool ShowHint;  // the ghost key, shown for a few seconds: it's the only way back
         public string Title = "", Artist = "", Album = "", Next = "";
-        public bool Playing, CanPrev = true, CanNext = true, Music; // Music = YouTube Music: like, shuffle and repeat work
+        public bool Playing, Waiting, CanPrev = true, CanNext = true, Music; // Music = YouTube Music: like, shuffle and repeat work
         public double Pos, Dur, Offset;
         public bool Like; public string Repeat = "NONE";
         public Image Cover;
@@ -78,7 +78,7 @@ namespace Sidearm
         {
             float w, h;
             if (m.Look == "hud") { w = 460; h = 306; }
-            else if (m.Look == "vinyl") { w = 244; h = 344; }
+            else if (m.Look == "vinyl") { w = 2 * DiscX; h = 344; }
             else if (m.Look == "tab") { w = 76; h = 386; }
             else if (m.Look == "subs") { w = Math.Min(1180, (float)(m.Wide / scale) - 40); h = 106; }
             else if (m.Look == "pulse") return new Size(Math.Max(200, m.Wide), (int)Math.Round(56 * scale));
@@ -360,11 +360,45 @@ namespace Sidearm
             float k = r.Height * 1.5f; if (knob) using (var b = new SolidBrush(D(255, W))) g.FillEllipse(b, r.X + w - k, r.Y + rad - k, 2 * k, 2 * k);
         }
 
+        // ───────────── layers: whatever stays the same from picture to picture is drawn once and only copied ─────────────
+
+        sealed class Kept { public string Key; public Bitmap B; public List<MiniZone> Z; }
+        static readonly List<Kept> layers = new List<Kept>();
+        static Kept LayerOf(string key, Rectangle r, List<MiniZone> z, Action<Graphics, List<MiniZone>> draw)
+        {
+            key += "|" + r.X + "," + r.Y + "," + r.Width + "," + r.Height + "," + z.Count;
+            for (int i = 0; i < layers.Count; i++) if (layers[i].Key == key) { var hit = layers[i]; layers.RemoveAt(i); layers.Add(hit); return hit; }
+            var k = new Kept { Key = key, B = new Bitmap(Math.Max(1, r.Width), Math.Max(1, r.Height), System.Drawing.Imaging.PixelFormat.Format32bppPArgb), Z = new List<MiniZone>(z) };
+            float was = see; see = 1;
+            using (var g = Graphics.FromImage(k.B))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                g.TranslateTransform(-r.X, -r.Y);
+                draw(g, k.Z);
+            }
+            see = was; k.Z.RemoveRange(0, z.Count);
+            if (layers.Count >= 6) { layers[0].B.Dispose(); layers.RemoveAt(0); }
+            layers.Add(k); return k;
+        }
+        static void Layer(Graphics g, List<MiniZone> z, string key, Rectangle r, float alpha, Action<Graphics, List<MiniZone>> draw, Point? at0 = null)
+        {
+            var k = LayerOf(key, r, z, draw);
+            z.AddRange(k.Z);
+            if (at0 != null) r.Location = at0.Value;
+            var q = g.InterpolationMode; g.InterpolationMode = InterpolationMode.NearestNeighbor; // pixel for pixel
+            if (alpha > 0.995f) g.DrawImage(k.B, r, 0, 0, r.Width, r.Height, GraphicsUnit.Pixel);
+            else using (var at = new System.Drawing.Imaging.ImageAttributes()) { at.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = alpha }); g.DrawImage(k.B, r, 0, 0, r.Width, r.Height, GraphicsUnit.Pixel, at); }
+            g.InterpolationMode = q;
+        }
+        /// <summary>What the song's words, colors and buttons depend on.</summary>
+        static string SongKey(MiniModel m) { return m.Title + "\n" + m.Artist + "\n" + (m.Cover != null ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(m.Cover) : 0) + m.C1.ToArgb() + m.C2.ToArgb() + m.CanPrev + m.CanNext + m.Playing + m.Hot + m.Pinned; }
+
         // ───────────── the looks ─────────────
 
         public static List<MiniZone> Draw(Graphics g, MiniModel m, Size size, double scale)
         {
             var z = new List<MiniZone>(); float s = (float)scale; see = 1;
+            g.CompositingQuality = CompositingQuality.HighSpeed; g.InterpolationMode = InterpolationMode.HighQualityBilinear; // everything is cut to its size beforehand
             switch (m.Look)
             {
                 case "hud": Hud(g, m, size, s); break;
@@ -521,32 +555,53 @@ namespace Sidearm
         static void Island(Graphics g, MiniModel m, List<MiniZone> z, Size size, float s)
         {
             float k = Math.Max(0, Math.Min(1, m.Open)); k = 1 - (1 - k) * (1 - k) * (1 - k); // quick, then settling
-            var r = Mix(new RectangleF(m.PillX * s + s, m.PillY * s + s, Pill.Width * s - 2 * s, Pill.Height * s - 2 * s), new RectangleF(s, s, size.Width - 2 * s, size.Height - 2 * s), k);
+            var shut = new RectangleF(m.PillX * s + s, m.PillY * s + s, Pill.Width * s - 2 * s, Pill.Height * s - 2 * s);
+            if (k <= 0)
+            {
+                Layer(g, z, "pill" + SongKey(m), Rectangle.Ceiling(RectangleF.Inflate(shut, 2 * s, 2 * s)), 1, (d, dz) => { IslandBody(d, m, shut, 0, s); Text(d, m.Title, 't', 14.5f * s, FontStyle.Regular, W, new RectangleF(shut.X + 44 * s, shut.Y, Pill.Width * s - 86 * s, shut.Height)); });
+                Bars(g, m, shut.Right - 32 * s, shut.Y + shut.Height / 2, 18 * s, s, 3);
+                return;
+            }
+            var r = Mix(shut, new RectangleF(s, s, size.Width - 2 * s, size.Height - 2 * s), k);
+            IslandBody(g, m, r, k, s);
+            if (k >= 1) { IslandOpen(g, m, z, size, s); return; }
+            // on the way: the two faces as ready pictures, one fading into the other
+            var clip = g.Save(); g.SetClip(r);
+            see = Math.Max(0, 1 - k * 2.2f);
+            if (see > 0.02f)
+            {
+                var face = Rectangle.Ceiling(new RectangleF(r.X + 44 * s, r.Y + r.Height / 2 - 14 * s, Pill.Width * s - 86 * s, 28 * s));
+                Layer(g, z, "name" + m.Title, new Rectangle(0, 0, face.Width, face.Height), see, (d, dz) => Text(d, m.Title, 't', 14.5f * s, FontStyle.Regular, W, new RectangleF(0, 0, face.Width, face.Height)), face.Location);
+                Bars(g, m, r.Right - 32 * s, r.Y + r.Height / 2, 18 * s, s, 3);
+            }
+            float up = Math.Max(0, (k - 0.5f) * 2); see = 1;
+            if (up > 0.02f) Layer(g, z, "open" + SongKey(m) + (int)m.Pos + m.LineAt + m.Over, new Rectangle(0, 0, size.Width, size.Height), up, (d, dz) => IslandOpen(d, m, dz, size, s));
+            g.Restore(clip);
+        }
+
+        /// <summary>The black shape and the cover in it, at any moment of the opening.</summary>
+        static void IslandBody(Graphics g, MiniModel m, RectangleF r, float k, float s)
+        {
             using (var p = Round(r, Mix(r.Height / 2, 28 * s, k)))
             {
                 using (var b = new SolidBrush(Color.FromArgb(5, 5, 6))) g.FillPath(b, p);
                 if (m.Cover != null && k > 0.02f)
                 {
                     // open, the cover's own light comes up behind it
-                    see = k * 0.62f; float q = Math.Max(r.Width, r.Height) / 40f;
+                    float q = Math.Max(r.Width, r.Height) / 40f;
                     using (var b = new TextureBrush(Soft(m.Cover), WrapMode.TileFlipXY)) { b.TranslateTransform(r.X + r.Width / 2 - 20 * q, r.Y + r.Height / 2 - 20 * q); b.ScaleTransform(q, q); g.FillPath(b, p); }
                     using (var b = new SolidBrush(Color.FromArgb((int)(255 * (1 - k * 0.62f)), 5, 5, 6))) g.FillPath(b, p);
                 }
                 using (var pen = new Pen(Color.FromArgb(34, W), Math.Max(1, s))) g.DrawPath(pen, p);
             }
-            var c = Mix(new RectangleF(r.X + 5 * s, r.Y + 5 * s, 30 * s, 30 * s), new RectangleF(r.X + 15 * s, r.Y + 14 * s, 76 * s, 76 * s), k);
-            var clip = g.Save(); if (k < 1) using (var p = Round(r, Mix(r.Height / 2, 28 * s, k))) g.SetClip(p);
-            Cover(g, m, c, Mix(15, 13, k) * s, 76 * s);
-            see = Math.Max(0, 1 - k * 2.2f);
-            if (see > 0.02f)
-            {
-                Text(g, m.Title, 't', 14.5f * s, FontStyle.Regular, W, new RectangleF(r.X + 44 * s, r.Y, Pill.Width * s - 86 * s, r.Height));
-                Bars(g, m, r.Right - 32 * s, r.Y + r.Height / 2, 18 * s, s, 3);
-            }
-            see = Math.Max(0, (k - 0.5f) * 2);
-            if (see <= 0.02f) { g.Restore(clip); return; }
+            Cover(g, m, Mix(new RectangleF(r.X + 5 * s, r.Y + 5 * s, 30 * s, 30 * s), new RectangleF(r.X + 15 * s, r.Y + 14 * s, 76 * s, 76 * s), k), Mix(15, 13, k) * s, 76 * s);
+        }
+
+        /// <summary>The open island's words and buttons.</summary>
+        static void IslandOpen(Graphics g, MiniModel m, List<MiniZone> z, Size size, float s)
+        {
             float x = 106 * s, w = size.Width - 176 * s;
-            z.Add(new MiniZone { R = c, Op = "back", Tip = "Back to Sidearm" });
+            z.Add(new MiniZone { R = new RectangleF(16 * s, 15 * s, 76 * s, 76 * s), Op = "back", Tip = "Back to Sidearm" });
             Text(g, m.Title, 't', 18 * s, FontStyle.Bold, W, new RectangleF(x, 16 * s, w, 24 * s));
             Text(g, m.Artist, 't', 14.5f * s, FontStyle.Regular, Soft1, new RectangleF(x, 41 * s, w, 20 * s));
             Text(g, m.Line(m.LineAt), 't', 14.5f * s, FontStyle.Italic, W, new RectangleF(x, 68 * s, size.Width - 124 * s, 20 * s));
@@ -561,7 +616,6 @@ namespace Sidearm
             Button(g, m, z, "prev", "prev", "Previous", mid - 58 * s, y, 40 * s, 21 * s, false, m.CanPrev ? W : Off);
             Button(g, m, z, "toggle", m.Playing ? "pause" : "play", "Play or pause", mid, y, 44 * s, 20 * s, true, W);
             Button(g, m, z, "next", "next", "Next", mid + 58 * s, y, 40 * s, 21 * s, false, m.CanNext ? W : Off);
-            g.Restore(clip);
         }
 
         /// <summary>Two brackets around the game's crosshair, like a sight: the song on the left, the volume on the right. Up for a
@@ -593,7 +647,7 @@ namespace Sidearm
         public const float DiscX = 144, DiscY = 137, DiscR = 134, LabelR = 62;
         static Bitmap disc;
 
-        /// <summary>A record at the screen's right edge. It turns while the music plays, and turning it by hand winds the song.</summary>
+        /// <summary>A whole record with its plate under it, wherever you put it. It turns while the music plays, and turning it by hand winds the song.</summary>
         static void Vinyl(Graphics g, MiniModel m, List<MiniZone> z, Size size, float s)
         {
             float cx = DiscX * s, cy = DiscY * s, r = DiscR * s, lr = LabelR * s;
@@ -612,13 +666,18 @@ namespace Sidearm
                     using (var pen = new Pen(Color.FromArgb(34, W), s)) d.DrawEllipse(pen, o - r + s, o - r + s, 2 * r - 2 * s, 2 * r - 2 * s);
                 }
             }
-            g.DrawImage(disc, cx - px / 2f, cy - px / 2f, px, px);
+            var q0 = g.InterpolationMode; g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.DrawImage(disc, new Rectangle((int)Math.Round(cx - px / 2f), (int)Math.Round(cy - px / 2f), px, px), 0, 0, px, px, GraphicsUnit.Pixel);
             var st = g.Save();
             g.TranslateTransform(cx, cy); g.RotateTransform(m.Spin);
             // a mark on the vinyl, so a slow turn can be seen and the hand has something to follow
             using (var pen = new Pen(Color.FromArgb(m.Turning ? 150 : 60, W), 2.4f * s) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(pen, 0, -r + 14 * s, 0, -r + 34 * s);
-            Cover(g, m, new RectangleF(-lr, -lr, 2 * lr, 2 * lr), lr);
-            g.Restore(st);
+            // the label is one round picture, only turned: cutting the circle out again for every angle was the slow part
+            int lp = (int)Math.Ceiling(2 * lr) + 4;
+            var face = LayerOf("label" + SongKey(m), new Rectangle(0, 0, lp, lp), new List<MiniZone>(), (d, dz) => Cover(d, m, new RectangleF(lp / 2f - lr, lp / 2f - lr, 2 * lr, 2 * lr), lr)).B;
+            g.InterpolationMode = InterpolationMode.Bilinear;
+            g.DrawImage(face, new RectangleF(-lp / 2f, -lp / 2f, lp, lp), new RectangleF(0, 0, lp, lp), GraphicsUnit.Pixel);
+            g.Restore(st); g.InterpolationMode = q0;
             bool center = m.Hot >= 0 && m.HotOp == "toggle";
             if (m.Turning || center || !m.Playing) using (var b = new SolidBrush(Color.FromArgb(150, 8, 9, 12))) g.FillEllipse(b, cx - lr, cy - lr, 2 * lr, 2 * lr);
             if (m.Turning)
@@ -633,15 +692,18 @@ namespace Sidearm
             using (var pen = new Pen(Color.FromArgb(46, W), 4 * s) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(pen, rim, 95, 170);
             using (var pen = new Pen(m.C1, 4 * s) { StartCap = LineCap.Round, EndCap = LineCap.Round }) if (m.Frac > 0.005) g.DrawArc(pen, rim, 95, (float)(170 * m.Frac));
             // the plate: what's on, and the buttons
-            var pl = new RectangleF(s, 280 * s, size.Width - 9 * s, 62 * s);
-            using (var p = Round(pl, 15 * s)) Glass(g, m, p, pl, s);
-            float y = pl.Y + pl.Height / 2;
-            Text(g, m.Title, 't', 16.5f * s, FontStyle.Bold, W, new RectangleF(15 * s, pl.Y + 9 * s, 142 * s, 23 * s));
-            Text(g, m.Artist, 't', 14 * s, FontStyle.Regular, Soft1, new RectangleF(15 * s, pl.Y + 33 * s, 142 * s, 19 * s));
-            Button(g, m, z, "prev", "prev", "Previous", 178 * s, y, 36 * s, 20 * s, false, m.CanPrev ? W : Off);
-            Button(g, m, z, "next", "next", "Next", 212 * s, y, 36 * s, 20 * s, false, m.CanNext ? W : Off);
+            float o0 = 24 * s; var pl = new RectangleF(o0, 280 * s, size.Width - 2 * o0, 62 * s);
+            Layer(g, z, "plate" + SongKey(m), Rectangle.Ceiling(RectangleF.Inflate(pl, 2 * s, 2 * s)), 1, (d, dz) =>
+            {
+                using (var p = Round(pl, 15 * s)) Glass(d, m, p, pl, s);
+                float y = pl.Y + pl.Height / 2;
+                Text(d, m.Title, 't', 16.5f * s, FontStyle.Bold, W, new RectangleF(pl.X + 14 * s, pl.Y + 9 * s, 144 * s, 23 * s));
+                Text(d, m.Artist, 't', 14 * s, FontStyle.Regular, Soft1, new RectangleF(pl.X + 14 * s, pl.Y + 33 * s, 144 * s, 19 * s));
+                Button(d, m, dz, "prev", "prev", "Previous", pl.Right - 58 * s, y, 36 * s, 20 * s, false, m.CanPrev ? W : Off);
+                Button(d, m, dz, "next", "next", "Next", pl.Right - 23 * s, y, 36 * s, 20 * s, false, m.CanNext ? W : Off);
+            });
             z.Add(new MiniZone { R = new RectangleF(cx - lr * 0.75f, cy - lr * 0.75f, lr * 1.5f, lr * 1.5f), Op = "toggle", Tip = "" });
-            z.Add(new MiniZone { R = new RectangleF(0, 0, size.Width, 2 * DiscY * s), Op = "turn", Tip = "Turn it to wind the song" });
+            z.Add(new MiniZone { R = new RectangleF(0, 0, size.Width, 2 * DiscY * s), Op = "turn", Tip = "Turn it to wind the song. The middle or the plate moves it" });
         }
 
         /// <summary>A bookmark on the screen's left edge, like Raven's.</summary>
@@ -676,14 +738,20 @@ namespace Sidearm
             double s0 = at >= 0 ? m.Lines[at].Key : 0, e = at + 1 < m.Lines.Count ? m.Lines[at + 1].Key : s0 + 5;
             float k = at < 0 ? 0 : (float)Math.Max(0, Math.Min(1, (m.Pos + m.Offset - s0) / Math.Max(0.3, (Math.Min(e, s0 + 9) - s0) * 0.92)));
             var plate = new RectangleF((size.Width - w0) / 2 - 20 * s, 6 * s, w0 + 40 * s, 56 * s);
-            using (var p = Round(plate, 14 * s)) using (var b = new SolidBrush(Color.FromArgb(120, 8, 9, 12))) g.FillPath(b, p);
-            Text(g, now, 'l', px, FontStyle.Bold, W, new RectangleF((size.Width - w0) / 2 - s, 6 * s, w0 + 4 * s, 55 * s), StringAlignment.Center, 1.8f * s, w =>
+            var line = new RectangleF((size.Width - w0) / 2 - s, 6 * s, w0 + 4 * s, 55 * s);
+            // the plate, the dark outline and the next line stand still; only the light on the words moves
+            Layer(g, new List<MiniZone>(), "subs" + now + "\n" + next, new Rectangle(0, 0, size.Width, size.Height), 1, (d, dz) =>
+            {
+                using (var p = Round(plate, 14 * s)) using (var b = new SolidBrush(Color.FromArgb(120, 8, 9, 12))) d.FillPath(b, p);
+                Text(d, now, 'l', px, FontStyle.Bold, Color.FromArgb(188, 190, 198), line, StringAlignment.Center, 1.8f * s);
+                Text(d, next, 't', 20 * s, FontStyle.Italic, Color.FromArgb(225, W), new RectangleF(20 * s, 70 * s, size.Width - 40 * s, 30 * s), StringAlignment.Center, 1.5f * s);
+            });
+            Text(g, now, 'l', px, FontStyle.Bold, W, line, StringAlignment.Center, 0, w =>
             {
                 // sung so far is white, the edge of the light carries the cover's color, the rest waits in grey
                 var rest = Color.FromArgb(188, 190, 198); float a = Math.Max(0.001f, k - 0.08f), b1 = Math.Min(0.998f, Math.Max(a + 0.0005f, k)), c1 = Math.Min(0.999f, b1 + 0.02f);
                 return new LinearGradientBrush(new RectangleF(-2, -EM * 1.5f, w + 4, EM * 3), W, rest, 0f) { InterpolationColors = new ColorBlend { Positions = new[] { 0, a, b1, c1, 1 }, Colors = new[] { k <= 0 ? rest : W, k <= 0 ? rest : W, k <= 0 || k >= 1 ? (k >= 1 ? W : rest) : m.C1, k >= 1 ? W : rest, k >= 1 ? W : rest } } };
             });
-            Text(g, next, 't', 20 * s, FontStyle.Italic, Color.FromArgb(225, W), new RectangleF(20 * s, 70 * s, size.Width - 40 * s, 30 * s), StringAlignment.Center, 1.5f * s);
         }
 
         static Bitmap glow; static int glowKey;

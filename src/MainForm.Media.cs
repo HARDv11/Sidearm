@@ -8,7 +8,7 @@ namespace Sidearm
     internal sealed class MediaInfo
     {
         public int TabId;
-        public bool Playing, Video, CanNext, CanPrev;
+        public bool Playing, Waiting, Video, CanNext, CanPrev;
         public string Title = "", Artist = "", Album = "", Art = "";
         public double Pos, Dur, Rate = 1;
         public int Volume = -1;                    // the page player's own volume, 0-100; -1 when unknown
@@ -23,6 +23,7 @@ namespace Sidearm
             {
                 TabId = tabId,
                 Playing = Json.Bool(m, "playing"),
+                Waiting = Json.Bool(m, "playing") && Json.Bool(m, "wait"), // told to play, but the sound hasn't come yet
                 Video = Json.Bool(m, "video"),
                 CanNext = Json.Bool(m, "next"),
                 CanPrev = Json.Bool(m, "prev"),
@@ -37,6 +38,7 @@ namespace Sidearm
                 At = now,
                 Changed = now
             };
+            if (x.Waiting) x.Rate = 0; // the time stands still, so nothing may count it on
             if (x.Title.Length == 0 && x.Dur <= 0 && !x.Playing) return null;
             if (before != null && before.Playing == x.Playing && before.Title == x.Title) x.Changed = before.Changed;
             return x;
@@ -111,7 +113,7 @@ namespace Sidearm
             var tab = tabs.FirstOrDefault(t => t.Id == x.TabId);
             return new
             {
-                type = "nowPlaying", on = true, tab = x.TabId, playing = x.Playing, video = x.Video,
+                type = "nowPlaying", on = true, tab = x.TabId, playing = x.Playing, wait = x.Waiting, video = x.Video,
                 title = x.Title, artist = x.Artist, album = x.Album, art = x.Art,
                 pos = Math.Round(x.Pos + (x.Playing ? (DateTime.UtcNow - x.At).TotalSeconds * x.Rate : 0), 1),
                 dur = x.Dur, rate = x.Rate, vol = x.Volume, next = x.CanNext, prev = x.CanPrev,
@@ -140,8 +142,29 @@ namespace Sidearm
             int id = (int)Json.Num(m, "tab", x != null ? x.TabId : -1);
             var tab = tabs.FirstOrDefault(t => t.Id == id && !t.Closed) ?? pops.Select(p => p.Tab).FirstOrDefault(t => t != null && t.Id == id && !t.Closed);
             if (tab == null || tab.View == null) return;
-            try { if (tab.View.CoreWebView2 != null && tab.View.CoreWebView2.IsSuspended) tab.View.CoreWebView2.Resume(); } catch (Exception) { }
+            WakeForSound(tab);
             PostToContent(tab, new { t = "media-cmd", a = a, v = Json.Num(m, "v", 0) });
+        }
+
+        /// <summary>
+        /// A sleeping page told to play from the island or the mini-player: it's woken, gets its memory back, and is kept awake
+        /// until the sound comes (its timers are throttled while it's hidden, and a page that slept for minutes has to fetch the
+        /// music again). Then the usual rules apply: audible stays awake, quiet sleeps.
+        /// </summary>
+        async void WakeForSound(Tab tab)
+        {
+            bool slept = false;
+            try { slept = tab.View.CoreWebView2 != null && tab.View.CoreWebView2.IsSuspended; } catch (Exception) { }
+            if (!slept) return;
+            StopSuspendTimer(tab);
+            tab.Waking = true;
+            Resume(tab.View);
+            SetMemoryLow(tab, false);
+            var began = DateTime.UtcNow;
+            for (int i = 0; i < 24 && !tab.Audible; i++) { await System.Threading.Tasks.Task.Delay(500); if (tab.Closed || tab.View == null) { tab.Waking = false; return; } }
+            tab.Waking = false;
+            Log.Info("Woke a sleeping tab for its music: " + (tab.Audible ? "sound after " + Math.Round((DateTime.UtcNow - began).TotalSeconds, 1) + " s" : "no sound in 12 s" + (tab.Muted ? " (muted)" : "")));
+            if (tab != active && !KeepAwake(tab) && tab.SuspendTimer == null) { SetMemoryLow(tab, true); ScheduleSuspend(tab); }
         }
     }
 }

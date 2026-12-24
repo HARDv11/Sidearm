@@ -23,7 +23,8 @@ namespace Sidearm
         Point press, start;
         bool moving, transparent, wantOpen, ticks;
         double handAt, handFrom, handTurn; // the record in the hand: the last angle, where the song was, how far it has been turned
-        long frames, drawTicks, slow;
+        long frames, drawTicks; double cost; // cost: what a picture takes lately, in ms
+        string songBy = "";
         public string Motion = "full";
         public Rectangle Area;                      // the screen it lives on
         public string Places = "";                  // where each look was dragged to: "compact:x,y;vinyl:x,y"
@@ -75,8 +76,9 @@ namespace Sidearm
         /// <summary>The song as the shell knows it now.</summary>
         public void SetSong(MediaInfo x, bool music)
         {
-            bool other = Model.Title != x.Title || Model.Artist != x.Artist;
-            Model.Title = x.Title; Model.Artist = x.Artist; Model.Album = x.Album;
+            bool other = Model.Title != x.Title || songBy != x.Artist;
+            songBy = x.Artist; Model.Waiting = x.Waiting; // told to play but silent so far: say so instead of running on
+            Model.Title = x.Title; Model.Artist = x.Waiting ? Lang.T("Loading\u2026") : x.Artist; Model.Album = x.Album;
             Model.Playing = x.Playing; Model.Dur = x.Dur; Model.Music = music;
             Model.CanNext = x.CanNext || music; Model.CanPrev = x.CanPrev || music;
             Model.Volume = x.Volume;
@@ -125,7 +127,6 @@ namespace Sidearm
             {
                 case "island": p = new Point(area.X + (area.Width - size.Width) / 2, area.Y + (int)(12 * scale)); break;
                 case "hud": p = new Point(area.X + (area.Width - size.Width) / 2, area.Y + area.Height / 2 - (int)Math.Round(128 * scale)); break; 
-                case "vinyl": p = new Point(area.Right - size.Width, area.Y + area.Height / 5); break;
                 case "tab": p = new Point(area.X, area.Y + area.Height / 5); break;
                 case "subs": p = new Point(area.X + (area.Width - size.Width) / 2, area.Bottom - size.Height - area.Height / 14); break;
                 case "pulse": p = new Point(area.X, area.Bottom - size.Height); break;
@@ -136,8 +137,14 @@ namespace Sidearm
                 int c = part.IndexOf(':'), k = part.IndexOf(',');
                 int x, y;
                 if (c <= 0 || k < c || part.Substring(0, c) != look || !int.TryParse(part.Substring(c + 1, k - c - 1), out x) || !int.TryParse(part.Substring(k + 1), out y)) continue;
-                if (look == "vinyl" || look == "tab") x = p.X; // these stay on their edge
+                if (look == "tab") x = p.X; // stays on its edge
                 if (look == "hud" || look == "pulse" || look == "subs") continue;
+                if (look == "vinyl")
+                {
+                    // the record may hang over a side of the screen, up to half of it, if that's where it was put; a little over comes back in
+                    int over = Math.Max(-x, x + size.Width - area.Width);
+                    if (over > size.Width / 5) { p = new Point(area.X + Math.Max(-size.Width / 2, Math.Min(area.Width - size.Width / 2, x)), Math.Max(area.Y, Math.Min(area.Bottom - size.Height, area.Y + y))); continue; }
+                }
                 // kept relative to the screen, and always reachable
                 p = new Point(Math.Max(area.X, Math.Min(area.Right - size.Width, area.X + x)), Math.Max(area.Y, Math.Min(area.Bottom - size.Height, area.Y + y)));
             }
@@ -181,12 +188,12 @@ namespace Sidearm
             bool still = Motion != "full";
             int ms = 250; // a clock and a line of text need no more
             if (Model.Look == "subs" && !still) ms = 50;
-            else if (Model.Look == "vinyl" && !still) ms = 33;
-            else if (Model.Look == "pulse") ms = 33;
-            else if (Model.Look == "island" && !Model.Ghost && !still) ms = 66;
-            else if (Model.Look == "hud" && DateTime.UtcNow < hudUntil) ms = 33;
-            if (slow > 40) ms = Math.Max(ms, 120); // this PC draws it slowly: fewer pictures
+            else if (Model.Look == "vinyl" && (!still || Model.Turning)) ms = Model.Turning ? 15 : 30; // Windows' timers step in 15.6 ms: 33 was really 47
+            else if (Model.Look == "pulse") ms = 30;
+            else if (Model.Look == "island" && !Model.Ghost && !still) ms = 30;
+            else if (Model.Look == "hud" && DateTime.UtcNow < hudUntil) ms = 30;
             if (Opening) ms = 15;
+            if (cost > 10) ms = Math.Max(ms, (int)Math.Min(90, cost * 3)); // a slow PC: at most a third of the time goes into drawing, and it recovers by itself
             timer.Interval = ms;
             bool hud = Model.Look == "hud" && DateTime.UtcNow < hudUntil.AddMilliseconds(200);
             timer.Enabled = Visible && (Model.Playing && Model.Look != "hud" || hud || Opening || Model.Open > 0 || Model.Look == "island" && Model.Over || Model.Look == "pulse" && Model.Level > 0.01 || DateTime.UtcNow < volUntil.AddMilliseconds(300));
@@ -208,7 +215,7 @@ namespace Sidearm
             if (!Visible || IsDisposed) return;
             Now();
             var now = DateTime.UtcNow; double gone = Math.Min(0.1, (now - stepAt).TotalSeconds); stepAt = now;
-            if (Model.Look == "vinyl" && Model.Playing && !Model.Turning && Motion == "full") Model.Spin = (float)((Model.Spin + 40 * gone) % 360); // calm: a real 33 looked frantic this small
+            if (Model.Look == "vinyl" && Model.Playing && !Model.Waiting && !Model.Turning && Motion == "full") Model.Spin = (float)((Model.Spin + 40 * gone) % 360); // calm: a real 33 looked frantic this small
             if (Model.Look == "hud")
             {
                 double left = (hudUntil - now).TotalMilliseconds;
@@ -227,7 +234,11 @@ namespace Sidearm
             var key = Key();
             if (key == drawn) return;
             drawn = key;
+            var w = System.Diagnostics.Stopwatch.StartNew();
             Redraw();
+            frames++; drawTicks += w.ElapsedTicks;
+            double was = cost; cost = cost * 0.9 + w.Elapsed.TotalMilliseconds * 0.1;
+            if ((int)(was / 4) != (int)(cost / 4) && Math.Max(was, cost) > 10) Pace();
         }
 
         /// <summary>Everything the picture depends on: the same key means the same picture, so it isn't drawn again.</summary>
@@ -239,20 +250,17 @@ namespace Sidearm
             if (m.Look == "hud") return k + m.Fade.ToString("0.00") + (int)m.Pos + m.Volume;
             if (m.Look == "pulse") return k + (int)(m.Level * 120);
             if (m.Look == "subs") return k + (Motion == "full" ? (int)(m.Pos * 20) : 0);
-            if (m.Look == "island") k += (int)(m.Level * 14) + "o" + m.Open.ToString("0.000");
+            if (m.Look == "island") k += (m.Open < 1 ? (int)(m.Level * 24) : 0) + "o" + m.Open.ToString("0.000");
             return k + (int)m.Pos;
         }
 
         protected override void Render(Graphics g, Size size)
         {
-            var w = System.Diagnostics.Stopwatch.StartNew();
             zones = MiniPaint.Draw(g, Model, size, Dpi);
-            frames++; drawTicks += w.ElapsedTicks;
-            if (w.ElapsedMilliseconds > 14) { if (++slow == 41) Pace(); } else if (slow > 0 && slow <= 40) slow--;
         }
 
         /// <summary>For the log: how many pictures and how long one took.</summary>
-        public string Cost { get { return frames + " pictures, " + (frames > 0 ? (drawTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / frames).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "0") + " ms each" + (slow > 40 ? ", slowed down" : ""); } }
+        public string Cost { get { return frames + " pictures, " + (frames > 0 ? (drawTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / frames).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "0") + " ms each" + ", lately " + cost.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture); } }
 
         public void SetLevel(double v)
         {
@@ -320,7 +328,7 @@ namespace Sidearm
             if (down == "turn")
             {
                 if (Model.Dur <= 0) { down = ""; return; }
-                Now(); handAt = Angle(e.Location); handFrom = Model.Pos; handTurn = 0; Model.Turning = true; Step();
+                Now(); handAt = Angle(e.Location); handFrom = Model.Pos; handTurn = 0; Model.Turning = true; Pace(); Step();
             }
         }
 
@@ -334,7 +342,7 @@ namespace Sidearm
                 var at = MousePosition;
                 int dx = at.X - press.X, dy = at.Y - press.Y;
                 if (!moving && Math.Abs(dx) + Math.Abs(dy) > 5) { moving = true; down = ""; }
-                if (moving) Location = new Point(Model.Look == "vinyl" || Model.Look == "tab" ? start.X : start.X + dx, start.Y + dy);
+                if (moving) Location = new Point(Model.Look == "tab" ? start.X : start.X + dx, start.Y + dy);
                 return;
             }
             int h = Hit(e.Location);

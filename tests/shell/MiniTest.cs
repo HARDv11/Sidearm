@@ -37,7 +37,9 @@ class MiniTest {
     Check("top right corner", MiniPlayer.Home("compact", size, area, 1, "") == new Point(1920 + 1920 - 384 - 28, 28));
     string pl = MiniPlayer.Remember(MiniPlayer.Remember("", "compact", 10, 20), "vinyl", 5, 300);
     Check("remembered, by look", MiniPlayer.Home("compact", size, area, 1, pl) == new Point(1930, 20) && MiniPlayer.Remember(pl, "compact", 1, 2) == "vinyl:5,300;compact:1,2", pl);
-    Check("the record stays on its edge", MiniPlayer.Home("vinyl", new Size(244, 344), area, 1, pl) == new Point(3840 - 244, 300));
+    var rec = new Size(288, 344);
+    Check("the record goes anywhere", MiniPlayer.Home("vinyl", rec, area, 1, pl) == new Point(1925, 300) && MiniPlayer.Home("vinyl", rec, area, 1, "") == new Point(3840 - 288 - 28, 28));
+    Check("half over the edge if put there, a little over comes back", MiniPlayer.Home("vinyl", rec, area, 1, "vinyl:1800,300") == new Point(1920 + 1776, 300) && MiniPlayer.Home("vinyl", rec, area, 1, "vinyl:1676,300") == new Point(3840 - 288, 300));
     Check("off the screen comes back", MiniPlayer.Home("compact", size, area, 1, "compact:9000,-50") == new Point(3840 - 384, 0));
     Check("rubbish places ignored", MiniPlayer.Home("compact", size, area, 1, "compact:;x;,:;compact:a,b;compact:5") == new Point(3428, 28));
     // the record in the hand: the short way round, whichever side it crosses
@@ -75,6 +77,18 @@ class MiniTest {
           if (shots != null) bmp.Save(Path.Combine(shots, look + (k > 1 ? "@1.5" : "") + ".png"), ImageFormat.Png);
         }
       }
+    foreach (var look in new[] { "vinyl", "island", "island~", "subs" })
+    {
+        var x = Model(look.TrimEnd('~')); x.Cover = cover; x.PillX = 98; var sz = MiniPaint.Want(x, 1.5); var sw = new System.Diagnostics.Stopwatch();
+        using (var bmp = new Bitmap(sz.Width, sz.Height, PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(bmp))
+            for (int i = 0; i < 60; i++)
+            {
+                g.Clear(Color.Transparent); g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                x.Spin = i * 2; x.Level = i % 10 / 10.0; x.Pos += 0.03; if (look == "island~") x.Open = i / 60f;
+                if (i == 5) sw.Start(); MiniPaint.Draw(g, x, sz, 1.5);
+            }
+        Console.WriteLine("   " + look + ": " + (sw.ElapsedMilliseconds / 55.0).ToString("0.0") + " ms a picture");
+    }
     Console.WriteLine(fails == 0 ? "mini-player: all passed" : "mini-player: " + fails + " failed");
     Environment.Exit(fails == 0 ? 0 : 1);
   }

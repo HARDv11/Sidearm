@@ -214,6 +214,27 @@ namespace Sidearm
             return w;
         }
 
+        /// <summary>One picture, at most 6 MB, made small.</summary>
+        static Bitmap FetchCover(string url)
+        {
+            using (var res = OpenFollowing(url, null, null))
+            {
+                if ((int)res.StatusCode >= 400 || res.ContentLength > 6 * 1024 * 1024) return null;
+                using (var src = res.GetResponseStream())
+                using (var ms = new MemoryStream())
+                {
+                    var buf = new byte[32768]; int r;
+                    while ((r = src.Read(buf, 0, buf.Length)) > 0) { ms.Write(buf, 0, r); if (ms.Length > 6 * 1024 * 1024) return null; }
+                    ms.Position = 0;
+                    using (var full = Image.FromStream(ms))
+                    {
+                        double k = Math.Min(1.0, 420.0 / Math.Min(full.Width, full.Height)); // kept small in memory
+                        return new Bitmap(full, Math.Max(1, (int)(full.Width * k)), Math.Max(1, (int)(full.Height * k)));
+                    }
+                }
+            }
+        }
+
         async void LoadMiniCover(string url)
         {
             Bitmap pic = null; Color[] cols = null;
@@ -225,24 +246,12 @@ namespace Sidearm
                     string small = System.Text.RegularExpressions.Regex.Replace(url, @"=w\d+-h\d+(-[^?]*)?$", "=w420-h420-l90-rj");
                     // YouTube's covers may be WebP, which GDI+ can't read: the same picture is there as a JPEG
                     small = System.Text.RegularExpressions.Regex.Replace(small, @"^(https?://i\d?\.ytimg\.com)/vi_webp/([^/]+)/([^/.?]+)\.webp.*$", "$1/vi/$2/$3.jpg");
+                    // some of them come as WebP under a .jpg name all the same: then the plain, always-JPEG size of that video
+                    var vid = System.Text.RegularExpressions.Regex.Match(small, @"^https?://i\d?\.ytimg\.com/vi/([\w-]+)/");
                     pic = await Task.Run(() =>
                     {
-                        using (var res = OpenFollowing(small, null, null))
-                        {
-                            if ((int)res.StatusCode >= 400 || res.ContentLength > 6 * 1024 * 1024) return null;
-                            using (var src = res.GetResponseStream())
-                            using (var ms = new MemoryStream())
-                            {
-                                var buf = new byte[32768]; int r;
-                                while ((r = src.Read(buf, 0, buf.Length)) > 0) { ms.Write(buf, 0, r); if (ms.Length > 6 * 1024 * 1024) return null; }
-                                ms.Position = 0;
-                                using (var full = Image.FromStream(ms))
-                                {
-                                    double k = Math.Min(1.0, 420.0 / Math.Min(full.Width, full.Height)); // kept small in memory
-                                    return new Bitmap(full, Math.Max(1, (int)(full.Width * k)), Math.Max(1, (int)(full.Height * k)));
-                                }
-                            }
-                        }
+                        try { return FetchCover(small); }
+                        catch (Exception) { if (!vid.Success) throw; return FetchCover("https://i.ytimg.com/vi/" + vid.Groups[1].Value + "/mqdefault.jpg"); }
                     });
                     if (pic != null) cols = MiniPaint.Palette(pic);
                 }

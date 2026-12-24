@@ -80,6 +80,7 @@ function ytmSkin() {
   // a seek shows at once: until the site has caught up (it may load for a second or two), the target counts as the position
   var want = null, scrub = null;
   function pos() {
+    if (ad()) return 0; // the ad's own clock isn't the song's
     var v = video(), t = v && isFinite(v.currentTime) ? v.currentTime : 0;
     if (want) {
       if (Date.now() > want.until || !want.held && !v.seeking && Math.abs(t - want.t) < 1.5) want = null;
@@ -89,7 +90,7 @@ function ytmSkin() {
   }
   /** What the clocks and sliders show: where you're dragging to, or the song. */
   function shown() { return scrub != null ? scrub : pos(); }
-  function dur() { var v = video(); return v && isFinite(v.duration) ? v.duration : 0; }
+  function dur() { if (ad()) return tk.len || 0; var v = video(); return v && isFinite(v.duration) ? v.duration : 0; }
   function playing() { var v = video(); return !!(v && !v.paused && !v.ended); }
   function ad() { return !!(player && (player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting')) || bar && bar.hasAttribute('is-advertisement')); }
   function volume() { try { return player && player.getVolume ? (player.isMuted() ? 0 : Math.round(player.getVolume())) : 100; } catch (e) { return 100; } }
@@ -177,18 +178,37 @@ function ytmSkin() {
   function hasFilm() { var v = video(); var t = document.querySelector('ytmusic-av-toggle'); return !!(v && v.videoWidth > 0) && !(t && /^ATV/.test(t.getAttribute('playback-mode') || '')); }
   function filmTick() {
     var box = shownAs === 'player' && view && view.node.querySelector('.cover.big'), want = film.on && box && hasFilm() && !ad();
-    if (box) box.classList.toggle('film', !!want);
-    if (!want) { if (film.node) { film.node.remove(); film.node.srcObject = null; film.node = null; film.src = ''; } return; }
+    if (box) box.classList.toggle('wait', film.on && !want); // the cover breathes while the video is on its way
+    if (!want) { if (film.node) filmOut(film.node, box); return; }
     var v = video();
     if (film.node && film.src === v.currentSrc && film.node.parentNode === box && film.node.srcObject && film.node.srcObject.getVideoTracks().some(function (t) { return t.readyState === 'live'; })) return;
     var tracks = v.captureStream ? v.captureStream().getVideoTracks() : [];
     if (!tracks.length) return;
-    if (!film.node) { film.node = document.createElement('video'); film.node.muted = true; film.node.autoplay = true; film.node.playsInline = true; }
-    film.src = v.currentSrc;
-    film.node.srcObject = new MediaStream(tracks);
-    box.append(film.node);
-    box.style.setProperty('--ar', v.videoWidth + '/' + v.videoHeight);
-    var p = film.node.play(); if (p && p.catch) p.catch(function () {});
+    var old = film.node, n = document.createElement('video');
+    n.muted = true; n.autoplay = true; n.playsInline = true;
+    film.node = n; film.src = v.currentSrc;
+    n.srcObject = new MediaStream(tracks);
+    box.append(n);
+    // whatever was there (the cover, or the last picture of another video) stays until this one has a picture to show
+    var shownYet = false, show = function () {
+      if (shownYet || film.node !== n) return;
+      shownYet = true;
+      box.style.setProperty('--ar', v.videoWidth + '/' + v.videoHeight);
+      box.classList.add('film');
+      n.classList.add('in');
+      if (old) setTimeout(function () { old.remove(); old.srcObject = null; }, 380);
+    };
+    if (n.requestVideoFrameCallback) n.requestVideoFrameCallback(show);
+    n.addEventListener('playing', function () { setTimeout(show, 120); });
+    n.addEventListener('loadeddata', function () { setTimeout(show, 200); });
+    var p = n.play(); if (p && p.catch) p.catch(function () {});
+  }
+  /** Back to the cover: the picture dissolves while the frame returns to a square. */
+  function filmOut(n, box) {
+    film.node = null; film.src = '';
+    n.classList.remove('in');
+    if (box) box.classList.remove('film');
+    setTimeout(function () { n.remove(); n.srcObject = null; }, 380);
   }
   /** Video or song. The site's own switch when this song has one; otherwise its video is looked up. */
   function toggleFilm() {
@@ -197,7 +217,7 @@ function ytmSkin() {
     if (film.on) {
       film.on = false;
       if (can) { var sb = sw.querySelector('.song-button'); if (sb) sb.click(); }
-      else if (film.song && film.song !== tk.id) playId(film.song);
+      else if (film.song && film.song !== tk.id) playId(film.song, pos());
       film.song = ''; tick(); return;
     }
     film.on = true;
@@ -210,10 +230,16 @@ function ytmSkin() {
       if (tk.id !== id) return;
       var x = all(r, 'playlistItemData', []).filter(function (d) { return d.videoId; })[0];
       if (!x) throw new Error('none');
-      film.song = id; playId(x.videoId);
+      film.song = id; playId(x.videoId, pos());
     }).catch(function () { film.busy = false; film.on = false; note(L('No video for this song')); tick(); });
   }
-  function playId(id) { want = null; go({ watchEndpoint: { videoId: id, playlistId: 'RDAMVM' + id } }, '/watch?v=' + id); soon(); }
+  /** at: where to begin, so the switch between a song and its video goes on from the same moment. */
+  function playId(id, at) {
+    want = null; at = Math.floor(at || 0);
+    var e = { videoId: id, playlistId: 'RDAMVM' + id };
+    if (at > 5) e.startTimeSeconds = at;
+    go({ watchEndpoint: e }, '/watch?v=' + id + (at > 5 ? '&t=' + at : '')); soon();
+  }
   function upNext(q, n) {
     var at = -1;
     for (var i = 0; i < q.length; i++) if (q[i].sel) { at = i; break; }
@@ -223,18 +249,28 @@ function ytmSkin() {
 
   // ───────────── what's playing ─────────────
 
+  function thumb(id) { return id ? 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg' : ''; }
+  /** Before the first song has begun (an ad comes first, or the page was only just opened): the queue's chosen song, or the address's. */
+  function comingUp() {
+    var q = queue().filter(function (x) { return x.sel; })[0], id = q && q.id || new URLSearchParams(location.search).get('v') || '';
+    if (!id || !q && !/^[\w-]{6,20}$/.test(id)) return null;
+    return { id: id, title: q ? q.title : '', artist: q ? q.by : '', album: '', art: bigger(q && q.big || '') || thumb(id), len: q ? secs(q.len) : 0 };
+  }
   function readTrack() {
-    if (ad()) return false;
+    if (ad()) { var c = !tk.id || !tk.title ? comingUp() : null; return c ? take(c) : false; }
     var vd = null, md = null;
     try { vd = player && player.getVideoData ? player.getVideoData() : null; } catch (e) {}
     try { md = navigator.mediaSession && navigator.mediaSession.metadata; } catch (e) {}
     var id = vd && vd.video_id || '';
-    if (!id) return false;
+    if (!id) { var u = tk.id ? null : comingUp(); return u ? take(u) : false; }
     var q = queue().filter(function (x) { return x.sel; })[0] || null;
     if (q && q.id && q.id !== id) q = null; // the queue is a moment behind
     var long = q ? q.long.split(' \u2022 ') : [];
     var t = { id: id, title: q ? q.title : md && md.title || vd.title || '', artist: q ? q.by : md && md.artist || vd.author || '',
-      album: md && md.album || (long.length > 2 ? long[1] : ''), art: bigger(q && q.big || mediaArt(md) || '') };
+      album: md && md.album || (long.length > 2 ? long[1] : ''), art: bigger(q && q.big || mediaArt(md) || '') || (tk.id === id && tk.art) || thumb(id), len: q ? secs(q.len) : 0 };
+    return take(t);
+  }
+  function take(t) {
     if (t.id === tk.id && t.title === tk.title && t.artist === tk.artist && t.art === tk.art && t.album === tk.album) return false;
     var other = t.id !== tk.id;
     if (other) want = null;
@@ -247,9 +283,11 @@ function ytmSkin() {
 
   // ───────────── colors from the cover ─────────────
 
+  var bigArt = null; // the cover at its full size, fetched while the pages show, so the opening doesn't wait for it
   function pickColors(url) {
     if (!url || url === colFor) return;
     colFor = url;
+    bigArt = new Image(); bigArt.src = url;
     var im = new Image();
     im.crossOrigin = 'anonymous';
     im.onload = function () {
@@ -692,7 +730,7 @@ function ytmSkin() {
     ]);
     return {
       node: node,
-      track: function () { put(title, tk.title); put(sub, tk.artist + (tk.album && tk.album !== tk.title ? ' \u00B7 ' + tk.album : '')); side.track(); },
+      track: function () { put(title, tk.title || L('Loading…')); put(sub, tk.artist + (tk.album && tk.album !== tk.title ? ' \u00B7 ' + tk.album : '')); side.track(); },
       lyrics: side.lyrics, related: side.related,
       tick: function () {
         line.update(); put(a, time(shown())); put(b, time(dur())); vol.update(); ex.tick();
@@ -759,7 +797,7 @@ function ytmSkin() {
       up.forEach(function (x, i) { var e = list.children[i]; if (e) put(e.lastChild, '+' + time(left)); left += secs(x.len); });
     }
     return {
-      node: node, track: function () { put(title, tk.title); put(sub, tk.artist); dr.track(); },
+      node: node, track: function () { put(title, tk.title || L('Loading…')); put(sub, tk.artist); dr.track(); },
       lyrics: dr.lyrics, related: dr.related,
       tick: function () {
         var d = dur(); ex.tick(); dr.tick();
@@ -821,7 +859,7 @@ function ytmSkin() {
     return {
       node: node, live: true,
       track: function () {
-        put(title, tk.title); put(sub, tk.artist);
+        put(title, tk.title || L('Loading…')); put(sub, tk.artist);
         var h = 7;
         for (var i = 0; i < tk.id.length; i++) h = (h * 31 + tk.id.charCodeAt(i)) >>> 0;
         bars.forEach(function (x, i) { h = (h * 1103515245 + 12345) >>> 0; x.style.height = 34 + (h >>> 16) % 60 * (0.6 + 0.4 * Math.sin(i / 72 * Math.PI)) + '%'; }); // a drawing, the same for the same song
@@ -960,7 +998,7 @@ function ytmSkin() {
     wheelVolume(song);
     return { node: node, tick: function () {
       song.hidden = !tk.id;
-      put(title, tk.title); put(sub, tk.artist + ' \u00B7 ' + time(shown()) + ' / ' + time(dur()));
+      put(title, tk.title || L('Loading…')); put(sub, tk.artist + ' \u00B7 ' + time(shown()) + ' / ' + time(dur()));
       line.hidden = !tk.id; line.update(); vol.update();
       play.icon.setIcon(playing() ? 'pause' : 'play');
     } };
@@ -1019,6 +1057,7 @@ function ytmSkin() {
   }
 
   /** Decides what's on screen: a look over the player page, the dock over the others, or nothing. */
+  var leaving = 0;
   function arrange() {
     if (dead) return;
     var want = look === 'off' ? '' : openPage() && tk.id ? 'player' : 'pages';
@@ -1030,7 +1069,11 @@ function ytmSkin() {
     if (backB) backB.hidden = look !== 'off';
     var was = shownAs;
     shownAs = want;
-    stage.hidden = want !== 'player';
+    // the site's own page waits behind, clear: ours comes up over it by itself, and goes the same way
+    clearTimeout(leaving);
+    if (want === 'player') { stage.hidden = false; stage.classList.remove('going'); }
+    else if (was === 'player' && motion === 'full' && want === 'pages') { stage.classList.add('going'); leaving = setTimeout(function () { stage.hidden = true; stage.classList.remove('going'); }, 220); }
+    else stage.hidden = true;
     dock.node.hidden = want !== 'pages';
     if (want === 'player') {
       if (!view) {
@@ -1071,7 +1114,7 @@ function ytmSkin() {
       }
       sendState();
       if (document.hidden) return;
-      if (adChip) adChip.hidden = !ad();
+      if (adChip) adChip.hidden = !(ad() && playing());
       filmTick();
       if (shownAs === 'player' && view) view.tick();
       else if (shownAs === 'pages') dock.tick();
@@ -1120,9 +1163,10 @@ function ytmSkin() {
     'button:focus-visible,[role=slider]:focus-visible,input:focus-visible{outline:2px solid var(--sm-c1);outline-offset:2px}',
     'svg.fl{fill:currentColor}svg.ln{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}',
     '.stage,.dock,.menu,.note{pointer-events:auto;font:14px SidearmText,Bitter,"Segoe UI",sans-serif;color:#fff}',
-    '.stage{position:absolute;inset:0;overflow:hidden;background:#121318;--num:500 12px "JetBrains Mono",Consolas,monospace;--lab:SidearmLabel,Jost,"Segoe UI",sans-serif}',
+    '.stage{position:absolute;inset:0;overflow:hidden;background:linear-gradient(140deg,var(--sm-c2a),transparent 70%),#1a1b22;animation:open .34s cubic-bezier(.2,.8,.2,1);--num:500 12px "JetBrains Mono",Consolas,monospace;--lab:SidearmLabel,Jost,"Segoe UI",sans-serif}',
+    '.stage.going{animation:shut .22s ease-in forwards;pointer-events:none}@keyframes open{from{opacity:0;transform:translateY(36px)}}@keyframes shut{to{opacity:0;transform:translateY(36px)}}',
     // the room: the cover itself, blurred wide once (it doesn't move), the way Mica takes your wallpaper
-    '.back{position:absolute;inset:-90px;background:var(--sm-cover) center/cover,linear-gradient(140deg,var(--sm-c1),var(--sm-c2));filter:blur(60px) saturate(1.35) brightness(.62);will-change:transform}.stage>.back+*{position:relative}.stage:before{content:"";position:absolute;inset:0;z-index:0;background:rgba(14,15,20,.46);z-index:1}.stage>.back+*{z-index:2}',
+    '.back{position:absolute;inset:-90px;background:var(--sm-cover) center/cover,linear-gradient(140deg,var(--sm-c1),var(--sm-c2));filter:blur(60px) saturate(1.35) brightness(.62);will-change:transform;transition:background-image .4s}.stage>.back+*{position:relative}.stage:before{content:"";position:absolute;inset:0;z-index:0;background:rgba(14,15,20,.46);z-index:1}.stage>.back+*{z-index:2}',
     // frosted panes; without the blur (no GPU) they stay dark enough to read
     '.glass{background:rgba(22,23,30,.66);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border:1px solid rgba(255,255,255,.13);box-shadow:0 14px 44px rgba(0,0,0,.4)}',
     '.b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;flex-shrink:0;color:#fff;transition:background .12s,transform .12s}.b:hover{background:rgba(255,255,255,.12)}.b:active{transform:scale(.93)}',
@@ -1135,7 +1179,7 @@ function ytmSkin() {
     '.sl{position:relative;height:22px;cursor:pointer;touch-action:none}.sl:before,.sl>i{content:"";position:absolute;left:0;top:9px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);width:100%}.sl>i{background:var(--sm-c1);width:0}',
     '.sl>b{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .1s}.sl:hover>b,.sl.held>b{transform:scale(1.25)}.sl:hover:before,.sl:hover>i{height:6px;top:8px}.sl.held{cursor:grabbing}',
     '.volume{display:flex;align-items:center;gap:6px}.volume .b{width:34px;height:34px}.volume .sl{flex:1;min-width:60px}.volume .n{width:26px;text-align:right;font:var(--num,500 12px Consolas,monospace);color:rgba(255,255,255,.72)}.sl.thin>i{background:#fff}',
-    '.cover video{display:none}.cover.film{background:#000!important}.cover.film video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.cover.big{position:relative;overflow:hidden}',
+    '.cover{transition:background-image .35s}.cover video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .35s}.cover video.in{opacity:1}.cover.wait{animation:breathe 1.1s ease-in-out infinite alternate}@keyframes breathe{to{filter:brightness(.72)}}.cover.big{position:relative;overflow:hidden}',
     '.ly{flex:1;min-height:0;overflow-y:auto;padding:18px 24px 40vh;display:flex;flex-direction:column;gap:13px;scrollbar-width:none;position:relative}.ly p{font-size:18px;line-height:1.35;color:rgba(255,255,255,.88)}.ly small{display:block;font:italic 14.5px SidearmText,serif;color:var(--sm-c3)}',
     '.ly.timed p{color:rgba(255,255,255,.58);cursor:pointer;transition:color .15s}.ly.timed p:hover{color:rgba(255,255,255,.85)}.ly.timed p.now{color:#fff;font-size:25px;font-weight:700}.ly .mute,.list .mute{color:rgba(255,255,255,.7);font-size:15px;padding:8px}',
     '.list{flex:1;min-height:0;overflow-y:auto;padding:8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;position:relative}.row{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:4px 10px;border-radius:9px}.row:hover{background:rgba(255,255,255,.07)}.row.sel{background:var(--sm-c1a)}',
@@ -1145,7 +1189,7 @@ function ytmSkin() {
     // A
     '.shell{height:100%;display:flex;flex-direction:column}.shell .top{display:flex;gap:8px;padding:9px 116px 0 14px;position:relative;z-index:4}.find{position:relative;flex:1;min-width:0;height:40px}.find label{height:40px;display:flex;align-items:center;gap:8px;padding:0 13px;background:rgba(0,0,0,.36);border:1px solid rgba(255,255,255,.14);border-radius:20px}',
     '.find input{width:100%;min-width:0;border:0;background:none;outline:none;color:#fff;font:15px SidearmText,"Segoe UI",sans-serif}.find input::placeholder{color:rgba(255,255,255,.68)}.find:focus-within label{border-color:var(--sm-c1)}.hints{position:absolute;left:0;right:0;top:46px;padding:6px;border-radius:16px;background:rgba(22,23,30,.88)}.hints button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;font-size:15px}.hints button:hover,.hints .hot{background:rgba(255,255,255,.12)}.hints svg{opacity:.6;flex-shrink:0}',
-    '.shell .cover.big{--side:min(100%,40vh);width:var(--side);aspect-ratio:1;margin:14px auto;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.1)}.shell .cover.film{width:min(100%,71vh);aspect-ratio:var(--ar,16/9)}.shell .name{display:flex;align-items:center;gap:8px}.shell .t{font-size:24px;line-height:1.25;font-weight:700}.shell .s{color:rgba(255,255,255,.8);font-size:15.5px;margin-top:2px}',
+    '.shell .cover.big{--side:min(100%,40vh);width:var(--side);aspect-ratio:1/1;transition:width .35s cubic-bezier(.2,.8,.2,1),aspect-ratio .35s cubic-bezier(.2,.8,.2,1),background-image .35s;margin:14px auto;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.1)}.shell .cover.film{width:min(100%,71vh);aspect-ratio:var(--ar,16/9)}.shell .name{display:flex;align-items:center;gap:8px}.shell .t{font-size:24px;line-height:1.25;font-weight:700}.shell .s{color:rgba(255,255,255,.8);font-size:15.5px;margin-top:2px}',
     '.shell .left{padding:0 22px}.shell .left>.sl{margin-top:8px}.keys{display:flex;align-items:center;justify-content:center;gap:16px}.shell .keys{padding:0}.shell .keys .b:not(.play){width:46px;height:46px}.shell .volume{max-width:300px;margin:2px auto 6px}',
     '.right{flex:1;min-height:0;display:flex;flex-direction:column}.tabs{display:flex;gap:6px;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.14)}.tab{height:40px;padding:0 12px;border-bottom:2px solid transparent;color:rgba(255,255,255,.76);font:700 13px var(--lab);letter-spacing:.12em;text-transform:uppercase}.tab[aria-selected=true]{color:#fff;border-color:#fff}',
     '@media(max-height:700px){.shell .cover.big{--side:min(100%,30vh);margin:10px auto}.b.play{width:54px;height:54px}}@media(max-height:560px) and (max-width:859px){.shell .cover.big{--side:72px;margin:8px 0}.shell .left{display:grid;grid-template-columns:84px 1fr;align-items:center}.shell .left>*{grid-column:1/-1}.shell .left>.cover{grid-column:1}.shell .left>.name{grid-column:2;grid-row:1}}',
@@ -1204,6 +1248,9 @@ function ytmSkin() {
     // every pane that opens over a page: menus, dialogs, drop-downs. The page's own background is clear, theirs may not be
     'html.sidearm-music :is(ytmusic-search-box #suggestion-list,ytmusic-menu-popup-renderer,tp-yt-paper-dialog,ytmusic-dialog,ytmusic-multi-page-menu-renderer,ytmusic-dropdown-renderer tp-yt-paper-listbox,ytmusic-notification-action-renderer){background:rgba(24,25,32,.94)!important;-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border:1px solid rgba(255,255,255,.13)!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important}html.sidearm-music :is(ytmusic-menu-popup-renderer,tp-yt-paper-dialog){border-radius:14px!important}html.sidearm-music ytmusic-menu-popup-renderer tp-yt-paper-listbox{background:transparent!important}',
     'html.sidearm-music ytmusic-player-bar{opacity:0!important;pointer-events:none!important}',
+    // our look comes up over it: seen through the opening, it was a black panel
+    'html.sidearm-music ytmusic-player-page{opacity:0!important}',
+    'html.sidearm-music tp-yt-app-drawer:not([persistent]) #guide-wrapper{background:#17181f!important;box-shadow:12px 0 40px rgba(0,0,0,.5)}html.sidearm-music ytmusic-search-box #suggestion-list#suggestion-list:not(:has(ytmusic-search-suggestion,ytmusic-responsive-list-item-renderer)){display:none!important}',
     'html.sidearm-music #movie_player.ytp-small-mode,html.sidearm-music:not(.sidearm-music-player) ytmusic-player[player-ui-state="MINIPLAYER"]{opacity:0!important;pointer-events:none!important}',
     'html.sidearm-music #content.ytmusic-app{padding-bottom:160px!important}html.sidearm-music ytmusic-mealbar-promo-renderer{bottom:150px!important}',
     'html.sidearm-music ytmusic-chip-cloud-renderer #chips{flex-wrap:wrap!important;row-gap:6px}',

@@ -103,7 +103,10 @@
       full = Math.max(full, Math.ceil((bottom + 4) * dpr));
       if (!state.open) cut = { x: Math.floor(ip.offsetLeft * dpr), w: Math.ceil(ip.offsetWidth * dpr), r: Math.round(18 * dpr) };
       var sp = window.SidearmIsland && window.SidearmIsland.spots();
-      if (cut && sp) cut.spots = sp.map(function (s) { return { x: Math.floor(s.x * dpr), y: Math.floor(s.y * dpr), w: Math.ceil(s.w * dpr), h: Math.ceil(s.h * dpr), r: Math.round(s.r * dpr) }; });
+      if (cut && sp) cut.spots = sp.map(function (s) {
+        // the panel's own box never reaches past the panel, not even by part of a pixel
+        if (s.exact) { var x0 = Math.ceil(s.x * dpr), y0 = Math.floor(s.y * dpr); return { x: x0, y: y0, w: Math.floor((s.x + s.w) * dpr) - x0, h: Math.floor((s.y + s.h) * dpr) - y0, r: Math.round(s.r * dpr) }; }
+        return { x: Math.floor(s.x * dpr), y: Math.floor(s.y * dpr), w: Math.ceil(s.w * dpr), h: Math.ceil(s.h * dpr), r: Math.round(s.r * dpr) }; });
     }
     if (state.panel && !el.panel.hidden) {
       var pr = el.panel.getBoundingClientRect();

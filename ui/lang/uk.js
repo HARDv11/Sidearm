@@ -1091,7 +1091,6 @@ window.SIDEARM_UK = {
 "Off, any window can cover it. The pin on the player does the same.": "Якщо вимкнено, будь-яке вікно може його закрити. Те саме робить шпилька на плеєрі.",
 "Stays over other windows. Click to let them cover it": "Лежить поверх інших вікон. Клацни, щоб вони могли його закривати",
 "Looks and more": "Вигляди й інше",
-"Turn it to wind the song": "Крути, щоб мотати пісню",
 "Subtitles beside it": "Разом із субтитрами",
 "The words along the bottom of the screen, whatever the mini-player looks like.": "Слова внизу екрана, хоч би який вигляд мав міні-плеєр.",
 "The pulse beside it": "Разом із пульсом",
@@ -1104,7 +1103,8 @@ window.SIDEARM_UK = {
 "The player is Sidearm's: cover or video, lyrics that follow the song, a queue you sort by dragging. Pages, search and playlists stay YouTube Music's, in Sidearm's colors": "Програвач тут від Sidearm: обкладинка або відео, слова в такт, черга, яку можна сортувати перетягуванням. Сторінки, пошук і плейлисти лишаються від YouTube Music, у кольорах Sidearm",
 "Drag to move · the wheel is the volume · double-click for lyrics · right-click for eight looks, and subtitles, the pulse or the arc beside them · the pin keeps it over other windows · the cover goes back to Sidearm": "Тягни, щоб пересунути · коліщатко — гучність · подвійний клік — слова · правий клік — вісім виглядів, а разом із ними субтитри, пульс чи дуга · шпилька тримає його поверх інших вікон · обкладинка веде назад у Sidearm",
 "Turn the record": "Крутити платівку",
-"Winds the song back and forth by hand; its middle is play and pause": "Мотає пісню назад і вперед рукою; середина — пауза й відтворення"
+"Turn it to wind the song. The middle or the plate moves it": "Крути, щоб мотати пісню. За середину або табличку її можна перетягнути",
+"Winds the song back and forth by hand; its middle is play and pause, and the plate drags it anywhere": "Мотає пісню рукою вперед і назад; середина це грати й пауза, а за табличку її можна перетягнути куди завгодно"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],
@@ -1371,6 +1371,7 @@ window.SIDEARM_UK = {
 "Previous; hold to rewind": "Попередня; тримай, щоб перемотати назад",
 "Next; hold to wind on": "Наступна; тримай, щоб перемотати вперед",
 "Cassette deck": "Касета",
-"Sidearm looks": "Вигляди Sidearm"
+"Sidearm looks": "Вигляди Sidearm",
+"Loading…": "Завантаження…"
 }
 };
