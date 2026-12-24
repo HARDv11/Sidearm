@@ -207,9 +207,12 @@ namespace Sidearm
             catch (Exception ex) { Log.Error("Mini-player", ex); }
         }
 
+        void SetRecord(MiniPlayer w) { w.SetRecord(S.miniForm, S.miniWax, S.miniShow == "always", S.miniSide, S.miniDisc, S.miniEdge); }
+
         MiniPlayer NewMini(Rectangle area)
         {
-            var w = new MiniPlayer { Places = S.miniPlaces ?? "", Area = area, Meter = () => miniMeter != null ? miniMeter.Level() : -1 };
+            var w = new MiniPlayer { Places = S.miniPlaces ?? "", Area = area, Meter = () => miniMeter != null ? miniMeter.Level() : -1, Under = () => IsHandleCreated && Visible ? Handle : IntPtr.Zero };
+            SetRecord(w);
             w.SetPin(S.miniPin);
             return w;
         }
@@ -276,6 +279,7 @@ namespace Sidearm
                 case "pin":
                     if (S.Set("miniPin", !S.miniPin)) { SaveSettingsSoon(); ApplySetting("miniPin"); PushSettingsSnapshot(); }
                     break;
+                case "disc": if (S.Set("miniDisc", (int)v)) { SaveSettingsSoon(); PushSettingsSnapshot(); } break;
                 case "menu": BeginInvoke(new Action(ShowMiniMenu)); break;
                 case "back": if (x != null) BackToMusic(x.TabId); break;
                 case "volume":
@@ -329,6 +333,15 @@ namespace Sidearm
             var menu = MenuSkin.Menu(mini.Model.C1, Native.Scale(mini.Handle));
             mini.MenuOpen = true;
             FillMiniLooks(menu.Items);
+            if (S.miniLook == "vinyl")
+            {
+                menu.Items.Add(new ToolStripSeparator());
+                MiniPick(menu.Items, "miniForm", S.miniForm, "Form", new[] { "sleeve", "In a sleeve", "tray", "In a tray", "deck", "On a turntable", "disc", "Just the disc" });
+                MiniPick(menu.Items, "miniWax", S.miniWax, "Vinyl", new[] { "tint", "The cover's color", "clear", "See-through", "marble", "Marbled", "holo", "Holographic", "black", "Black vinyl" });
+                MiniPick(menu.Items, "miniShow", S.miniShow, "Name and buttons", new[] { "hover", "Under the pointer", "always", "Always" });
+                if (S.miniForm == "sleeve") MiniPick(menu.Items, "miniSide", S.miniSide, "The disc looks out", new[] { "auto", "By itself, to the middle of the screen", "left", "To the left", "right", "To the right" });
+                MiniSwitch(menu.Items, "miniEdge", "Hide behind a side of the screen", S.miniEdge, null);
+            }
             menu.Items.Add(new ToolStripSeparator());
             MiniSwitch(menu.Items, "miniSubs", "And subtitles", S.miniSubs, "subs");
             MiniSwitch(menu.Items, "miniPulse", "And the pulse", S.miniPulse, "pulse");
@@ -338,9 +351,23 @@ namespace Sidearm
             menu.Items.Add(Lang.T("Ghost: only the words, clicks go to the game"), null, (s, e) => BeginInvoke(new Action(() => SetMiniGhost(true, true))));
             menu.Items.Add(Lang.T("Back to Sidearm"), null, (s, e) => BeginInvoke(new Action(() => OnMiniCommand("back", 0))));
             menu.Items.Add(Lang.T("Close"), null, (s, e) => BeginInvoke(new Action(() => SetMini(false))));
-            menu.Closed += (s, e) => { if (mini != null) mini.MenuOpen = false; BeginInvoke(new Action(menu.Dispose)); };
+            menu.Closed += (s, e) => { if (mini != null) { mini.MenuOpen = false; mini.Apply(); } BeginInvoke(new Action(menu.Dispose)); };
             Native.SetForegroundWindow(mini.Handle); // or the menu wouldn't close on a click elsewhere
             menu.Show(Cursor.Position);
+        }
+
+        /// <summary>One choice of the record's, as a submenu: id, words, id, words…</summary>
+        void MiniPick(ToolStripItemCollection items, string setting, string now, string text, string[] all)
+        {
+            var top = new ToolStripMenuItem(Lang.T(text));
+            for (int i = 0; i < all.Length; i += 2)
+            {
+                string id = all[i];
+                var it = new ToolStripMenuItem(Lang.T(all[i + 1])) { Checked = id == now };
+                it.Click += (s, e) => BeginInvoke(new Action(() => { if (S.Set(setting, id)) { SaveSettingsSoon(); ApplySetting(setting); PushSettingsSnapshot(); } }));
+                top.DropDownItems.Add(it);
+            }
+            items.Add(top);
         }
 
         void MiniSwitch(ToolStripItemCollection items, string setting, string text, bool on, string look)

@@ -54,6 +54,12 @@ namespace Sidearm
         public string ytmLook { get; set; }        // 1.0: YouTube Music: shell, scope, cinema, radio or off (the site as it is)
         public string miniLook { get; set; }       // 1.0: the mini-player over the game: one of MiniPaint.Looks
         public string miniPlaces { get; set; }     // 1.0: where each look was dragged to, "compact:x,y;vinyl:x,y"
+        public string miniForm { get; set; }       // 1.0: the record: sleeve, tray, deck, disc
+        public string miniWax { get; set; }        // 1.0: its vinyl: tint, clear, marble, holo, black
+        public string miniShow { get; set; }       // 1.0: its name and buttons: hover, always
+        public string miniSide { get; set; }       // 1.0: where the disc looks out of the sleeve: auto, left, right
+        public int miniDisc { get; set; }          // 1.0: the disc's width at 100 %
+        public bool miniEdge { get; set; }         // 1.0: pulled to a side of the screen, it hides half behind it
         public bool miniPin { get; set; }          // 1.0: it stays over every other window
         public bool miniSubs { get; set; }         // 1.0: subtitles, the pulse and the arc can come along with any look
         public bool miniPulse { get; set; }
@@ -161,6 +167,7 @@ namespace Sidearm
             theme = "dark";
             motion = "auto"; sounds = true; soundVolume = 60; island = true; islandAnim = "morph";
             ytmLook = "shell"; miniLook = "compact"; miniPlaces = ""; miniPin = true;
+            miniForm = "sleeve"; miniWax = "tint"; miniShow = "hover"; miniSide = "auto"; miniDisc = 187; miniEdge = true;
             islandAnimRaven = "seal"; islandAnimShot = "shell"; islandAnimDownload = "scroll"; islandAnimCopied = "ink"; islandAnimTimer = "lock";
             tabsPosition = "top";
             zenPath = "";
@@ -389,6 +396,11 @@ namespace Sidearm
             if (s.islandAnim != "holster") s.islandAnim = "morph"; // the panel: morph or holster; the extras belong to events
             if (Array.IndexOf(YtmLooks, s.ytmLook) < 0) s.ytmLook = "shell";
             if (Array.IndexOf(MiniPaint.Looks, s.miniLook) < 0) s.miniLook = "compact";
+            if (Array.IndexOf(MiniPaint.Forms, s.miniForm) < 0) s.miniForm = "sleeve";
+            if (Array.IndexOf(MiniPaint.Waxes, s.miniWax) < 0) s.miniWax = "tint";
+            if (s.miniShow != "always") s.miniShow = "hover";
+            if (s.miniSide != "left" && s.miniSide != "right") s.miniSide = "auto";
+            s.miniDisc = Math.Max(MiniPaint.DiscMin, Math.Min(MiniPaint.DiscMax, s.miniDisc));
             if (s.miniPlaces == null || s.miniPlaces.Length > 400) s.miniPlaces = "";
             if (Array.IndexOf(IslandAnims, s.islandAnimRaven) < 0) s.islandAnimRaven = "seal";
             if (Array.IndexOf(IslandAnims, s.islandAnimShot) < 0) s.islandAnimShot = "shell";
@@ -520,6 +532,7 @@ namespace Sidearm
                 if (name == "motion" && Array.IndexOf(new[] { "auto", "full", "calm", "off" }, (string)v) < 0) return false;
                 if (name == "ytmLook" && Array.IndexOf(YtmLooks, (string)v) < 0) return false;
                 if (name == "miniLook" && Array.IndexOf(MiniPaint.Looks, (string)v) < 0) return false;
+                if (name == "miniForm" && Array.IndexOf(MiniPaint.Forms, (string)v) < 0 || name == "miniWax" && Array.IndexOf(MiniPaint.Waxes, (string)v) < 0) return false;
                 if (name.StartsWith("islandAnim", StringComparison.Ordinal) && Array.IndexOf(IslandAnims, (string)v) < 0) return false;
                 if (name == "islandAnim" && (string)v != "morph" && (string)v != "holster") return false;
                 if (name == "blocker" && (string)v != "sidearm" && (string)v != "ublock") return false;

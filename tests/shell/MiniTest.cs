@@ -38,8 +38,14 @@ class MiniTest {
     string pl = MiniPlayer.Remember(MiniPlayer.Remember("", "compact", 10, 20), "vinyl", 5, 300);
     Check("remembered, by look", MiniPlayer.Home("compact", size, area, 1, pl) == new Point(1930, 20) && MiniPlayer.Remember(pl, "compact", 1, 2) == "vinyl:5,300;compact:1,2", pl);
     var rec = new Size(288, 344);
-    Check("the record goes anywhere", MiniPlayer.Home("vinyl", rec, area, 1, pl) == new Point(1925, 300) && MiniPlayer.Home("vinyl", rec, area, 1, "") == new Point(3840 - 288 - 28, 28));
-    Check("half over the edge if put there, a little over comes back", MiniPlayer.Home("vinyl", rec, area, 1, "vinyl:1800,300") == new Point(1920 + 1776, 300) && MiniPlayer.Home("vinyl", rec, area, 1, "vinyl:1676,300") == new Point(3840 - 288, 300));
+    Check("the record goes anywhere", MiniPlayer.Home("vinyl", rec, area, 1, pl) == new Point(1925, 300) && MiniPlayer.Home("vinyl", rec, area, 1, "") == new Point(3840 - 288 - 28, 28) && MiniPlayer.Home("vinyl", rec, area, 1, "vinyl:1800,300") == new Point(3840 - 288, 300));
+    // tucked behind a side: only an outer one, and it takes a longer pull to come out
+    int along; Check("the side it's behind is kept", MiniPlayer.EdgeOf(MiniPlayer.Remember(pl, "edge", 1, 240), out along) == "r" && along == 240 && MiniPlayer.EdgeOf(pl, out along) == "" && MiniPlayer.EdgeOf("edge:7,1;edge:x", out along) == "" && MiniPlayer.Untuck("vinyl:1,2;edge:1,240") == "vinyl:1,2");
+    Func<Point, bool> lone = q => area.Contains(q), pair = q => q.X >= 0 && area.Bottom > q.Y && q.Y >= 0 && q.X < 3840;
+    Check("tucks behind an outer side", MiniPlayer.Tuck(new Point(1925, 500), area, false, 1, lone) == "l" && MiniPlayer.Tuck(new Point(1960, 500), area, false, 1, lone) == "" && MiniPlayer.Tuck(new Point(1960, 500), area, true, 1, lone) == "l" && MiniPlayer.Tuck(new Point(2500, 1079), area, false, 1, lone) == "b");
+    Check("crosses to the next screen", MiniPlayer.Tuck(new Point(1925, 500), area, false, 1, pair) == "" && MiniPlayer.Tuck(new Point(3839, 500), area, false, 1, pair) == "r");
+    // the needle: at the rim when the song starts, at the label when it ends, and the hand reads the same scale
+    foreach (double f in new[] { 0, 0.4, 1.0 }) { double an = MiniPaint.ArmAt(f) * Math.PI / 180, nx = 147 + 84 * Math.Cos(an) - 57, ny = 19 + 84 * Math.Sin(an) - 57; Check("the needle lies at " + f, Math.Abs(MiniPaint.ArmFrac(Math.Sqrt(nx * nx + ny * ny), 1) - f) < 0.01); }
     Check("off the screen comes back", MiniPlayer.Home("compact", size, area, 1, "compact:9000,-50") == new Point(3840 - 384, 0));
     Check("rubbish places ignored", MiniPlayer.Home("compact", size, area, 1, "compact:;x;,:;compact:a,b;compact:5") == new Point(3428, 28));
     // the record in the hand: the short way round, whichever side it crosses
@@ -55,12 +61,19 @@ class MiniTest {
     // settings
     var s = new Settings();
     Check("looks checked", !s.Set("ytmLook", "disco") && s.Set("ytmLook", "scope") && !s.Set("miniLook", "") && s.Set("miniLook", "vinyl"));
+    Check("the record's choices checked", s.Set("miniForm", "deck") && !s.Set("miniForm", "cube") && !s.Set("miniWax", "") && s.Set("miniWax", "holo") && s.Set("miniDisc", 9000) && s.miniDisc == 420 && s.Set("miniSide", "up") && s.miniSide == "auto");
     // every look draws, at 100 % and 150 %, with and without lyrics
     string shots = Environment.GetEnvironmentVariable("SHOTS");
-    foreach (var look in MiniPaint.Looks.Concat(new[] { "ghost", "island+", "island~", "bare", "turning", "volume" }))
+    var records = new List<string>(); // form/color/size/how
+    foreach (var f in MiniPaint.Forms) records.AddRange(new[] { "r/" + f + "/tint/187/rest", "r/" + f + "/marble/187/over", "r/" + f + "/holo/300/always", "r/" + f + "/clear/120/over", "r/" + f + "/black/187/flip" });
+    foreach (var f in "lrtb") records.AddRange(new[] { "r/sleeve/tint/187/" + f, "r/sleeve/holo/120/" + f + "+" });
+    records.AddRange(new[] { "r/sleeve/tint/187/paused", "r/deck/tint/187/turning", "r/tray/tint/187/up" });
+    foreach (var look in MiniPaint.Looks.Concat(new[] { "ghost", "island+", "island~", "bare", "turning", "volume" }).Concat(records))
       foreach (var k in new[] { 1.0, 1.5 }) {
-        var x = Model(look == "ghost" ? "compact" : look == "bare" ? "expanded" : look.TrimEnd('+', '~'));
-        x.Ghost = look == "ghost"; x.Over = look == "island+"; x.Volume = 65; if (look == "island") { x.PillX = 98; } if (look == "island+") x.Open = 1; if (look == "island~") { x.PillX = 98; x.Open = 0.3f; } if (look == "turning") { x.Turning = true; x.Look = "vinyl"; } if (look == "volume") { x.Look = "compact"; x.ShowVol = x.Over = true; } if (look == "bare") { x.Lines.Clear(); x.Music = false; }
+        var x = Model(look == "ghost" ? "compact" : look == "bare" ? "expanded" : look.StartsWith("r/") ? "vinyl" : look.TrimEnd('+', '~'));
+        if (x.Look == "vinyl") { x.Over = true; x.Show = 1; }
+        if (look.StartsWith("r/")) { var q = look.Split('/'); string how = q[4]; x.Form = q[1]; x.Wax = q[2]; x.Disc = int.Parse(q[3]); x.Always = how == "always"; x.Flip = how == "flip"; x.Up = how == "up"; x.Turning = how == "turning"; if (how == "rest" || how == "flip" || how.Length == 1) { x.Over = false; x.Show = 0; } if (how == "paused") { x.Playing = false; x.Slide = 1; } if ("lrtb".IndexOf(how[0]) >= 0 && how.Length < 3) x.Dock = how.Substring(0, 1); }
+        x.Ghost = look == "ghost"; x.Over |= look == "island+"; x.Volume = 65; if (look == "island") { x.PillX = 98; } if (look == "island+") x.Open = 1; if (look == "island~") { x.PillX = 98; x.Open = 0.3f; } if (look == "turning") { x.Turning = true; x.Look = "vinyl"; } if (look == "volume") { x.Look = "compact"; x.ShowVol = x.Over = true; } if (look == "bare") { x.Lines.Clear(); x.Music = false; }
         x.Cover = cover; x.C1 = pal[0]; x.C2 = pal[1]; x.C3 = pal[2];
         var sz = MiniPaint.Want(x, k); List<MiniZone> zones;
         using (var bmp = new Bitmap(sz.Width, sz.Height, PixelFormat.Format32bppPArgb)) {
@@ -72,14 +85,14 @@ class MiniTest {
           int seen = 0; for (int i = 0; i < 400; i++) if (bmp.GetPixel(i * 7919 % sz.Width, i * 104729 % sz.Height).A > 0) seen++;
           Check(look + " draws something", seen > 5, seen);
           bool passive = x.Passive;
-          Check(look + (passive ? " has no buttons" : " can be paused"), passive ? zones.Count == 0 : look.StartsWith("island") && x.Open < 0.7 || zones.Any(z => z.Op == "toggle"));
+          Check(look + (passive ? " has no buttons" : " can be paused"), passive ? zones.Count == 0 : look.StartsWith("island") && x.Open < 0.7 || !x.Over && !x.Always && x.Look == "vinyl" || zones.Any(z => z.Op == "toggle"));
           Check(look + " buttons inside", zones.All(z => z.R.X >= -1 && z.R.Y >= -1 && z.R.Right <= sz.Width + 1 && z.R.Bottom <= sz.Height + 1));
-          if (shots != null) bmp.Save(Path.Combine(shots, look + (k > 1 ? "@1.5" : "") + ".png"), ImageFormat.Png);
+          if (shots != null) bmp.Save(Path.Combine(shots, look.Replace('/', '-') + (k > 1 ? "@1.5" : "") + ".png"), ImageFormat.Png);
         }
       }
-    foreach (var look in new[] { "vinyl", "island", "island~", "subs" })
+    foreach (var look in new[] { "vinyl", "tray", "deck", "disc", "marble", "island", "island~", "subs" })
     {
-        var x = Model(look.TrimEnd('~')); x.Cover = cover; x.PillX = 98; var sz = MiniPaint.Want(x, 1.5); var sw = new System.Diagnostics.Stopwatch();
+        bool rc = Array.IndexOf(MiniPaint.Forms, look) >= 0; var x = Model(rc || look == "marble" ? "vinyl" : look.TrimEnd('~')); if (rc) x.Form = look; if (look == "marble") x.Wax = look; x.C1 = pal[0]; x.C2 = pal[1]; x.C3 = pal[2]; x.Cover = cover; x.PillX = 98; var sz = MiniPaint.Want(x, 1.5); var sw = new System.Diagnostics.Stopwatch();
         using (var bmp = new Bitmap(sz.Width, sz.Height, PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(bmp))
             for (int i = 0; i < 60; i++)
             {

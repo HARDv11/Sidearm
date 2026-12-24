@@ -21,7 +21,9 @@ namespace Sidearm
         double posBase, rate = 1;
         string drawn = "", down;
         Point press, start;
-        bool moving, transparent, wantOpen, ticks;
+        bool moved, moving, transparent, wantOpen, ticks;
+        double grabX, grabY;                        // where on the record it was taken, as a part of its size
+        DateTime swapUntil = DateTime.MinValue;     // a new song: the disc goes back into its sleeve for a moment
         double handAt, handFrom, handTurn; // the record in the hand: the last angle, where the song was, how far it has been turned
         long frames, drawTicks; double cost; // cost: what a picture takes lately, in ms
         string songBy = "";
@@ -30,6 +32,8 @@ namespace Sidearm
         public string Places = "";                  // where each look was dragged to: "compact:x,y;vinyl:x,y"
         public event Action<string, double> Command; // toggle, prev, next, seek, volume, like, shuffle, repeat, back, ghost, pin, close, menu
         public event Action PlacesChanged;
+        public bool Edge = true;                    // the record hides behind a side of the screen when it's pulled there
+        public Func<IntPtr> Under;                  // Sidearm's own window: the mini-player stays over it too
         public Func<double> Meter;                  // how loud Sidearm is now, 0-1; -1 when only the page can say
         public bool MenuOpen;                       // its own menu must stay above it
 
@@ -66,8 +70,10 @@ namespace Sidearm
         void StayOnTop()
         {
             if (!Model.Pinned || !Visible || MenuOpen || down != null) return;
-            if (Native.CoveredByOthers(Handle)) Lift(Native.HWND_TOPMOST);
+            if (Native.CoveredByOthers(Handle, Under != null ? Under() : IntPtr.Zero)) Lift(Native.HWND_TOPMOST);
         }
+        /// <summary>Sidearm was just brought to the front: over it again at once.</summary>
+        public void Raise() { StayOnTop(); }
 
         void Fire(string op, double v) { var h = Command; if (h != null) h(op, v); }
 
@@ -84,17 +90,17 @@ namespace Sidearm
             Model.Volume = x.Volume;
             // just wound: the page may still report the old moment for a second, which made the line jump back
             double told = x.Pos + (x.Playing ? (DateTime.UtcNow - x.At).TotalSeconds * x.Rate : 0); Now();
-            bool inHand = !other && (Model.Turning || down == "seek"); // the hand decides until it lets go
+            bool inHand = !other && (Model.Turning || down == "seek" || down == "arm"); // the hand decides until it lets go
             if (!inHand && (other || DateTime.UtcNow > seekHold || Math.Abs(told - Model.Pos) < 2.5)) { posBase = x.Pos; posAt = x.At; rate = x.Rate; if (other) seekHold = DateTime.MinValue; }
             else { posBase = Model.Pos; posAt = DateTime.UtcNow; }
-            if (other) hudUntil = DateTime.UtcNow.AddSeconds(4);
+            if (other) { hudUntil = DateTime.UtcNow.AddSeconds(4); if (Model.Playing && Motion != "off") swapUntil = DateTime.UtcNow.AddMilliseconds(520); }
             Apply();
         }
 
         public void SetLook(string look, bool ghost)
         {
             Model.Look = Array.IndexOf(MiniPaint.Looks, look) >= 0 ? look : "compact";
-            Model.Ghost = ghost; Model.Hot = -1; Model.HotOp = ""; Model.Open = 0; wantOpen = false; Model.Turning = false; down = null;
+            Model.Ghost = ghost; if (ghost) Model.Over = false; Model.Hot = -1; Model.HotOp = ""; Model.Open = 0; wantOpen = false; Model.Turning = false; Model.SizeFrom = 0; down = null;
             hudUntil = DateTime.UtcNow.AddSeconds(4); // so picking the arc shows it at once
             Apply();
         }
@@ -139,12 +145,6 @@ namespace Sidearm
                 if (c <= 0 || k < c || part.Substring(0, c) != look || !int.TryParse(part.Substring(c + 1, k - c - 1), out x) || !int.TryParse(part.Substring(k + 1), out y)) continue;
                 if (look == "tab") x = p.X; // stays on its edge
                 if (look == "hud" || look == "pulse" || look == "subs") continue;
-                if (look == "vinyl")
-                {
-                    // the record may hang over a side of the screen, up to half of it, if that's where it was put; a little over comes back in
-                    int over = Math.Max(-x, x + size.Width - area.Width);
-                    if (over > size.Width / 5) { p = new Point(area.X + Math.Max(-size.Width / 2, Math.Min(area.Width - size.Width / 2, x)), Math.Max(area.Y, Math.Min(area.Bottom - size.Height, area.Y + y))); continue; }
-                }
                 // kept relative to the screen, and always reachable
                 p = new Point(Math.Max(area.X, Math.Min(area.Right - size.Width, area.X + x)), Math.Max(area.Y, Math.Min(area.Bottom - size.Height, area.Y + y)));
             }
@@ -159,14 +159,76 @@ namespace Sidearm
             return string.Join(";", keep);
         }
 
+        const string Sides = "lrtb";
+        /// <summary>The side the record is tucked behind ("" for none), and how far along it. Kept in the same list as "edge:side,along".</summary>
+        internal static string EdgeOf(string places, out int along)
+        {
+            along = 0; int n;
+            foreach (var part in (places ?? "").Split(';'))
+            {
+                int k = part.IndexOf(',');
+                if (part.StartsWith("edge:", StringComparison.Ordinal) && k > 5 && int.TryParse(part.Substring(5, k - 5), out n) && n >= 0 && n < 4 && int.TryParse(part.Substring(k + 1), out along)) return Sides[n].ToString();
+            }
+            return "";
+        }
+        internal static string Untuck(string places) { return string.Join(";", (places ?? "").Split(';').Where(p => p.Length > 0 && !p.StartsWith("edge:", StringComparison.Ordinal))); }
+
+        /// <summary>Which side the pointer is pushing the record behind. Not a side that another screen continues: there it only crosses over.</summary>
+        internal static string Tuck(Point p, Rectangle area, bool already, double scale, Func<Point, bool> screenAt)
+        {
+            int[] gap = { p.X - area.X, area.Right - 1 - p.X, p.Y - area.Y, area.Bottom - 1 - p.Y }; int best = 0;
+            for (int i = 1; i < 4; i++) if (gap[i] < gap[best]) best = i;
+            if (gap[best] >= (already ? 70 : 26) * scale) return "";
+            var beyond = best == 0 ? new Point(area.X - 20, p.Y) : best == 1 ? new Point(area.Right + 20, p.Y) : best == 2 ? new Point(p.X, area.Y - 20) : new Point(p.X, area.Bottom + 20);
+            return screenAt(beyond) ? "" : Sides[best].ToString();
+        }
+        static bool ScreenAt(Point p) { return Screen.AllScreens.Any(s => s.Bounds.Contains(p)); }
+
+        /// <summary>Puts the record's visible part at a point; its window around it is bigger.</summary>
+        void PutRecord(Point at, bool free)
+        {
+            var o = MiniPaint.Lay(Model, Dpi).Body; int w = (int)o.Width, h = (int)o.Height;
+            if (!free || Model.Dock.Length > 0) { at.X = Math.Max(Area.X, Math.Min(Area.Right - w, at.X)); at.Y = Math.Max(Area.Y, Math.Min(Area.Bottom - h, at.Y)); }
+            if (Model.Dock == "l") at.X = Area.X; else if (Model.Dock == "r") at.X = Area.Right - w; else if (Model.Dock == "t") at.Y = Area.Y; else if (Model.Dock == "b") at.Y = Area.Bottom - h;
+            if (!free)
+            {
+                Model.Flip = Model.Side == "left" || Model.Side != "right" && at.X + w / 2 > Area.X + Area.Width / 2; // the disc looks toward the middle of the screen
+                Model.Up = Model.Form == "tray" && at.Y + h + MiniPaint.Lay(Model, Dpi).Grow > Area.Bottom;
+            }
+            var k = MiniPaint.Lay(Model, Dpi);
+            var b = new Rectangle(new Point(at.X - (int)k.Body.X, at.Y - (int)k.Body.Y), k.Win);
+            if (b != Bounds) Bounds = b;
+        }
+        Point RecordAt { get { var o = MiniPaint.Lay(Model, Dpi).Body; return new Point(Left + (int)o.X, Top + (int)o.Y); } }
+
+        /// <summary>How it looks: the form, the color, the words, the side the disc looks out to, the size.</summary>
+        public void SetRecord(string form, string wax, bool always, string side, int disc, bool edge)
+        {
+            var m = Model;
+            if (m.Form == form && m.Wax == wax && m.Always == always && m.Side == side && m.Disc == disc && Edge == edge) return;
+            m.Form = form; m.Wax = wax; m.Always = always; m.Side = side; Edge = edge; if (down != "size") m.Disc = disc;
+            Apply();
+        }
+
+        /// <summary>As big as the screen allows: every form still fits.</summary>
+        int Fits(double d) { return (int)Math.Round(Math.Max(MiniPaint.DiscMin, Math.Min(Math.Min(MiniPaint.DiscMax, Math.Min(Area.Width / 1.8, Area.Height / 1.75) / Dpi), d))); }
+
         string PlaceKey { get { return Model.Look == "expanded" ? "compact" : Model.Look; } } // one corner for both
 
         void Place()
         {
             if (moving) return;
             Model.Wide = Area.Width;
-            var size = MiniPaint.Want(Model, Dpi);
             Point at;
+            if (Model.Look == "vinyl")
+            {
+                int along = 0; Model.Dock = Edge ? EdgeOf(Places, out along) : "";
+                if (down != "size") Model.Disc = Fits(Model.Disc);
+                var o = MiniPaint.Lay(Model, Dpi).Body;
+                PutRecord(Model.Dock.Length > 0 ? new Point(Area.X + along, Area.Y + along) : Home("vinyl", Size.Round(o.Size), Area, Dpi, Places), false);
+                return;
+            }
+            var size = MiniPaint.Want(Model, Dpi);
             if (Model.Look == "island" && !Model.Ghost)
             {
                 // the place is the capsule's; the window is as big as the open island and mostly empty
@@ -192,12 +254,19 @@ namespace Sidearm
             else if (Model.Look == "pulse") ms = 30;
             else if (Model.Look == "island" && !Model.Ghost && !still) ms = 30;
             else if (Model.Look == "hud" && DateTime.UtcNow < hudUntil) ms = 30;
-            if (Opening) ms = 15;
+            if (Opening || RecordMoves) ms = 15;
             if (cost > 10) ms = Math.Max(ms, (int)Math.Min(90, cost * 3)); // a slow PC: at most a third of the time goes into drawing, and it recovers by itself
             timer.Interval = ms;
             bool hud = Model.Look == "hud" && DateTime.UtcNow < hudUntil.AddMilliseconds(200);
-            timer.Enabled = Visible && (Model.Playing && Model.Look != "hud" || hud || Opening || Model.Open > 0 || Model.Look == "island" && Model.Over || Model.Look == "pulse" && Model.Level > 0.01 || DateTime.UtcNow < volUntil.AddMilliseconds(300));
+            bool was = timer.Enabled;
+            timer.Enabled = Visible && (Model.Playing && Model.Look != "hud" || hud || Opening || RecordMoves || Model.Open > 0 || Model.Look == "island" && Model.Over || Model.Look == "pulse" && Model.Level > 0.01 || DateTime.UtcNow < volUntil.AddMilliseconds(300));
+            if (timer.Enabled && !was) stepAt = DateTime.UtcNow; // the time it stood still isn't part of the movement
         }
+        // the disc sliding in or out of its sleeve, the words and buttons coming or going
+        float SlideTo { get { return Model.Form == "sleeve" && Model.Dock.Length == 0 && (!Model.Playing || DateTime.UtcNow < swapUntil) ? 1 : 0; } }
+        float ShowTo { get { return !Model.Ghost && (Model.Over || down != null || MenuOpen) ? 1 : 0; } }
+        bool RecordMoves { get { return Model.Look == "vinyl" && (Model.Slide != SlideTo || Model.Show != ShowTo || DateTime.UtcNow < swapUntil); } }
+        static float Toward(float v, float to, double step) { return (float)(v < to ? Math.Min(to, v + step) : Math.Max(to, v - step)); }
         bool Opening { get { return Model.Open != (wantOpen ? 1 : 0) || wantOpen != IslandWanted; } }
         /// <summary>Open once the pointer has rested on it for a moment, closed a little after it left: a pointer flying past does nothing.</summary>
         bool IslandWanted
@@ -216,6 +285,15 @@ namespace Sidearm
             Now();
             var now = DateTime.UtcNow; double gone = Math.Min(0.1, (now - stepAt).TotalSeconds); stepAt = now;
             if (Model.Look == "vinyl" && Model.Playing && !Model.Waiting && !Model.Turning && Motion == "full") Model.Spin = (float)((Model.Spin + 40 * gone) % 360); // calm: a real 33 looked frantic this small
+            if (Model.Look == "vinyl")
+            {
+                if (RecordMoves)
+                {
+                    bool jump = Motion == "off";
+                    Model.Slide = jump ? SlideTo : Toward(Model.Slide, SlideTo, gone / 0.42); Model.Show = jump ? ShowTo : Toward(Model.Show, ShowTo, gone / 0.17); moved = true;
+                }
+                else if (moved) { moved = false; Pace(); }
+            }
             if (Model.Look == "hud")
             {
                 double left = (hudUntil - now).TotalMilliseconds;
@@ -246,7 +324,7 @@ namespace Sidearm
         {
             var m = Model;
             string k = m.Look + m.Ghost + m.ShowHint + m.Over + m.Pinned + m.Hot + m.HotOp + (m.ShowVol ? m.Volume : -1) + m.Turning + m.Playing + m.Like + m.Repeat + m.LineAt + m.Title + "|" + (m.Cover != null ? m.Cover.GetHashCode() : 0) + "|" + m.C1.ToArgb() + Width + "x" + Height;
-            if (m.Look == "vinyl") return k + m.Spin.ToString("0.0") + (int)(m.Frac * 200) + (m.Turning ? (int)m.Pos : 0);
+            if (m.Look == "vinyl") return k + m.Spin.ToString("0.0") + "," + (int)(m.Frac * 400) + "," + (m.Turning ? (int)m.Pos : 0) + m.Form + m.Wax + m.Disc + m.Always + m.Dock + m.Flip + m.Up + m.SizeFrom + "," + m.Slide.ToString("0.00") + m.Show.ToString("0.00");
             if (m.Look == "hud") return k + m.Fade.ToString("0.00") + (int)m.Pos + m.Volume;
             if (m.Look == "pulse") return k + (int)(m.Level * 120);
             if (m.Look == "subs") return k + (Motion == "full" ? (int)(m.Pos * 20) : 0);
@@ -272,10 +350,10 @@ namespace Sidearm
 
         // ───────────── the mouse ─────────────
 
-        int Hit(Point p) { for (int i = 0; i < zones.Count; i++) if (zones[i].R.Contains(p)) return i; return -1; }
+        int Hit(Point p) { int c = zones.FindIndex(z => z.Op == "size" && z.Has(p)); if (c >= 0) return c; for (int i = 0; i < zones.Count; i++) if (zones[i].Has(p)) return i; return -1; }
 
         /// <summary>The pointer's angle around the record's middle, in degrees.</summary>
-        double Angle(Point p) { return Math.Atan2(p.Y - MiniPaint.DiscY * Dpi, p.X - MiniPaint.DiscX * Dpi) * 180 / Math.PI; }
+        double Angle(Point p) { var k = MiniPaint.Lay(Model, Dpi); return Math.Atan2(p.Y - k.Cy, p.X - k.Cx) * 180 / Math.PI; }
         internal const double SecondsATurn = 24;
         internal static double Shortest(double d) { return ((d + 540) % 360 + 360) % 360 - 180; }
 
@@ -289,6 +367,22 @@ namespace Sidearm
             Model.Spin = (float)(((Model.Spin + d) % 360 + 360) % 360);
             posBase = to; posAt = DateTime.UtcNow; Model.Pos = to;
             Step();
+        }
+
+        /// <summary>The needle under the hand: nearer the label is later in the song.</summary>
+        void MoveArm(Point p)
+        {
+            var k = MiniPaint.Lay(Model, Dpi); double x = p.X - k.Cx, y = p.Y - k.Cy;
+            posBase = MiniPaint.ArmFrac(Math.Sqrt(x * x + y * y), k.U) * Model.Dur; posAt = DateTime.UtcNow;
+            Step();
+        }
+
+        /// <summary>Pulled by its corner: the upper left stays where it is.</summary>
+        void Resize(int d)
+        {
+            d = Fits(d); if (d == Model.Disc) return;
+            var at = RecordAt; Model.Disc = d;
+            PutRecord(at, true); drawn = ""; Step();
         }
 
         void Seek(Point p)
@@ -323,6 +417,13 @@ namespace Sidearm
             int h = Hit(e.Location);
             down = h >= 0 ? zones[h].Op : "";
             press = MousePosition; start = Location;
+            if (Model.Look == "vinyl") { var o = MiniPaint.Lay(Model, Dpi).Body; grabX = Math.Max(0, Math.Min(1, (e.X - o.X) / o.Width)); grabY = Math.Max(0, Math.Min(1, (e.Y - o.Y) / o.Height)); }
+            if (down == "size") { Model.SizeFrom = Model.Disc; return; }
+            if (down == "arm")
+            {
+                if (Model.Dur <= 0) { down = ""; return; }
+                Now(); handFrom = Model.Pos; Model.Turning = true; Pace(); Step();
+            }
             if (!Model.Pinned) Lift(IntPtr.Zero); // a click brings an unpinned one to the front
             if (down == "seek") Seek(e.Location);
             if (down == "turn")
@@ -337,19 +438,31 @@ namespace Sidearm
             base.OnMouseMove(e);
             if (down == "seek") { Seek(e.Location); return; }
             if (down == "turn") { Turn(e.Location); return; }
+            if (down == "arm") { if (Math.Abs(MousePosition.X - press.X) + Math.Abs(MousePosition.Y - press.Y) > 3) MoveArm(e.Location); return; }
+            if (down == "size") { var q = MousePosition; Resize(Model.SizeFrom + (int)((q.X - press.X + q.Y - press.Y) / 2.6 / Dpi)); return; }
             if (down != null)
             {
                 var at = MousePosition;
                 int dx = at.X - press.X, dy = at.Y - press.Y;
                 if (!moving && Math.Abs(dx) + Math.Abs(dy) > 5) { moving = true; down = ""; }
+                if (moving && Model.Look == "vinyl") { DragRecord(at); return; }
                 if (moving) Location = new Point(Model.Look == "tab" ? start.X : start.X + dx, start.Y + dy);
                 return;
             }
             int h = Hit(e.Location);
             if (h == Model.Hot) return;
             Model.Hot = h; Model.HotOp = h >= 0 ? zones[h].Op : "";
-            Cursor = h < 0 ? Cursors.Default : zones[h].Op == "turn" ? Cursors.SizeAll : Cursors.Hand;
+            Cursor = h < 0 ? Cursors.Default : zones[h].Op == "size" ? Cursors.SizeNWSE : zones[h].Op == "turn" ? Cursors.SizeAll : Cursors.Hand;
             tip.SetToolTip(this, h >= 0 && zones[h].Tip.Length > 0 ? Lang.T(zones[h].Tip) : null);
+            Step();
+        }
+
+        void DragRecord(Point p)
+        {
+            Area = Screen.FromPoint(p).Bounds;
+            Model.Dock = Edge ? Tuck(p, Area, Model.Dock.Length > 0, Dpi, ScreenAt) : "";
+            var o = MiniPaint.Lay(Model, Dpi).Body;
+            PutRecord(new Point(p.X - (int)(o.Width * grabX), p.Y - (int)(o.Height * grabY)), true);
             Step();
         }
 
@@ -359,6 +472,24 @@ namespace Sidearm
             if (e.Button == MouseButtons.Right) { Fire("menu", 0); return; }
             if (e.Button != MouseButtons.Left) return;
             string was = down; down = null;
+            if (was == "size")
+            {
+                Model.SizeFrom = 0; var at = RecordAt;
+                if (Model.Dock.Length == 0) Places = Remember(Places, "vinyl", at.X - Area.X, at.Y - Area.Y);
+                Fire("disc", Model.Disc); Apply();
+                var ch = PlacesChanged; if (ch != null) ch();
+                return;
+            }
+            if (moving && Model.Look == "vinyl")
+            {
+                moving = false; var at = RecordAt; int ax = at.X - Area.X, ay = at.Y - Area.Y;
+                Places = Untuck(Places);
+                if (Model.Dock.Length > 0) Places = Remember(Places, "edge", Sides.IndexOf(Model.Dock[0]), Model.Dock == "l" || Model.Dock == "r" ? ay : ax);
+                else Places = Remember(Places, "vinyl", ax, ay);
+                Apply();
+                var ch = PlacesChanged; if (ch != null) ch();
+                return;
+            }
             if (moving)
             {
                 moving = false;
@@ -371,10 +502,10 @@ namespace Sidearm
                 var pc = PlacesChanged; if (pc != null) pc();
                 return;
             }
-            if (was == "seek" || was == "turn")
+            if (was == "seek" || was == "turn" || was == "arm")
             {
                 Now(); Model.Turning = false;
-                if (was == "seek" || Math.Abs(handTurn) > 3) { seekHold = DateTime.UtcNow.AddSeconds(2.5); Fire("seek", Model.Pos); }
+                if (was == "seek" || was == "turn" && Math.Abs(handTurn) > 3 || was == "arm" && Math.Abs(Model.Pos - handFrom) > 1) { seekHold = DateTime.UtcNow.AddSeconds(2.5); Fire("seek", Model.Pos); }
                 if (!Bounds.Contains(MousePosition)) { Model.Over = false; leftAt = DateTime.UtcNow; }
                 Pace(); Step(); return;
             }
@@ -391,6 +522,11 @@ namespace Sidearm
         protected override void OnMouseWheel(MouseEventArgs e) 
         {
             base.OnMouseWheel(e);
+            if (Model.Look == "vinyl" && (ModifierKeys & Keys.Control) != 0)
+            {
+                int d = Fits(Model.Disc + (e.Delta > 0 ? 12 : -12)); if (d == Model.Disc) return;
+                Model.Disc = d; Fire("disc", d); Apply(); return;
+            }
             Fire("volume", e.Delta > 0 ? 5 : -5);
         }
 

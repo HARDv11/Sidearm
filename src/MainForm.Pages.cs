@@ -630,6 +630,9 @@ namespace Sidearm
                 case "miniLook": case "miniSubs": case "miniPulse": case "miniArc":
                     if (key == "miniLook") ApplyMiniLook(); else { UpdateMini(); PushYtm(); }
                     break;
+                case "miniForm": case "miniWax": case "miniShow": case "miniSide": case "miniDisc": case "miniEdge":
+                    if (mini != null) SetRecord(mini);
+                    break;
                 case "miniPin":
                     foreach (var w in Minis()) w.SetPin(S.miniPin);
                     break;

@@ -411,6 +411,12 @@ namespace Sidearm
             else Draw();
         }
 
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            if (mini != null) BeginInvoke(new Action(() => { if (mini != null && !mini.IsDisposed) mini.Raise(); })); // over Sidearm too
+        }
+
         protected override void OnDeactivate(EventArgs e)
         {
             base.OnDeactivate(e);

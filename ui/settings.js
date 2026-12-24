@@ -27,6 +27,11 @@
 
   // ───────────── fill the page from the shell's snapshot ─────────────
 
+  // rows that only matter for one choice: data-when="setting=value"
+  function fitRows() {
+    document.querySelectorAll('[data-when]').forEach(function (row) { var w = row.getAttribute('data-when').split('='); row.hidden = S[w[0]] !== w[1]; });
+  }
+
   function render(m) {
     S = m.s || {};
     document.querySelectorAll('[data-bool]').forEach(function (holder) {
@@ -55,6 +60,7 @@
     document.querySelectorAll('[data-select]').forEach(function (sel) {
       if (document.activeElement !== sel) sel.value = S[sel.getAttribute('data-select')] || sel.options[0].value;
     });
+    fitRows();
     document.querySelectorAll('[data-text]').forEach(function (inp) {
       if (document.activeElement !== inp) inp.value = S[inp.getAttribute('data-text')] || '';
     });
@@ -381,7 +387,7 @@
     else $('customUrl').focus();
   });
   document.querySelectorAll('[data-select]').forEach(function (sel) {
-    sel.addEventListener('change', function () { S[sel.getAttribute('data-select')] = sel.value; set(sel.getAttribute('data-select'), sel.value); });
+    sel.addEventListener('change', function () { S[sel.getAttribute('data-select')] = sel.value; fitRows(); set(sel.getAttribute('data-select'), sel.value); });
   });
   document.querySelectorAll('[data-text]').forEach(function (inp) {
     inp.addEventListener('change', function () {

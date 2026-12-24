@@ -27,6 +27,13 @@ namespace Sidearm
         public List<KeyValuePair<double, string>> Lines = new List<KeyValuePair<double, string>>(); // seconds, words
         public double Level;                       // 0-1, how loud it is now
         public float Spin;                         // the record's angle
+        // the record: its form and color, how wide the disc is (at 100 %), its words and buttons always there or only under the pointer
+        public string Form = "sleeve", Wax = "tint"; public int Disc = 187; public bool Always;
+        public string Side = "auto";               // which side of the sleeve the disc looks out of: auto, left, right
+        public string Dock = "";                   // tucked behind a side of the screen: l, r, t, b
+        public bool Flip, Up;                      // the disc looks out to the left; the tray grows upward
+        public float Slide, Show;                  // 1 = the disc is back in its sleeve; 1 = the words and buttons are out
+        public int SizeFrom;                       // while it's being resized: how wide it was
         public double Fade = 1;                    // the scope's arc fades out by itself
         public int Wide = 1920;                    // the screen's width, for the pulse along its edge
 
@@ -37,9 +44,14 @@ namespace Sidearm
         public bool Passive { get { return Look == "hud" || Look == "subs" || Look == "pulse" || Ghost; } }
     }
 
-    internal sealed class MiniZone { public RectangleF R; public string Op, Tip; }
+    internal sealed class MiniZone
+    {
+        public RectangleF R; public string Op, Tip;
+        public Func<PointF, bool> In; // for what isn't a box: the record's rim, its arm
+        public bool Has(PointF p) { return R.Contains(p) && (In == null || In(p)); }
+    }
 
-    internal static class MiniPaint
+    internal static partial class MiniPaint
     {
         public static readonly string[] Looks = { "compact", "expanded", "island", "hud", "vinyl", "tab", "subs", "pulse" };
 
@@ -78,7 +90,7 @@ namespace Sidearm
         {
             float w, h;
             if (m.Look == "hud") { w = 460; h = 306; }
-            else if (m.Look == "vinyl") { w = 2 * DiscX; h = 344; }
+            else if (m.Look == "vinyl") return Lay(m, scale).Win;
             else if (m.Look == "tab") { w = 76; h = 386; }
             else if (m.Look == "subs") { w = Math.Min(1180, (float)(m.Wide / scale) - 40); h = 106; }
             else if (m.Look == "pulse") return new Size(Math.Max(200, m.Wide), (int)Math.Round(56 * scale));
@@ -364,21 +376,23 @@ namespace Sidearm
 
         sealed class Kept { public string Key; public Bitmap B; public List<MiniZone> Z; }
         static readonly List<Kept> layers = new List<Kept>();
-        static Kept LayerOf(string key, Rectangle r, List<MiniZone> z, Action<Graphics, List<MiniZone>> draw)
+        static Kept LayerOf(string key, Rectangle r, List<MiniZone> z, Action<Graphics, List<MiniZone>> draw, Func<Bitmap> ready = null)
         {
             key += "|" + r.X + "," + r.Y + "," + r.Width + "," + r.Height + "," + z.Count;
             for (int i = 0; i < layers.Count; i++) if (layers[i].Key == key) { var hit = layers[i]; layers.RemoveAt(i); layers.Add(hit); return hit; }
-            var k = new Kept { Key = key, B = new Bitmap(Math.Max(1, r.Width), Math.Max(1, r.Height), System.Drawing.Imaging.PixelFormat.Format32bppPArgb), Z = new List<MiniZone>(z) };
+            var k = new Kept { Key = key, B = ready != null ? ready() : new Bitmap(Math.Max(1, r.Width), Math.Max(1, r.Height), System.Drawing.Imaging.PixelFormat.Format32bppPArgb), Z = new List<MiniZone>(z) };
             float was = see; see = 1;
-            using (var g = Graphics.FromImage(k.B))
+            if (draw != null) using (var g = Graphics.FromImage(k.B))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.InterpolationMode = InterpolationMode.HighQualityBilinear;
                 g.TranslateTransform(-r.X, -r.Y);
                 draw(g, k.Z);
             }
             see = was; k.Z.RemoveRange(0, z.Count);
-            if (layers.Count >= 6) { layers[0].B.Dispose(); layers.RemoveAt(0); }
-            layers.Add(k); return k;
+            // the last few, and more while they're small: a record needs five or six at once
+            layers.Add(k); long all = 0; foreach (var l in layers) all += (long)l.B.Width * l.B.Height * 4;
+            while (layers.Count > 8 && (all > 10 * 1024 * 1024 || layers.Count > 20)) { all -= (long)layers[0].B.Width * layers[0].B.Height * 4; layers[0].B.Dispose(); layers.RemoveAt(0); }
+            return k;
         }
         static void Layer(Graphics g, List<MiniZone> z, string key, Rectangle r, float alpha, Action<Graphics, List<MiniZone>> draw, Point? at0 = null)
         {
@@ -421,8 +435,8 @@ namespace Sidearm
         /// <summary>The wheel's answer: how loud it is now, over the middle for a second.</summary>
         static void Loudness(Graphics g, MiniModel m, Size size, float s)
         {
-            bool tall = size.Width < 120 * s; float w = tall ? 60 * s : 190 * s, h = 36 * s, x = (size.Width - w) / 2, y = m.Look == "vinyl" ? 137 * s - h / 2 : (size.Height - h) / 2;
-            if (m.Look == "vinyl") x = 144 * s - w / 2;
+            var on = m.Look == "vinyl" ? Lay(m, s).Body : new RectangleF(0, 0, size.Width, size.Height);
+            bool tall = on.Width < 190 * s; float w = tall ? 60 * s : 190 * s, h = 36 * s, x = on.X + (on.Width - w) / 2, y = on.Y + (on.Height - h) / 2;
             using (var p = Round(new RectangleF(x, y, w, h), h / 2)) { using (var b = new SolidBrush(Color.FromArgb(235, 16, 17, 22))) g.FillPath(b, p); using (var pen = new Pen(Color.FromArgb(50, W), s)) g.DrawPath(pen, p); }
             if (tall) { Text(g, m.Volume + "%", 'l', 15 * s, FontStyle.Bold, W, new RectangleF(x, y, w, h), StringAlignment.Center); return; }
             Icon(g, "volume", new RectangleF(x + 12 * s, y + 9 * s, 18 * s, 18 * s), W);
@@ -641,69 +655,6 @@ namespace Sidearm
             if (m.Fade > 0.5) Cover(g, m, new RectangleF(pl.X + 7 * s, pl.Y + 7 * s, 44 * s, 44 * s), 9 * s);
             Text(g, m.Title, 't', px, FontStyle.Bold, Color.FromArgb(a, W), new RectangleF(pl.X + 62 * s, pl.Y + 7 * s, tw, 24 * s));
             Text(g, m.Artist, 't', 14.5f * s, FontStyle.Regular, A(a, m.C3), new RectangleF(pl.X + 62 * s, pl.Y + 31 * s, tw, 20 * s));
-        }
-
-        // the record's middle and size at 100 %, for the drawing and the hand
-        public const float DiscX = 144, DiscY = 137, DiscR = 134, LabelR = 62;
-        static Bitmap disc;
-
-        /// <summary>A whole record with its plate under it, wherever you put it. It turns while the music plays, and turning it by hand winds the song.</summary>
-        static void Vinyl(Graphics g, MiniModel m, List<MiniZone> z, Size size, float s)
-        {
-            float cx = DiscX * s, cy = DiscY * s, r = DiscR * s, lr = LabelR * s;
-            int px = (int)Math.Ceiling(2 * r) + 2;
-            if (disc == null || disc.Width != px)
-            {
-                // the grooves and the light on them don't turn: drawn once
-                if (disc != null) disc.Dispose();
-                disc = new Bitmap(px, px, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
-                using (var d = Graphics.FromImage(disc))
-                {
-                    d.SmoothingMode = SmoothingMode.AntiAlias; d.PixelOffsetMode = PixelOffsetMode.HighQuality; float o = px / 2f;
-                    using (var b = new SolidBrush(Color.FromArgb(252, 0x14, 0x14, 0x16))) d.FillEllipse(b, o - r, o - r, 2 * r, 2 * r);
-                    using (var pen = new Pen(Color.FromArgb(0x25, 0x25, 0x2A), 1.2f * s)) for (float q = lr + 5 * s; q < r - 9 * s; q += 4 * s) d.DrawEllipse(pen, o - q, o - q, 2 * q, 2 * q);
-                    foreach (float t in new[] { 215f, 35f }) foreach (float w in new[] { 38f, 24f, 10f }) using (var b = new SolidBrush(Color.FromArgb(11, W))) d.FillPie(b, o - r, o - r, 2 * r, 2 * r, t - w / 2, w);
-                    using (var pen = new Pen(Color.FromArgb(34, W), s)) d.DrawEllipse(pen, o - r + s, o - r + s, 2 * r - 2 * s, 2 * r - 2 * s);
-                }
-            }
-            var q0 = g.InterpolationMode; g.InterpolationMode = InterpolationMode.NearestNeighbor;
-            g.DrawImage(disc, new Rectangle((int)Math.Round(cx - px / 2f), (int)Math.Round(cy - px / 2f), px, px), 0, 0, px, px, GraphicsUnit.Pixel);
-            var st = g.Save();
-            g.TranslateTransform(cx, cy); g.RotateTransform(m.Spin);
-            // a mark on the vinyl, so a slow turn can be seen and the hand has something to follow
-            using (var pen = new Pen(Color.FromArgb(m.Turning ? 150 : 60, W), 2.4f * s) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(pen, 0, -r + 14 * s, 0, -r + 34 * s);
-            // the label is one round picture, only turned: cutting the circle out again for every angle was the slow part
-            int lp = (int)Math.Ceiling(2 * lr) + 4;
-            var face = LayerOf("label" + SongKey(m), new Rectangle(0, 0, lp, lp), new List<MiniZone>(), (d, dz) => Cover(d, m, new RectangleF(lp / 2f - lr, lp / 2f - lr, 2 * lr, 2 * lr), lr)).B;
-            g.InterpolationMode = InterpolationMode.Bilinear;
-            g.DrawImage(face, new RectangleF(-lp / 2f, -lp / 2f, lp, lp), new RectangleF(0, 0, lp, lp), GraphicsUnit.Pixel);
-            g.Restore(st); g.InterpolationMode = q0;
-            bool center = m.Hot >= 0 && m.HotOp == "toggle";
-            if (m.Turning || center || !m.Playing) using (var b = new SolidBrush(Color.FromArgb(150, 8, 9, 12))) g.FillEllipse(b, cx - lr, cy - lr, 2 * lr, 2 * lr);
-            if (m.Turning)
-            {
-                Text(g, Time(m.Pos), 'l', 30 * s, FontStyle.Bold, W, new RectangleF(cx - lr, cy - 24 * s, 2 * lr, 34 * s), StringAlignment.Center);
-                Text(g, Time(m.Dur), 'l', 15 * s, FontStyle.Regular, Soft1, new RectangleF(cx - lr, cy + 13 * s, 2 * lr, 20 * s), StringAlignment.Center);
-            }
-            else if (center || !m.Playing) Icon(g, m.Playing ? "pause" : "play", new RectangleF(cx - 22 * s, cy - 22 * s, 44 * s, 44 * s), W);
-            else { using (var b = new SolidBrush(Color.FromArgb(0x0D, 0x0F, 0x10))) g.FillEllipse(b, cx - 5 * s, cy - 5 * s, 10 * s, 10 * s); using (var pen = new Pen(Color.FromArgb(90, W), s)) g.DrawEllipse(pen, cx - 5 * s, cy - 5 * s, 10 * s, 10 * s); }
-            // how far in: along the rim, on the side that shows
-            var rim = new RectangleF(cx - r + 4 * s, cy - r + 4 * s, 2 * r - 8 * s, 2 * r - 8 * s);
-            using (var pen = new Pen(Color.FromArgb(46, W), 4 * s) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(pen, rim, 95, 170);
-            using (var pen = new Pen(m.C1, 4 * s) { StartCap = LineCap.Round, EndCap = LineCap.Round }) if (m.Frac > 0.005) g.DrawArc(pen, rim, 95, (float)(170 * m.Frac));
-            // the plate: what's on, and the buttons
-            float o0 = 24 * s; var pl = new RectangleF(o0, 280 * s, size.Width - 2 * o0, 62 * s);
-            Layer(g, z, "plate" + SongKey(m), Rectangle.Ceiling(RectangleF.Inflate(pl, 2 * s, 2 * s)), 1, (d, dz) =>
-            {
-                using (var p = Round(pl, 15 * s)) Glass(d, m, p, pl, s);
-                float y = pl.Y + pl.Height / 2;
-                Text(d, m.Title, 't', 16.5f * s, FontStyle.Bold, W, new RectangleF(pl.X + 14 * s, pl.Y + 9 * s, 144 * s, 23 * s));
-                Text(d, m.Artist, 't', 14 * s, FontStyle.Regular, Soft1, new RectangleF(pl.X + 14 * s, pl.Y + 33 * s, 144 * s, 19 * s));
-                Button(d, m, dz, "prev", "prev", "Previous", pl.Right - 58 * s, y, 36 * s, 20 * s, false, m.CanPrev ? W : Off);
-                Button(d, m, dz, "next", "next", "Next", pl.Right - 23 * s, y, 36 * s, 20 * s, false, m.CanNext ? W : Off);
-            });
-            z.Add(new MiniZone { R = new RectangleF(cx - lr * 0.75f, cy - lr * 0.75f, lr * 1.5f, lr * 1.5f), Op = "toggle", Tip = "" });
-            z.Add(new MiniZone { R = new RectangleF(0, 0, size.Width, 2 * DiscY * s), Op = "turn", Tip = "Turn it to wind the song. The middle or the plate moves it" });
         }
 
         /// <summary>A bookmark on the screen's left edge, like Raven's.</summary>

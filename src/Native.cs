@@ -72,7 +72,7 @@ namespace Sidearm
         [StructLayout(LayoutKind.Sequential)] struct WRECT { public int l, t, r, b; }
 
         /// <summary>1.0: another program's window lies over this one (tooltips and click-through layers don't count).</summary>
-        public static bool CoveredByOthers(IntPtr hwnd)
+        public static bool CoveredByOthers(IntPtr hwnd, IntPtr also)
         {
             WRECT me, it; if (!GetWindowRect(hwnd, out me)) return false;
             uint own = GetCurrentProcessId();
@@ -81,7 +81,7 @@ namespace Sidearm
             {
                 if (!IsWindowVisible(h) || !GetWindowRect(h, out it) || it.l >= me.r || it.r <= me.l || it.t >= me.b || it.b <= me.t) continue;
                 uint pid; GetWindowThreadProcessId(h, out pid);
-                if (pid == own || (GetWindowLong(h, -20) & 0x20) != 0) continue; // WS_EX_TRANSPARENT
+                if (pid == own && h != also || (GetWindowLong(h, -20) & 0x20) != 0) continue; // WS_EX_TRANSPARENT
                 var c = new System.Text.StringBuilder(64); GetClassName(h, c, 64); string cls = c.ToString();
                 if (cls == "tooltips_class32" || cls == "#32768") continue; // someone's tooltip or menu: short-lived
                 return true;
