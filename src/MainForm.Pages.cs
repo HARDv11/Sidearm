@@ -641,6 +641,7 @@ namespace Sidearm
                 case "subsHit": if (mini != null && S.miniLook == "subs") SetMiniGhost(S.subsHit == "game", true); break;
                 case "pillForm": case "pillTone": case "pillSeek": case "pillEnd": case "pillMain": case "pillMore": case "pillBig": case "pillEdge": case "pillLine": case "pillNext": case "pillSize":
                 case "casForm": case "casShell": case "casLabel": case "casWin": case "casDarkKeys": case "casSound": case "casMain": case "casSize":
+                case "cmpForm": case "cmpTone": case "cmpPaper": case "cmpBody": case "cmpRing": case "cmpFace": case "cmpTurn": case "cmpMain": case "cmpCube": case "cmpW": case "cmpH": case "cmpSize":
                 case "stripForm": case "stripTone": case "stripSeek": case "stripText": case "stripRound": case "stripTime": case "stripThin": case "stripMain": case "stripMore": case "stripWide": case "stripSize":
                 case "earForm": case "earOut": case "earTone": case "earSeek": case "earIdle": case "earWind": case "earPeek": case "earKeys": case "earMain": case "earMore": case "earSize":
                     if (mini != null && mini.Model.Steps) { mini.SetPill(S.Style(mini.Model.Look)); if (WantThumbs) LoadThumbs(); }

@@ -113,6 +113,18 @@ namespace Sidearm
         public string subsHit { get; set; }        // 1.0: clicks: me (open the buttons) or game
         public string subsMain { get; set; }       // 1.0: up to seven buttons
         public int subsSize { get; set; }
+        public string cmpForm { get; set; }        // 1.0: the compact player: PillStyle.CmpForms (tile, show, cube, tick, whl), its background, the ticket's paper, the click wheel's body and ring
+        public string cmpTone { get; set; }
+        public string cmpPaper { get; set; }
+        public string cmpBody { get; set; }
+        public string cmpRing { get; set; }
+        public int cmpFace { get; set; }           // 1.0: 4, 6 or 9 buttons on the cube's face
+        public bool cmpTurn { get; set; }          // 1.0: a new song turns the cube
+        public string cmpMain { get; set; }        // 1.0: up to five buttons
+        public string cmpCube { get; set; }        // 1.0: the cube's buttons in their order; the first ones are on its face
+        public double cmpW { get; set; }           // 1.0: the tile's size, in em
+        public double cmpH { get; set; }
+        public int cmpSize { get; set; }
         public string back10Hotkey { get; set; }   // 1.0: ten seconds back, from anywhere; empty = none
         public bool miniPin { get; set; }          // 1.0: it stays over every other window
         public bool miniSubs { get; set; }         // 1.0: subtitles, the pulse and the arc can come along with any look
@@ -224,6 +236,7 @@ namespace Sidearm
             miniForm = "sleeve"; miniWax = "tint"; miniShow = "hover"; miniSide = "auto"; miniDisc = 187; miniEdge = true;
             pillForm = "caps"; pillTone = "cover"; pillSeek = "bg"; pillEnd = PillStyle.End0; pillMain = PillStyle.Main0; pillMore = PillStyle.More0; pillNext = true; pillSize = 100; back10Hotkey = "";
             subsForm = "col"; subsTone = "sh"; subsInk = "white"; subsFont = "bitter"; subsAlign = "center"; subsRows = 5; subsFill = true; subsGap = "dots"; subsHit = "me"; subsMain = PillStyle.SubsMain0; subsSize = 100;
+            cmpForm = "tile"; cmpTone = "cover"; cmpPaper = "cream"; cmpBody = "tint"; cmpRing = "seek"; cmpFace = 6; cmpTurn = true; cmpMain = PillStyle.CmpMain0; cmpCube = PillStyle.Cube0; cmpW = 23; cmpH = 8.6; cmpSize = 100;
             casForm = "play"; casShell = "dark"; casLabel = "cover"; casWin = "time"; casSound = true; casMain = PillStyle.CasMain0; casSize = 100;
             stripForm = "tape"; stripTone = "cover"; stripSeek = "wave"; stripText = "name"; stripRound = "soft"; stripTime = true; stripMain = PillStyle.StripMain0; stripMore = PillStyle.StripMore0; stripWide = 25; stripSize = 100;
             earForm = "part"; earOut = "slim"; earTone = "cover"; earSeek = "line"; earIdle = "stay"; earPeek = true; earKeys = "play"; earMain = PillStyle.Main0; earMore = PillStyle.More0; earSize = 100;
@@ -454,6 +467,7 @@ namespace Sidearm
             s.soundVolume = Math.Max(0, Math.Min(100, s.soundVolume));
             if (s.islandAnim != "holster") s.islandAnim = "morph"; // the panel: morph or holster; the extras belong to events
             if (Array.IndexOf(YtmLooks, s.ytmLook) < 0) s.ytmLook = "shell";
+            if (s.miniLook == "expanded") { s.miniLook = "compact"; s.cmpForm = "tile"; s.cmpW = 23; s.cmpH = 22; } // the tile pulled bigger is what it was
             if (Array.IndexOf(MiniPaint.Looks, s.miniLook) < 0) s.miniLook = "compact";
             if (Array.IndexOf(MiniPaint.Forms, s.miniForm) < 0) s.miniForm = "sleeve";
             if (Array.IndexOf(MiniPaint.Waxes, s.miniWax) < 0) s.miniWax = "tint";
@@ -469,6 +483,8 @@ namespace Sidearm
             for (int i = 0; i < Picks.Length; i += 2) { var p = typeof(Settings).GetProperty((string)Picks[i]); var known = (string[])Picks[i + 1]; if (Array.IndexOf(known, (string)p.GetValue(s, null)) < 0) p.SetValue(s, known[(string)Picks[i] == "stripRound" ? 1 : 0], null); }
             pa = s.casMain; pb = ""; PillStyle.Fix(ref pa, ref pb, 0, PillStyle.CasTop, PillStyle.CasKeys); s.casMain = pa; s.casSize = s.casSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.casSize));
             pa = s.subsMain; pb = ""; PillStyle.Fix(ref pa, ref pb, 0, PillStyle.CasTop, PillStyle.SubKeys); s.subsMain = pa; s.subsSize = s.subsSize == 0 ? 100 : Math.Max(60, Math.Min(PillStyle.SubsBig, s.subsSize)); if (s.subsRows != 3 && s.subsRows != 7) s.subsRows = 5;
+            pa = s.cmpMain; pb = ""; PillStyle.Fix(ref pa, ref pb, 0, PillStyle.MainMax, PillStyle.CmpKeys); s.cmpMain = pa; s.cmpSize = s.cmpSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.cmpSize)); if (s.cmpFace != 4 && s.cmpFace != 9) s.cmpFace = 6; s.cmpCube = PillStyle.CubeOrder(s.cmpCube, s.cmpFace);
+            s.cmpW = s.cmpW > 0 ? Math.Max(4.6, Math.Min(30, s.cmpW)) : 23; s.cmpH = s.cmpH > 0 ? Math.Max(3.2, Math.Min(28, s.cmpH)) : 8.6;
             pa = s.stripMain; pb = s.stripMore; PillStyle.Fix(ref pa, ref pb, PillStyle.SlimMore); s.stripMain = pa; s.stripMore = pb;
             pa = s.earMain; pb = s.earMore; PillStyle.Fix(ref pa, ref pb, PillStyle.SlimMore); s.earMain = pa; s.earMore = pb; s.earKeys = PillStyle.Clean(s.earKeys, PillStyle.EarKeys, 2);
             s.stripSize = s.stripSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.stripSize)); s.earSize = s.earSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.earSize)); s.stripWide = s.stripWide == 0 ? 25 : Math.Max(19, Math.Min(60, s.stripWide));
@@ -579,7 +595,7 @@ namespace Sidearm
         }
 
         // settings that hold one of a few words: the first is the default
-        static readonly object[] Picks = { "subsForm", PillStyle.SubForms, "subsTone", PillStyle.SubTones, "subsInk", PillStyle.Inks, "subsFont", PillStyle.Fonts, "subsAlign", PillStyle.Aligns, "subsGap", PillStyle.Gaps, "subsHit", PillStyle.Hits, "casForm", PillStyle.CasForms, "casShell", PillStyle.Shells, "casLabel", PillStyle.Labels, "casWin", PillStyle.Wins,
+        static readonly object[] Picks = { "cmpForm", PillStyle.CmpForms, "cmpTone", PillStyle.Tones, "cmpPaper", PillStyle.Papers, "cmpBody", PillStyle.Bodies, "cmpRing", PillStyle.RingDoes, "subsForm", PillStyle.SubForms, "subsTone", PillStyle.SubTones, "subsInk", PillStyle.Inks, "subsFont", PillStyle.Fonts, "subsAlign", PillStyle.Aligns, "subsGap", PillStyle.Gaps, "subsHit", PillStyle.Hits, "casForm", PillStyle.CasForms, "casShell", PillStyle.Shells, "casLabel", PillStyle.Labels, "casWin", PillStyle.Wins,
             "stripForm", PillStyle.StripForms, "stripTone", PillStyle.Tones, "stripSeek", PillStyle.StripSeeks, "stripText", PillStyle.StripTexts, "stripRound", PillStyle.Rounds,
             "earForm", PillStyle.EarForms, "earOut", PillStyle.EarOuts, "earTone", PillStyle.Tones, "earSeek", PillStyle.EarSeeks, "earIdle", PillStyle.EarIdles };
 
@@ -587,6 +603,11 @@ namespace Sidearm
         internal PillStyle Style(string look)
         {
             if (look == "subs") return new PillStyle { Form = subsForm, Tone = subsTone, Ink = subsInk, Font = subsFont, Align = subsAlign, Rows = subsRows, Fill = subsFill, Tr = subsTr, Gap = subsGap, Size = subsSize, End = new List<string>(), Main = PillStyle.Parts(subsMain), More = new List<string>(), MoreTop = 0, FirstMain = PillStyle.SubsMain0, FirstMore = "", MainTop = PillStyle.CasTop, Known = PillStyle.SubKeys };
+            if (look == "compact")
+            {
+                bool cube = cmpForm == "cube"; string first = cube ? PillStyle.Cube0 : PillStyle.CmpMain0;
+                return new PillStyle { Form = cmpForm, Tone = cmpForm == "show" || cmpForm == "tick" || cmpForm == "whl" ? "cover" : cmpTone, Paper = cmpPaper, Body = cmpBody, RingDo = cmpRing, Face = cmpFace, Turn = cmpTurn, W = (float)cmpW, H = (float)cmpH, Size = cmpSize, End = new List<string>(), Main = PillStyle.Parts(cube ? cmpCube : cmpMain), More = new List<string>(), MoreTop = 0, FirstMain = first, FirstMore = "", MainTop = cube ? PillStyle.CmpKeys.Length : PillStyle.MainMax, Known = PillStyle.CmpKeys };
+            }
             if (look == "cas") return new PillStyle { Form = casForm, Tone = "black", Shell = casShell, Label = casLabel, Win = casWin, DarkKeys = casDarkKeys, Sound = casSound, Size = casSize, End = new List<string>(), Main = PillStyle.Parts(casMain), More = new List<string>(), MoreTop = 0, FirstMain = PillStyle.CasMain0, FirstMore = "", MainTop = PillStyle.CasTop, Known = PillStyle.CasKeys };
             if (look == "strip") return new PillStyle { Form = stripForm, Tone = stripTone, Seek = stripSeek, Text = stripText, Round = stripRound, Time = stripTime, Idle = stripThin ? "line" : "stay", Wide = stripWide, Size = stripSize, End = new List<string>(), Main = PillStyle.Parts(stripMain), More = PillStyle.Parts(stripMore), FirstMain = PillStyle.StripMain0, FirstMore = PillStyle.StripMore0, MoreTop = PillStyle.SlimMore };
             if (look == "ear") return new PillStyle { Form = earForm, Out = earOut, Tone = earTone, Seek = earSeek, Idle = earIdle, Wind = earWind, Peek = earPeek, Size = earSize, End = PillStyle.Parts(earKeys), Main = PillStyle.Parts(earMain), More = PillStyle.Parts(earMore), MoreTop = PillStyle.SlimMore };
@@ -596,6 +617,7 @@ namespace Sidearm
         internal void SetRows(string look, string main, string more)
         {
             if (look == "subs") { more = ""; PillStyle.Fix(ref main, ref more, 0, PillStyle.CasTop, PillStyle.SubKeys); subsMain = main; return; }
+            if (look == "compact") { if (cmpForm == "cube") cmpCube = PillStyle.CubeOrder(main, cmpFace); else { more = ""; PillStyle.Fix(ref main, ref more, 0, PillStyle.MainMax, PillStyle.CmpKeys); cmpMain = main; } return; }
             if (look == "cas") { more = ""; PillStyle.Fix(ref main, ref more, 0, PillStyle.CasTop, PillStyle.CasKeys); casMain = main; return; }
             string at = look == "island" ? "pill" : look; PillStyle.Fix(ref main, ref more, look == "island" ? PillStyle.MoreMax : PillStyle.SlimMore);
             typeof(Settings).GetProperty(at + "Main").SetValue(this, main, null); typeof(Settings).GetProperty(at + "More").SetValue(this, more, null);

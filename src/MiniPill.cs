@@ -32,6 +32,16 @@ namespace Sidearm
         public static readonly string[] SubForms = { "col", "kar", "word", "tit", "one" }, SubTones = { "sh", "dark", "mica", "neon" }, Inks = { "white", "cover" }, Fonts = { "bitter", "jost" }, Aligns = { "center", "start", "end" }, Gaps = { "dots", "name", "no" }, Hits = { "me", "game" }, SubKeys = { "prev", "back10", "play", "next", "list", "like", "shuffle", "repeat", "timer", "link", "home" };
         public const string SubsMain0 = "prev,back10,play,next,list"; public const int SubsBig = 180;
         public string Ink = "white", Font = "bitter", Align = "center", Gap = "dots"; public int Rows = 5; public bool Fill = true, Tr;
+        // the compact player (MiniCompact.cs): its size in em when it's a tile, the ticket's paper, the click wheel's body and what its ring does, how many buttons a face of the cube has and whether a new song turns it
+        public static readonly string[] CmpForms = { "tile", "show", "cube", "tick", "whl" }, Papers = { "cream", "tint", "dark" }, Bodies = { "tint", "white", "black", "clear" }, RingDoes = { "seek", "vol" }, CmpKeys = { "prev", "play", "next", "back10", "like", "shuffle", "repeat", "timer", "home", "link", "ghost" };
+        public const string CmpMain0 = "prev,back10,play,next"; public static readonly string Cube0 = string.Join(",", CmpKeys);
+        public string Paper = "cream", Body = "tint", RingDo = "seek"; public int Face = 6; public bool Turn = true; public float W = 23, H = 8.6f;
+        /// <summary>The cube's order: every button is in it, the first ones are on its face, and the pause is always there.</summary>
+        public static string CubeOrder(string s, int face)
+        {
+            var a = Parts(Clean(s, CmpKeys, 99)); a.AddRange(CmpKeys.Where(k => !a.Contains(k))); int i = a.IndexOf("play");
+            if (i >= face) { a[i] = a[face - 1]; a[face - 1] = "play"; } return string.Join(",", a);
+        }
         public string[] Known = Keys; public int MainTop = MainMax;
         public string FirstMain = Main0, FirstMore = More0; public int MoreTop = MoreMax; // what Reset goes back to, and how many the second row holds
         public string Form = "caps", Tone = "cover", Seek = "bg";
@@ -50,7 +60,7 @@ namespace Sidearm
             if (!a.Contains("play") && !b.Contains("play")) { if (a.Count >= mainTop) a.RemoveAt(a.Count - 1); a.Insert(a.Count / 2, "play"); }
             main = string.Join(",", a); more = string.Join(",", b);
         }
-        public string Key { get { return Ink + Font + Align + Gap + Rows + Fill + Tr + Shell + Label + Win + DarkKeys + Sound + Text + Round + Out + Idle + Time + Wind + Peek + Wide + Form + Tone + Seek + Big + Edge + Line + Next + Size + string.Join(",", End) + "/" + string.Join(",", Main) + "/" + string.Join(",", More); } }
+        public string Key { get { return Paper + Body + RingDo + Face + Turn + W + "x" + H + Ink + Font + Align + Gap + Rows + Fill + Tr + Shell + Label + Win + DarkKeys + Sound + Text + Round + Out + Idle + Time + Wind + Peek + Wide + Form + Tone + Seek + Big + Edge + Line + Next + Size + string.Join(",", End) + "/" + string.Join(",", Main) + "/" + string.Join(",", More); } }
     }
 
     internal sealed partial class MiniModel
@@ -303,7 +313,8 @@ namespace Sidearm
             float e = Em(m, scale); var r = PillRect(m, win, scale);
             if (m.Look != "island")
             {
-                var on = m.Look == "subs" ? SubKeys(m, win, scale) : SlimRow(m, r, e); var xt = XtOf(m, r, e); bool top = !HasMore(m) || Math.Abs(p.Y - on.Y - on.Height / 2) < Math.Abs(p.Y - xt.Y - xt.Height / 2); var at1 = top ? on : xt;
+                if (m.Look == "compact" && m.Pill.Form == "cube") { int cell = CubeCell(m, CmpBody(m, scale), e, p); return cell < 0 ? null : Tuple.Create(true, cell); }
+                var on = m.Look == "compact" ? CmpKeys(m, CmpBody(m, scale), e) : m.Look == "subs" ? SubKeys(m, win, scale) : SlimRow(m, r, e); var xt = XtOf(m, r, e); bool top = !HasMore(m) || Math.Abs(p.Y - on.Y - on.Height / 2) < Math.Abs(p.Y - xt.Y - xt.Height / 2); var at1 = top ? on : xt;
                 if (p.X < at1.X - 2 * e || p.X > at1.Right + 2 * e || p.Y < at1.Y - 1.4f * e || p.Y > at1.Bottom + 1.4f * e) return null;
                 int n = (top ? SlimMain(m) : m.Pill.More).Count(x => x != held); return Tuple.Create(top, Math.Max(0, Math.Min(n, (int)Math.Round((p.X - at1.X) / at1.Width * n))));
             }
@@ -466,7 +477,7 @@ namespace Sidearm
 
         // ───────────── editing: the shelf under the card ─────────────
 
-        static int Cols(MiniModel m) { return m.Look == "subs" ? 7 : m.Look != "strip" ? 8 : Math.Max(3, Math.Min(8, (int)((Math.Min(25, SlimW(m, 16)) - 0.8f) / 3))); }
+        static int Cols(MiniModel m) { return m.Look == "subs" || m.Look == "compact" ? 7 : m.Look != "strip" ? 8 : Math.Max(3, Math.Min(8, (int)((Math.Min(25, SlimW(m, 16)) - 0.8f) / 3))); }
         internal static List<string> OnShelf(MiniModel m) { return m.Pill.Known.Where(k => !(k == "vol" && m.Look == "cas" && m.Pill.Form != "cas") && !m.Pill.Main.Take(MainMax(m)).Contains(k) && !(HasMore(m) && m.Pill.More.Contains(k))).ToList(); }
         static float ShelfH(MiniModel m) { int n = OnShelf(m).Count; return 0.4f + 1.7f + Math.Max(1, (n + Cols(m) - 1) / Cols(m)) * 2.8f + 3.2f; }
 
@@ -494,7 +505,7 @@ namespace Sidearm
 
         static void InHand(Graphics g, MiniModel m, float e)
         {
-            float d = 2.9f * e, x = m.DragAt.X, y = m.DragAt.Y; bool no = m.DragOut && m.Drag != "play";
+            float d = 2.9f * e, x = m.DragAt.X, y = m.DragAt.Y; bool no = m.DragOut && m.Drag != "play" && !(m.Look == "compact" && m.Pill.Form == "cube");
             using (var b = new SolidBrush(no ? Color.FromArgb(200, 69, 58) : W)) g.FillEllipse(b, x - d / 2, y - d / 2, d, d);
             KeyIcon(g, m, m.Drag, x, y, m.Drag == "back10" ? 1.9f * e : 1.5f * e, no ? W : Color.FromArgb(0x11, 0x14, 0x16));
         }

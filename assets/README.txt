@@ -31,11 +31,13 @@ NEW IN 1.0
                         you can sort by dragging, the video. The looks button in the top corner: Shell, Scope, Cinema,
                         Cassette deck, or the site as it is (also in Settings -> Music)
   Mini-player           the music over your game: swipe the island down, or tray icon -> Mini-player. Drag it
-                        anywhere, the wheel is the volume, right-click for eleven looks (subtitles, the pulse and the
-                        arc can come along with any of them), the pin keeps it over other windows, the record
+                        anywhere, the wheel is the volume, right-click for ten looks (subtitles, the pulse and the
+                        arc can come along with any of them), it stays over other windows, the record
                         (four forms, five kinds of vinyl, any size) turns by hand to wind the song and
                         hides half behind the edge of the screen, ghost mode leaves only the words. For games in a window or borderless
                         (Windows shows nothing over exclusive full screen)
+  The compact player    five forms: a tile of any size, a showcase of covers, a cube turned by hand, a ticket
+                        with a stub to tear off, a click wheel
   The pill              one of the mini-player's looks: pull it sideways to wind, click it for the buttons, pull it
                         down for the lyrics and the queue; hold it to choose its buttons. Frosted glass shows the
                         game behind it (the pill then stays out of screenshots and recordings)

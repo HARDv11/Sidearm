@@ -16,7 +16,7 @@ namespace Sidearm
         public float Past;                         // the tape, pulled past its end: seconds
         public float[] Heard; public float Loudest; // how loud each part of this song was, as far as it has been heard
         /// <summary>The players that open in steps and share their buttons, queue and lyrics.</summary>
-        public bool Steps { get { return Look == "island" || Look == "strip" || Look == "ear" || Look == "cas" || Look == "subs"; } }
+        public bool Steps { get { return Look == "island" || Look == "strip" || Look == "ear" || Look == "cas" || Look == "subs" || Look == "compact"; } }
     }
 
     /// <summary>
@@ -45,11 +45,11 @@ namespace Sidearm
         internal static float EarW(MiniModel m) { return m.Pill.Form == "full" ? SlimH(m) : SlimH(m) / 2; }
         static float PeekW(MiniModel m) { return m.Pill.Out == "card" ? 11.5f : 9.8f; }
         /// <summary>Whether there is a second row of buttons.</summary>
-        internal static bool HasMore(MiniModel m) { return m.Look != "cas" && m.Look != "subs" && (m.Look != "ear" || m.Pill.Out == "card"); }
-        internal static int MainMax(MiniModel m) { return m.Look == "cas" || m.Look == "subs" ? PillStyle.CasTop : m.Look == "ear" && m.Pill.Out == "slim" ? 4 : 5; }
+        internal static bool HasMore(MiniModel m) { return m.Look != "cas" && m.Look != "subs" && m.Look != "compact" && (m.Look != "ear" || m.Pill.Out == "card"); }
+        internal static int MainMax(MiniModel m) { return m.Look == "compact" && m.Pill.Form == "cube" ? m.Pill.Face : m.Look == "cas" || m.Look == "subs" ? PillStyle.CasTop : m.Look == "ear" && m.Pill.Out == "slim" ? 4 : 5; }
         static List<string> SlimMain(MiniModel m) { return m.Look == "cas" ? m.Pill.Main.Where(k => k != "vol" || m.Pill.Form == "cas").ToList() : m.Pill.Main.Take(MainMax(m)).ToList(); }
         /// <summary>The furthest it opens.</summary>
-        internal static int TopPh(MiniModel m) { return m.Look == "ear" && m.Pill.Out == "keys" ? 1 : 2; }
+        internal static int TopPh(MiniModel m) { return m.Look == "compact" && m.Pill.Form != "show" && m.Pill.Form != "tick" ? 0 : m.Look == "ear" && m.Pill.Out == "keys" ? 1 : 2; }
         internal static float SlimPh(MiniModel m, int ph)
         {
             if (m.Look == "cas") return CasH(m, ph == 2);
@@ -63,17 +63,19 @@ namespace Sidearm
         internal static Size SlimWindow(MiniModel m, double scale)
         {
             if (m.Look == "subs") return SubsWindow(m, scale);
+            if (m.Look == "compact") return CmpWindow(m, scale);
             float e = Em(m, scale), h = Math.Max(SlimPh(m, 2), SlimPh(m, 1) + 11.4f) + 2 * SlimPad;
             if (m.Look == "cas") return new Size((int)Math.Ceiling((25 + 2 * CasPad) * e), (int)Math.Ceiling((SlimPh(m, 1) + 11.4f + CasPad) * e)); // side B, and side A with the shelf
             float w = m.Look == "ear" ? 25.6f : m.Pill.Form == "edge" ? m.Wide / e : SlimW(m, e) + 2 * SlimPad;
             return new Size((int)Math.Ceiling(w * e), (int)Math.Ceiling(h * e));
         }
         /// <summary>The closed one, in pixels.</summary>
-        internal static SizeF SlimClosed(MiniModel m, double scale) { float e = Em(m, scale); return new SizeF((m.Look == "ear" ? EarW(m) : SlimW(m, e)) * e, SlimH(m) * e); }
+        internal static SizeF SlimClosed(MiniModel m, double scale) { float e = Em(m, scale); if (m.Look == "compact") { var c = CmpSize(m); return new SizeF(c.Width * e, c.Height * e); } return new SizeF((m.Look == "ear" ? EarW(m) : SlimW(m, e)) * e, SlimH(m) * e); }
 
         internal static RectangleF SlimRect(MiniModel m, Size win, double scale)
         {
             if (m.Look == "subs") return SubsRect(m, win, scale);
+            if (m.Look == "compact") return CmpRect(m, scale);
             float e = Em(m, scale), k = Ease(m.PillK), full = SlimH(m) * e, yc = m.PillY * (float)scale, h = Mix(SlimPh(m, m.PhWas), SlimPh(m, m.Ph), k) * e;
             if (m.Look == "cas") h = Mix(SlimPh(m, m.PhWas), SlimPh(m, m.Ph), Ease(Math.Max(0, Math.Min(1, (m.PillK - 0.45f) / 0.55f)))) * e; // the paper unfolds once it has turned
             if (m.Look == "strip") h = Mix(h, 0.45f * e, Ease(m.HideK) * (1 - Mix(m.PhWas > 0 ? 1 : 0, m.Ph > 0 ? 1 : 0, k)));
@@ -100,7 +102,7 @@ namespace Sidearm
             var t = TabsOf(m, r, e);
             return m.PillUp ? RectangleF.FromLTRB(t.X, r.Y + 0.4f * e, t.Right, Math.Max(r.Y + 0.4f * e, t.Y - 0.1f * e)) : RectangleF.FromLTRB(t.X, t.Bottom + 0.1f * e, t.Right, Math.Max(t.Bottom + 0.1f * e, r.Bottom - 0.4f * e));
         }
-        static float SlimPageEm(MiniModel m) { return m.Look == "cas" ? PaperH - 3.4f : m.Look == "subs" ? SubQueue - 0.4f : SlimPh(m, 2) - SlimH(m) - (HasMore(m) ? XtH : 0) - 3.5f; }
+        static float SlimPageEm(MiniModel m) { return m.Look == "compact" ? CmpPageEm(m) : m.Look == "cas" ? PaperH - 3.4f : m.Look == "subs" ? SubQueue - 0.4f : SlimPh(m, 2) - SlimH(m) - (HasMore(m) ? XtH : 0) - 3.5f; }
 
         // ───────────── the shape ─────────────
 

@@ -94,7 +94,7 @@ namespace Sidearm
             bool inHand = !other && (grab == "seek" || grab == "wind" || grab == "lines" || Model.Turning || down == "seek" || down == "arm"); // the hand decides until it lets go
             if (!inHand && (other || DateTime.UtcNow > seekHold || Math.Abs(told - Model.Pos) < 2.5)) { posBase = x.Pos; posAt = x.At; rate = x.Rate; if (other) seekHold = DateTime.MinValue; }
             else { posBase = Model.Pos; posAt = DateTime.UtcNow; }
-            if (other) { songAt = DateTime.UtcNow; Model.FlipX = 0; dropAt = DateTime.UtcNow; }
+            if (other) { CmpNew(); songAt = DateTime.UtcNow; Model.FlipX = 0; dropAt = DateTime.UtcNow; }
             if (other || Model.Heard == null) Remembered();
             if (other) { hudUntil = DateTime.UtcNow.AddSeconds(4); wideUntil = DateTime.UtcNow.AddSeconds(2.6); if (Model.Playing && Motion != "off") swapUntil = DateTime.UtcNow.AddMilliseconds(520); }
             Apply();
@@ -105,7 +105,7 @@ namespace Sidearm
             Model.Look = Array.IndexOf(MiniPaint.Looks, look) >= 0 ? look : "compact";
             if (Model.Steps && Styles != null) Model.Pill = Styles(look);
             Model.Shown = -9; if (Model.Look == "subs") Model.Tab = "queue"; // the card holds only the queue
-            Model.Pull = Model.FromW = -1; Model.HideK = Model.WideK = Model.Past = Model.FlipX = 0; idleAt = DateTime.UtcNow.AddSeconds(3);
+            CmpStart(); Model.Pull = Model.FromW = -1; Model.HideK = Model.WideK = Model.Past = Model.FlipX = 0; idleAt = DateTime.UtcNow.AddSeconds(3);
             Model.Ghost = ghost; if (ghost) Model.Over = false; Model.Hot = -1; Model.HotOp = ""; Model.Ph = Model.PhWas = 0; Model.PillK = 1; Model.Edit = Model.VolOpen = false; Model.Drag = Model.Bub = ""; grab = ""; Hidden(Frosted); Model.Turning = false; Model.SizeFrom = 0; down = null;
             hudUntil = DateTime.UtcNow.AddSeconds(4); // so picking the arc shows it at once
             Apply();
@@ -223,11 +223,9 @@ namespace Sidearm
         /// <summary>As big as the screen allows: every form still fits.</summary>
         int Fits(double d) { return (int)Math.Round(Math.Max(MiniPaint.DiscMin, Math.Min(Math.Min(MiniPaint.DiscMax, Math.Min(Area.Width / 1.8, Area.Height / 1.75) / Dpi), d))); }
 
-        string PlaceKey { get { return Model.Look == "expanded" ? "compact" : Model.Look; } } // one corner for both
-
         void Place()
         {
-            if (moving) return;
+            if (moving || grab == "tile") return;
             Model.Wide = Area.Width;
             Point at;
             if (Model.Look == "vinyl")
@@ -240,7 +238,7 @@ namespace Sidearm
             }
             var size = MiniPaint.Want(Model, Dpi);
             if (IsPill) { PlacePill(Home(Model.Look, PillSize, Area, Dpi, Places)); return; }
-            at = Home(PlaceKey, size, Area, Dpi, Places);
+            at = Home(Model.Look, size, Area, Dpi, Places);
             var b = new Rectangle(at, size);
             if (b != Bounds) Bounds = b;
         }
@@ -255,7 +253,7 @@ namespace Sidearm
             else if (Model.Look == "vinyl" && (!still || Model.Turning)) ms = Model.Turning ? 15 : 30; // Windows' timers step in 15.6 ms: 33 was really 47
             else if (Model.Look == "pulse") ms = 30;
             else if (Flows) ms = Model.Pill.Form == "kar" ? 50 : 40;
-            else if ((IsStrip || IsEar) && !still && MiniPaint.Ran && Model.HideK < 1) ms = 40;
+            else if ((IsStrip || IsEar || IsCmp) && !still && MiniPaint.Ran && Model.HideK < 1) ms = 40;
             else if (Idles && Model.Ph == 0 && Model.HideK < 1) ms = 200;
             else if (IsStrip && Model.Playing) ms = 200;
             else if (Model.Look == "island" && IsPill && !still && Model.Ph == 0) ms = Model.Pill.End.Contains("eq") ? 45 : 200;
@@ -462,7 +460,7 @@ namespace Sidearm
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            if (e.Button == MouseButtons.Right) { if (IsPill && (Model.Ph == 1 || Model.Ph == 2 && Model.Look != "island")) Edit(!Model.Edit); else Fire("menu", 0); return; }
+            if (e.Button == MouseButtons.Right) { if (IsPill && (IsCmp ? CmpCard(e.Location) : Model.Ph == 1 || Model.Ph == 2 && Model.Look != "island")) Edit(!Model.Edit); else Fire("menu", 0); return; }
             if (e.Button != MouseButtons.Left) return;
             if (IsPill) { PillRelease(e); return; }
             string was = down; down = null;
@@ -490,7 +488,7 @@ namespace Sidearm
                 var scr = Screen.FromPoint(new Point(Left + Width / 2, Top + Height / 2)).Bounds; // dragged to another screen: it lives there now
                 Area = scr;
                 int x = Left, y = Top;
-                Places = Remember(Places, PlaceKey, x - scr.X, y - scr.Y);
+                Places = Remember(Places, Model.Look, x - scr.X, y - scr.Y);
                 Place();
                 var pc = PlacesChanged; if (pc != null) pc();
                 return;
@@ -504,12 +502,6 @@ namespace Sidearm
             }
             int h = Hit(e.Location);
             if (!string.IsNullOrEmpty(was) && h >= 0 && zones[h].Op == was) Fire(was, 0);
-        }
-
-        protected override void OnMouseDoubleClick(MouseEventArgs e)
-        {
-            base.OnMouseDoubleClick(e);
-            if (e.Button == MouseButtons.Left && Hit(e.Location) < 0 && (Model.Look == "compact" || Model.Look == "expanded")) Fire("size", 0);
         }
 
         protected override void OnMouseWheel(MouseEventArgs e) 

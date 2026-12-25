@@ -53,7 +53,7 @@ namespace Sidearm
 
     internal static partial class MiniPaint
     {
-        public static readonly string[] Looks = { "compact", "expanded", "island", "strip", "ear", "hud", "vinyl", "cas", "tab", "subs", "pulse" };
+        public static readonly string[] Looks = { "compact", "island", "strip", "ear", "hud", "vinyl", "cas", "tab", "subs", "pulse" };
 
         // ───────────── fonts: Sidearm's own, read into memory so the updater can still replace the files ─────────────
 
@@ -95,9 +95,7 @@ namespace Sidearm
             else if (m.Look == "subs") return SubsWindow(m, scale);
             else if (m.Look == "pulse") return new Size(Math.Max(200, m.Wide), (int)Math.Round(56 * scale));
             else if (m.Ghost) { w = 440; h = 132; }
-            else if (m.Look == "expanded") { w = 414; h = m.Lines.Count > 0 ? 366 : 268; }
-            else if (m.Steps) return PillWindow(m, scale);
-            else { w = 436; h = 104; }
+            else return PillWindow(m, scale);
             return new Size((int)Math.Round(w * scale), (int)Math.Round(h * scale));
         }
 
@@ -429,11 +427,10 @@ namespace Sidearm
                 case "pulse": Pulse(g, m, size); break;
                 default:
                     if (m.Ghost) Ghosted(g, m, size, s);
-                    else if (m.Look == "expanded") Expanded(g, m, z, size, s);
                     else if (m.Look == "island") PillLook(g, m, z, size, s);
                     else if (m.Look == "cas") { Ran = false; CasLook(g, m, z, size, s); }
-                    else if (m.Steps) SlimLook(g, m, z, size, s);
-                    else Compact(g, m, z, size, s);
+                    else if (m.Look == "compact") CmpLook(g, m, z, size, s);
+                    else SlimLook(g, m, z, size, s);
                     break;
             }
             see = 1;
@@ -455,86 +452,7 @@ namespace Sidearm
             Text(g, m.Volume.ToString(), 'l', 15 * s, FontStyle.Bold, W, new RectangleF(x + 142 * s, y, 34 * s, h), StringAlignment.Far);
         }
 
-        static void PinButton(Graphics g, MiniModel m, List<MiniZone> z, float x, float y, float d, float s)
-        {
-            Button(g, m, z, "pin", m.Pinned ? "pinned" : "pin", m.Pinned ? "Stays over other windows. Click to let them cover it" : "Keep over other windows", x, y, d, d * 0.56f, false, m.Pinned ? W : Color.FromArgb(150, W));
-        }
         static readonly Color Soft1 = Color.FromArgb(205, 255, 255, 255), Off = Color.FromArgb(95, 255, 255, 255);
-
-        static void Compact(Graphics g, MiniModel m, List<MiniZone> z, Size size, float s)
-        {
-            var r = new RectangleF(s, s, size.Width - 2 * s, size.Height - 2 * s);
-            float th = (m.Over ? 7 : 4) * s; // the line along the bottom edge grows under the pointer, so it's easy to grab
-            using (var p = Round(r, 18 * s))
-            {
-                Glass(g, m, p, r, s);
-                var st = g.Save(); g.SetClip(p);
-                using (var b = new SolidBrush(Color.FromArgb(50, W))) g.FillRectangle(b, r.X, r.Bottom - th, r.Width, th);
-                using (var b = new SolidBrush(m.C1)) g.FillRectangle(b, r.X, r.Bottom - th, (float)(r.Width * m.Frac), th);
-                g.Restore(st);
-            }
-            var c = new RectangleF(11 * s, 10 * s, 84 * s, 84 * s);
-            Cover(g, m, c, 11 * s);
-            z.Add(new MiniZone { R = c, Op = "back", Tip = "Back to Sidearm" });
-            float x = 109 * s, w = 176 * s; string line = m.Line(m.LineAt); bool words = line.Length > 0;
-            Text(g, m.Title, 't', 17.5f * s, FontStyle.Bold, W, new RectangleF(x, (words ? 14 : 27) * s, (m.Over ? w : w + 6 * s), 23 * s));
-            Text(g, m.Artist, 't', 14 * s, FontStyle.Regular, Soft1, new RectangleF(x, (words ? 38 : 53) * s, w, 19 * s));
-            if (words) Text(g, line, 't', 14.5f * s, FontStyle.Italic, W, new RectangleF(x, 64 * s, w, 20 * s));
-            float cy = 55 * s;
-            Button(g, m, z, "prev", "prev", "Previous", 309 * s, cy, 40 * s, 21 * s, false, m.CanPrev ? W : Off);
-            Button(g, m, z, "toggle", m.Playing ? "pause" : "play", "Play or pause", 357 * s, cy, 48 * s, 22 * s, true, W);
-            Button(g, m, z, "next", "next", "Next", 405 * s, cy, 40 * s, 21 * s, false, m.CanNext ? W : Off);
-            if (m.Over || !m.Pinned) PinButton(g, m, z, 395 * s, 16 * s, 24 * s, s);
-            if (m.Over) Button(g, m, z, "menu", "more", "Looks and more", 419 * s, 16 * s, 24 * s, 15 * s, false, W);
-            z.Add(new MiniZone { R = new RectangleF(0, size.Height - 13 * s, size.Width, 13 * s), Op = "seek", Tip = "" });
-        }
-
-        static void Expanded(Graphics g, MiniModel m, List<MiniZone> z, Size size, float s)
-        {
-            var r = new RectangleF(s, s, size.Width - 2 * s, size.Height - 2 * s);
-            using (var p = Round(r, 20 * s)) Glass(g, m, p, r, s);
-            // the reticle, Sidearm's mark
-            using (var pen = new Pen(m.C1, 1.6f * s))
-            {
-                float cx = 24 * s, cy = 21 * s, q = 5 * s;
-                g.DrawEllipse(pen, cx - q, cy - q, 2 * q, 2 * q);
-                foreach (var d in new[] { P(0, -1), P(0, 1), P(-1, 0), P(1, 0) }) g.DrawLine(pen, cx + d.X * q * 0.6f, cy + d.Y * q * 0.6f, cx + d.X * q * 1.7f, cy + d.Y * q * 1.7f);
-            }
-            Text(g, Lang.T("NOW PLAYING"), 'l', 12.5f * s, FontStyle.Bold, Soft1, new RectangleF(41 * s, 11 * s, 190 * s, 20 * s));
-            PinButton(g, m, z, 262 * s, 21 * s, 28 * s, s);
-            Button(g, m, z, "back", "back", "Back to Sidearm", 293 * s, 21 * s, 28 * s, 16 * s, false, W);
-            Button(g, m, z, "ghost", "ghost", "Ghost: only the words, clicks go to the game", 324 * s, 21 * s, 28 * s, 16 * s, false, W);
-            Button(g, m, z, "menu", "more", "Looks and more", 355 * s, 21 * s, 28 * s, 16 * s, false, W);
-            Button(g, m, z, "close", "close", "Close", 386 * s, 21 * s, 28 * s, 15 * s, false, W);
-            Cover(g, m, new RectangleF(16 * s, 43 * s, 128 * s, 128 * s), 14 * s);
-            float x = 160 * s, tw = 238 * s;
-            Text(g, m.Title, 't', 21 * s, FontStyle.Bold, W, new RectangleF(x, 52 * s, tw, 28 * s));
-            Text(g, m.Artist, 't', 15.5f * s, FontStyle.Regular, Soft1, new RectangleF(x, 82 * s, tw, 21 * s));
-            if (m.Album != m.Title) Text(g, m.Album, 't', 13.5f * s, FontStyle.Italic, Color.FromArgb(170, W), new RectangleF(x, 104 * s, tw, 19 * s));
-            if (m.Music)
-            {
-                Button(g, m, z, "like", "like", "Like", x + 13 * s, 150 * s, 36 * s, 20 * s, false, m.Like ? m.C1 : Soft1);
-                Button(g, m, z, "shuffle", "shuffle", "Shuffle", x + 55 * s, 150 * s, 36 * s, 19 * s, false, Soft1);
-                Button(g, m, z, "repeat", "repeat", "Repeat", x + 97 * s, 150 * s, 36 * s, 19 * s, false, m.Repeat != "NONE" ? m.C1 : Soft1);
-                if (m.Repeat == "ONE") Text(g, "1", 'l', 11 * s, FontStyle.Bold, m.C1, new RectangleF(x + 105 * s, 134 * s, 12 * s, 12 * s));
-            }
-            var bar = new RectangleF(18 * s, 187 * s, size.Width - 36 * s, 5 * s);
-            Bar(g, m, bar, m.C1, Color.FromArgb(60, W), true);
-            z.Add(new MiniZone { R = new RectangleF(bar.X, 178 * s, bar.Width, 23 * s), Op = "seek", Tip = "" });
-            Text(g, Time(m.Pos), 'l', 13.5f * s, FontStyle.Regular, Soft1, new RectangleF(18 * s, 200 * s, 80 * s, 17 * s));
-            Text(g, Time(m.Dur), 'l', 13.5f * s, FontStyle.Regular, Soft1, new RectangleF(size.Width - 98 * s, 200 * s, 80 * s, 17 * s), StringAlignment.Far);
-            float y = 228 * s, mid = size.Width / 2f;
-            Button(g, m, z, "prev", "prev", "Previous", mid - 66 * s, y, 44 * s, 25 * s, false, m.CanPrev ? W : Off);
-            Button(g, m, z, "toggle", m.Playing ? "pause" : "play", "Play or pause", mid, y, 56 * s, 26 * s, true, W);
-            Button(g, m, z, "next", "next", "Next", mid + 66 * s, y, 44 * s, 25 * s, false, m.CanNext ? W : Off);
-            if (m.Lines.Count == 0) return;
-            using (var pen = new Pen(Color.FromArgb(36, W), Math.Max(1, s))) g.DrawLine(pen, r.X, 266 * s, r.Right, 266 * s);
-            int at = m.LineAt; float lw = size.Width - 32 * s;
-            Text(g, m.Line(at - 1), 't', 14.5f * s, FontStyle.Regular, Color.FromArgb(150, W), new RectangleF(16 * s, 276 * s, lw, 22 * s), StringAlignment.Center);
-            string now = m.Line(at); float px = Math.Max(15.5f * s, Math.Min(20 * s, 20 * s * lw / Math.Max(1, Wide(now, 't', 20 * s, FontStyle.Bold)))); // a long line shrinks before it's cut
-            Text(g, now, 't', px, FontStyle.Bold, W, new RectangleF(16 * s, 301 * s, lw, 30 * s), StringAlignment.Center);
-            Text(g, m.Line(at + 1), 't', 14.5f * s, FontStyle.Regular, Color.FromArgb(170, W), new RectangleF(16 * s, 334 * s, lw, 22 * s), StringAlignment.Center);
-        }
 
         /// <summary>The ghost: the words and little else, everything lets clicks through.</summary>
         static void Ghosted(Graphics g, MiniModel m, Size size, float s)
