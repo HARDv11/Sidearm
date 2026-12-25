@@ -1219,7 +1219,7 @@ window.SIDEARM_UK = {
 "The strip's width": "Ширина смужки",
 "Or pull its right end.": "Або потягни за правий край.",
 "The strip's size": "Розмір смужки",
-"Or Ctrl + scroll on it.": "Або Ctrl + коліщатко на ній.",
+"Or Ctrl + scroll on it.": "Або Ctrl + коліщатко над плеєром.",
 "The ear's form": "Вигляд вушка",
 "Pull it out to the middle of the screen, or click it; push it back when you're done.": "Витягни його до середини екрана або клацни; щоб сховати, засунь назад.",
 "Part of the cover": "Частина обкладинки",
@@ -1250,7 +1250,8 @@ window.SIDEARM_UK = {
 "On the ear": "На вушку",
 "Pull it sideways to wind (the cover moves it; pull the tape past its end for the next song) · click for the lyrics and the queue · pull its right end for the width · right-click the open strip to choose its buttons": "Тягни вбік, щоб мотати (обкладинка її пересуває; потягни стрічку далі за кінець, щоб увімкнути наступну) · клацни, щоб відкрити слова й чергу · правий край міняє ширину · правою кнопкою на відкритій смужці вибираєш кнопки",
 "Pull it out from the side or click it, push it back · click its top for the lyrics and the queue · drag its cover along the side or to the other one · hold it to choose its buttons": "Витягни його збоку або клацни, засунь назад · клацни верх, щоб відкрити слова й чергу · тягни за обкладинку вздовж краю або на інший бік · затисни, щоб вибрати кнопки",
-"Drag to move · the wheel is the volume · double-click for lyrics · right-click for ten looks, and subtitles, the pulse or the arc beside them · the pin keeps it over other windows · the cover goes back to Sidearm": "Тягни, щоб пересунути · коліщатко — гучність · подвійний клік — слова · правий клік — десять виглядів, а разом із ними субтитри, пульс чи дуга · шпилька тримає його поверх інших вікон · обкладинка веде назад у Sidearm"
+"Drag to move · the wheel is the volume · double-click for lyrics · right-click for ten looks, and subtitles, the pulse or the arc beside them · the pin keeps it over other windows · the cover goes back to Sidearm": "Тягни, щоб пересунути · коліщатко — гучність · подвійний клік — слова · правий клік — десять виглядів, а разом із ними субтитри, пульс чи дуга · шпилька тримає його поверх інших вікон · обкладинка веде назад у Sidearm",
+"The ear's background": "Тло вушка"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],
