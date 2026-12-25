@@ -154,7 +154,7 @@ namespace Sidearm
         void ApplyAccentFrame()
         {
             if (!IsHandleCreated) return;
-            int bgr = IsLight ? 0x00AEBDC4 : 0x00333B3D;
+            int bgr = skin == "medieval" ? 0x00558AA8 : IsLight ? 0x00AEBDC4 : 0x00333B3D;
             if (!string.IsNullOrEmpty(S.accent) && S.accent.Length == 7)
             {
                 int rgb = Convert.ToInt32(S.accent.Substring(1), 16);

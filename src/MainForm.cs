@@ -62,6 +62,7 @@ namespace Sidearm
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
+            var home = ReadHomeLayout(); skin = SkinOf(home); IconOf(home, out iconPick, out iconInk); // before the first color is asked for
             BackColor = FrameColor;
             DoubleBuffered = true;
             KeyPreview = true;
@@ -103,9 +104,19 @@ namespace Sidearm
         {
             string ico = Path.Combine(Program.AppDir, "sidearm.ico");
             string pg = Path.Combine(Program.AppDir, "proving-ground.ico"); // the test copy: an amber tile, easy to tell apart
+            string own = Path.Combine(Program.UiDir, "icons", IconName + ".ico"); // 1.0: the theme's own icon, or the one picked in the Workshop
             if (Program.ProvingGround && File.Exists(pg)) ico = pg;
+            if (IconName == "reticle") ico = Path.Combine(Program.AppDir, "sidearm.ico");
+            else if (IconName != "" && File.Exists(own)) ico = own; // on the test copy too, or nobody could try it
             try
             {
+                if (IconName == "cross") // drawn, because its color changes
+                {
+                    byte[] drawn = ThemeIcon.CrosshairIco(IconColor);
+                    Icon = new Icon(new MemoryStream(drawn), SystemInformation.IconSize);
+                    smallIcon = new Icon(new MemoryStream(drawn), SystemInformation.SmallIconSize);
+                    return;
+                }
                 if (File.Exists(ico))
                 {
                     Icon = new Icon(ico, SystemInformation.IconSize);
@@ -862,7 +873,7 @@ namespace Sidearm
                 pinned = S.pinned,
                 opacity = Opacity,
                 firstRun = S.IsFirstRun,
-                theme = ThemeName,
+                theme = OwnTheme, skin = skin, // 1.0: the pages put the Workshop's theme over day or night (ui/look.js)
                 motion = MotionLevel,
                 island = S.island,
                 islandAnim = S.islandAnim,

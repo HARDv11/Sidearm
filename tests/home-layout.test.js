@@ -51,6 +51,14 @@ eq(L.freeId(c, 'air'), 'air', 'the first air'); eq(L.freeId(L.preset('quiet'), '
 const mine = L.look(L.set(L.set(c, 'clock', 'seconds', true), 'clock', 'style', 'ring'), 'round', 4), sc = L.preset('scene', mine);
 eq([sc.blocks.clock, sc.look.round, sc.look.frame], [{ seconds: true, style: 'digits' }, 4, 'glass'], 'a preset brings its styles and frame, your details and corners stay');
 
+// themes: the looks a preset brought give way to the theme's own and come back, yours stay
+const S = { alpha: {}, medieval: { clock: 'tower', pins: 'shields' } }, scn = L.preset('scene'), med = L.wear(scn, 'medieval', S);
+eq([med.look.theme, med.look.back, (med.blocks.clock || {}).style], ['medieval', '', undefined], 'Medieval: its own clock and its own background');
+const back = L.wear(med, 'alpha', S); eq([back.look, back.blocks.clock, back.blocks.pins], [scn.look, scn.blocks.clock, scn.blocks.pins], 'back to Alpha: as it was');
+eq(L.wear(L.set(scn, 'clock', 'style', 'ring'), 'medieval', S).blocks.clock.style, 'ring', 'a style you picked yourself stays');
+eq(['cross', 'dagger-blue', 'x', 5].map(i => L.clean({ rows: [], look: { icon: i, ink: i === 'cross' ? '#CF3F3F' : 'red' } }, K).look).map(k => k.icon + k.ink), ['cross#CF3F3F', 'dagger-blue', '', ''], 'the icon and its color');
+eq(L.look(c, 'fx', false).look.fx, false, 'no leaves'); eq(L.clean({ rows: [], look: { fx: 'yes' } }, K).look.fx, true, 'on or off only');
+
 // files edited by hand, other versions
 eq(L.clean(null, K), c, 'nothing: classic'); eq(L.clean({ rows: 'x' }, K), c, 'nonsense: classic');
 eq(rows(L.clean({ rows: [{ b: ['pins', 'pins'] }, { b: ['pins'] }, { b: ['wormhole'] }, null, { b: ['notes', 'raven', 'clock'], r: 41 }, { b: ['clock-2'] }] }, K)), 'pins notes+raven', 'doubles, unknown blocks, a third in a row');

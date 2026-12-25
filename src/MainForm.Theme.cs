@@ -16,7 +16,72 @@ namespace Sidearm
     {
         // ───────────────────────── theme ─────────────────────────
 
-        bool IsLight
+        /// <summary>
+        /// 1.0: the Workshop's theme ("medieval"), or "" for Alpha, today's look. It is chosen on the start page and lives in
+        /// data\home.json; the strip, the settings, Raven, the cards over pages, the window's frame and its icon follow it.
+        /// Colors for the pages: ui\themes\(name).css and PALS in ui\inject.js. Here: what Windows draws.
+        /// </summary>
+        string skin = "";
+        static readonly string[] Skins = { "medieval" };
+
+        /// <summary>The theme a layout asks for: one we know, else "".</summary>
+        static string SkinOf(System.Collections.Generic.Dictionary<string, object> layout)
+        {
+            object look;
+            if (layout == null || !layout.TryGetValue("look", out look)) return "";
+            string t = Json.Str(look as System.Collections.Generic.Dictionary<string, object>, "theme") ?? "";
+            return Array.IndexOf(Skins, t) >= 0 ? t : "";
+        }
+
+        /// <summary>The start page kept a layout: if its theme is another one, everything gets dressed again.</summary>
+        void FollowSkin(System.Collections.Generic.Dictionary<string, object> layout)
+        {
+            string now = SkinOf(layout);
+            IconOf(layout, out iconPick, out iconInk);
+            if (now == skin) { FollowIcon(); return; }
+            skin = now;
+            ApplyTheme(); // the icon too
+            UpdateRavenTabs();
+        }
+
+        /// <summary>The program's icon from the Workshop: "" = the theme's own, else one of Icons. Its color: "" = the accent (only the crosshair has one).</summary>
+        string iconPick = "", iconInk = "", iconShown;
+        static readonly string[] Icons = { "reticle", "cross", "dagger", "dagger-blue" };
+
+        static void IconOf(System.Collections.Generic.Dictionary<string, object> layout, out string pick, out string ink)
+        {
+            object look = null;
+            if (layout != null) layout.TryGetValue("look", out look);
+            var d = look as System.Collections.Generic.Dictionary<string, object>;
+            pick = Json.Str(d, "icon") ?? ""; ink = Json.Str(d, "ink") ?? "";
+            if (Array.IndexOf(Icons, pick) < 0) pick = "";
+            if (!System.Text.RegularExpressions.Regex.IsMatch(ink, "^#[0-9a-fA-F]{6}\\z")) ink = "";
+        }
+
+        string IconName { get { return iconPick != "" ? iconPick : skin == "medieval" ? "dagger" : ""; } }
+        Color IconColor { get { return iconInk != "" ? ColorTranslator.FromHtml(iconInk) : ThemeIcon.Lift(AccentColor); } }
+
+        /// <summary>Changes the window's and the tray's icon if another one is due: the pick, the theme or the accent changed.</summary>
+        void FollowIcon()
+        {
+            string due = IconName + (IconName == "cross" ? IconColor.ToArgb().ToString("x") : "");
+            if (due == iconShown) return;
+            LoadIcons();
+            iconShown = due;
+            if (tray != null && smallIcon != null) tray.Icon = smallIcon;
+        }
+
+        Color Pick(int dark, int light, int medieval)
+        {
+            int c = skin == "medieval" ? medieval : IsLight ? light : dark;
+            return Color.FromArgb((c >> 16) & 255, (c >> 8) & 255, c & 255);
+        }
+
+        /// <summary>Day or night as the user set it; a theme has its own (Medieval is always day).</summary>
+        bool IsLight { get { return skin == "medieval" || OwnLight; } }
+        string OwnTheme { get { return OwnLight ? "light" : "dark"; } }
+
+        bool OwnLight
         {
             get
             {
@@ -51,8 +116,8 @@ namespace Sidearm
 
         /// <summary>1.0: the sound settings into <see cref="Sounds"/>.</summary>
         void ApplySounds() { Sounds.On = S.sounds; Sounds.Volume = S.soundVolume; }
-        Color FrameColor { get { return Tinted(IsLight ? Color.FromArgb(0xEB, 0xE8, 0xE0) : Color.FromArgb(0x11, 0x14, 0x16)); } }
-        Color FrameLine { get { return IsLight ? Color.FromArgb(0xC4, 0xBD, 0xAE) : Color.FromArgb(0x2B, 0x31, 0x33); } }
+        Color FrameColor { get { return Tinted(Pick(0x111416, 0xEBE8E0, 0xE8D7AE)); } }
+        Color FrameLine { get { return Pick(0x2B3133, 0xC4BDAE, 0xA88A55); } }
         /// <summary>The accent: your color from Settings → Look, else the theme's brass.</summary>
         Color AccentColor
         {
@@ -60,10 +125,10 @@ namespace Sidearm
             {
                 if (!string.IsNullOrEmpty(S.accent) && S.accent.Length == 7)
                     try { return ColorTranslator.FromHtml(S.accent); } catch (Exception) { }
-                return IsLight ? Color.FromArgb(0xA2, 0x6C, 0x14) : Color.FromArgb(0xD4, 0xA2, 0x4C);
+                return Pick(0xD4A24C, 0xA26C14, 0x7A1F1F);
             }
         }
-        Color PageColor { get { return IsLight ? Color.FromArgb(0xF4, 0xF2, 0xEC) : Color.FromArgb(0x0D, 0x0F, 0x10); } }
+        Color PageColor { get { return Pick(0x0D0F10, 0xF4F2EC, 0xEFE2C2); } }
 
         bool themeHooked;
 
@@ -94,10 +159,11 @@ namespace Sidearm
             ApplyAccentFrame();
             RestyleFloats();
             Invalidate();
+            FollowIcon();
             SendInit();
             string onAcc, acc = ReadableAccent(out onAcc);
-            foreach (var t in tabs) PostToContent(t, new { t = "theme", value = ThemeName, accent = acc, onAccent = onAcc });
-            if (glance != null) PostToContent(glance, new { t = "theme", value = ThemeName, accent = acc, onAccent = onAcc });
+            foreach (var t in tabs) PostToContent(t, new { t = "theme", value = ThemeName, own = OwnTheme, skin = skin, accent = acc, onAccent = onAcc });
+            if (glance != null) PostToContent(glance, new { t = "theme", value = ThemeName, own = OwnTheme, skin = skin, accent = acc, onAccent = onAcc });
         }
 
         // ───────────────────────── tabs at the bottom ─────────────────────────

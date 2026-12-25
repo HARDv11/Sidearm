@@ -18,6 +18,7 @@
   function font(id) { var f = B.fonts.filter(function (x) { return x[0] === id; })[0]; return f && f[2]; }
   function applyLook(l) {
     var k = l.look, theme = B.themes[k.theme] || B.themes.alpha, body = document.body;
+    if (window.SidearmLook) window.SidearmLook.wear(k.theme);
     var back = theme.backs.some(function (b) { return b[0] === k.back; }) ? k.back : theme.backs[0][0];
     body.dataset.back = back; home.dataset.frame = k.frame; home.dataset.gap = k.gap;
     var set = function (n, v) { if (v) home.style.setProperty(n, v); else home.style.removeProperty(n); };
@@ -28,7 +29,7 @@
   // ───────────── blocks ─────────────
   function settings(l, id) {
     var type = L.typeOf(id), own = l.blocks[id] || {};
-    return { type: type, style: B.styleOf(type, l.look.theme, own.style), opt: B.optsOf(type, own), accent: own.accent || '' };
+    return { type: type, style: B.styleOf(type, l.look.theme, own.style), opt: B.optsOf(type, own, l.look.theme), accent: own.accent || '' };
   }
   function cell(id) {
     if (cells[id]) return cells[id];
@@ -82,6 +83,7 @@
     hideEmptyRows();
     if (before) glide(before);
     beat();
+    if (theme !== (l.look.theme + l.look.fx)) { theme = l.look.theme + l.look.fx; still(); gust(); }
   }
   function onPage() { return [].slice.call(home.querySelectorAll('.cell')); }
   function refresh(kind) { // new data: only the blocks that show it
@@ -107,6 +109,29 @@
     });
   }
 
+  // ───────────── a gust of wind: what the theme lets drift over its backdrop ─────────────
+  /* Never forever: a few leaves cross the page when it opens, comes back, or you return to it after a while, then they are
+     gone and nothing runs. None with calm or no motion, none while the page is hidden. */
+  var theme = '', air = null, lastGust = 0, LEAVES = ['#b4551a', '#d08a2a', '#8f3a14', '#c79a2c', '#6f7a2c'];
+  function still() { if (air) air.remove(); air = null; }
+  function gust() {
+    var l = shown || layout, t = B.themes[l.look.theme];
+    if (!t || !t.fx || !l.look.fx || !moves() || document.hidden || air) return;
+    lastGust = Date.now(); air = document.createElement('div'); air.className = 'fx'; air.setAttribute('aria-hidden', 'true');
+    var w = innerWidth, h = innerHeight, left = 0, own = air;
+    for (var i = 0; i < Math.min(12, 6 + Math.round(w / 260)); i++) {
+      var n = document.createElement('i'), s = 13 + Math.random() * 13, x = Math.random() * w * 1.15 - w * .3, dx = w * (.12 + Math.random() * .3), spin = Math.random() < .5 ? -1 : 1, keys = [];
+      n.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 21C4 11 9 4 21 3C21 14 15 20 6 18.500z" fill="currentColor"/><path d="M3 21C8 15 12 11 18 6M9.500 14.200L9 9.500M13 10.800L17.500 11.500" fill="none" stroke="#3a2414" stroke-opacity=".45"/></svg>';
+      n.style.cssText = 'width:' + s.toFixed(0) + 'px;height:' + s.toFixed(0) + 'px;color:' + LEAVES[i % LEAVES.length];
+      for (var k = 0; k <= 6; k++) keys.push({ transform: 'translate(' + (x + dx * k / 6 + (k % 2 ? 26 : -26)).toFixed(0) + 'px,' + (-40 + (h + 80) * k / 6).toFixed(0) + 'px) rotate(' + spin * (k * 62 + (k % 2 ? 30 : 0)) + 'deg) rotateX(' + (k % 2 ? 50 : 0) + 'deg)', easing: 'ease-in-out' });
+      air.appendChild(n); left++;
+      n.animate(keys, { duration: 6500 + Math.random() * 5000 + h * 2, delay: Math.random() * 2600, fill: 'both' }).onfinish = function () { if (!--left && air === own) still(); };
+    }
+    document.body.appendChild(air);
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) still(); else gust(); });
+  window.addEventListener('pointermove', function () { if (Date.now() - lastGust > 90000) gust(); }, { passive: true });
+
   // ───────────── time: one beat for all blocks, only as often as somebody needs it, none while the page is hidden ─────────────
   var beatTimer = 0;
   function beat() {
@@ -123,7 +148,7 @@
 
   // ───────────── the layout: what is shown, what is kept ─────────────
   var shown = null, saveTimer = 0;
-  function keep(l) { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {} }
+  function keep(l) { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {} if (window.SidearmLook) window.SidearmLook.saveSkin(l.look.theme); }
   function commit(l) {
     layout = l; shown = null; render(l, true); keep(l);
     clearTimeout(saveTimer); saveTimer = setTimeout(flush, 350);

@@ -83,6 +83,8 @@ body.ws-on .nt { padding-bottom: 28px; }
 .here .ws-badge { background: var(--raise); color: var(--dim); }
 .ws-air { display: grid; place-items: center; color: var(--accent); } .ws-air svg { width: 60px; }
 .ws-note { flex: none; width: 210px; align-self: center; display: flex; flex-direction: column; gap: 6px; padding: 0 8px 20px; color: var(--dim); font-size: 13.5px; line-height: 1.4; } .ws-note b { color: var(--text); font-size: 15px; }
+.ws-pane[data-of="theme"] { height: 244px; } .ws-icons { padding: 0 0 0 14px; border-top: 1px solid var(--line); } .ws-icons .ws-lab { flex: none; margin-right: 2px; } .ws-icons .ws-rail { flex: 1; min-width: 0; align-items: center; gap: 6px; padding: 5px 14px 5px 4px; } .ws-icons .ws-inks { margin-left: 4px; }
+.ws-face { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 11px; background: none; cursor: pointer; } .ws-face :is(img, svg) { width: 32px; height: 32px; } .ws-face:hover { background: var(--raise); } .ws-face[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .ws-card.soon { cursor: default; opacity: .65; } .soon .ws-pic { display: grid; place-items: center; border-style: dashed; background: none; } .soon em { font: 13px var(--ws-font); }
 .on-block .ws-pic { height: 116px; }
 

@@ -1,12 +1,12 @@
 // 1.0: the start page and its Workshop (home.js, blocks.js, workshop.js): what the shell gets, dragging with a mouse and
 // a finger, the seam, undo, the sheet, and that nothing sticks out in any block's style.
-//   node tests/ui/home-ui-test.js en|uk [light]      (ui/ served on :8765)
+//   node tests/ui/home-ui-test.js en|uk [light] [medieval]      (ui/ served on :8765)
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const BASE = 'http://127.0.0.1:8765/';
 const OUT = process.env.OUT || require('path').join(__dirname, 'shots') + '/';
 fs.mkdirSync(OUT, { recursive: true });
-const LANG = process.argv[2] || 'en', THEME = process.argv[3] || 'dark', tag = LANG + (THEME === 'dark' ? '' : '-' + THEME);
+const LANG = process.argv[2] || 'en', THEME = process.argv[3] || 'dark', SKIN = process.argv[4] || 'alpha', tag = LANG + (THEME === 'dark' ? '' : '-' + THEME) + (SKIN === 'alpha' ? '' : '-' + SKIN);
 const stub = `(() => { const L=[]; window.__posted=[]; window.chrome=window.chrome||{}; window.chrome.webview={postMessage:m=>window.__posted.push(m), addEventListener:(t,f)=>L.push(f)}; window.__deliver=d=>L.forEach(f=>f({data:d})); })();`;
 const now = Date.now();
 const DATA = [
@@ -154,12 +154,12 @@ const ok = (c, what) => { if (c) good++; else bad.push(what); };
   // ── every style of every block, wide, half and a third, at three widths ──
   for (const w of [380, 520, 1100]) {
     await p.setViewportSize({ width: w, height: 720 });
-    const out = await p.evaluate(async () => {
+    const out = await p.evaluate(async skin => {
       const L = SidearmLayout, B = SidearmBlocks, bad = [];
       for (const t of B.order) for (const st of B.all[t].styles) for (const how of [1, 50, 33]) {
         if (how !== 1 && B.all[t].solo) continue;
         const mate = t === 'notes' ? 'clock' : 'notes';
-        SidearmHome.commit(L.clean({ v: 1, rows: [how === 1 ? { b: [t] } : { b: [t, mate], r: how }], blocks: { [t]: { style: st[0] } }, look: {} }, B.all));
+        SidearmHome.commit(L.clean({ v: 1, rows: [how === 1 ? { b: [t] } : { b: [t, mate], r: how }], blocks: { [t]: { style: st[0] } }, look: { theme: skin } }, B.all));
         document.querySelectorAll('.home .cell').forEach(c => c.getAnimations().forEach(a => a.finish()));
         await new Promise(r => requestAnimationFrame(r));
         const c = document.querySelector('.home .cell[data-id=' + t + ']').firstElementChild, r = c.getBoundingClientRect(), what = t + ' ' + st[0] + ' ' + how;
@@ -168,9 +168,28 @@ const ok = (c, what) => { if (c) good++; else bad.push(what); };
         c.querySelectorAll('.nw-title').forEach(n => { if (n.getBoundingClientRect().width < 60) bad.push(what + ': the title is squeezed'); });
       }
       return bad;
-    });
+    }, SKIN);
     ok(!out.length, w + ' px: ' + out.slice(0, 12).join('; '));
   }
+
+  // ── themes ──
+  const t = await page({ w: 520, h: 720 }), worn = () => t.evaluate(() => [document.documentElement.dataset.skin || '', document.documentElement.dataset.theme, localStorage.getItem('sidearm.skin') || '', getComputedStyle(document.body).getPropertyValue('--page').trim()].join());
+  const alpha = await worn();
+  await t.keyboard.press('e'); await t.waitForSelector('.ws'); await t.click('.ws-tabs [data-tab=theme]'); await t.waitForTimeout(300);
+  await t.hover('.ws-card >> nth=1'); await t.waitForTimeout(500); ok(/^medieval,light,,/.test(await worn()), 'the pointer on a theme tries it on, got ' + await worn());
+  await t.mouse.move(260, 60); await t.waitForTimeout(400); ok(await worn() === alpha, 'and takes it off again, got ' + await worn());
+  await t.click('.ws-card >> nth=1'); await t.mouse.move(260, 60); await t.waitForTimeout(500);
+  ok(/^medieval,light,medieval,#efe2c2/.test(await worn()), 'a click keeps it, got ' + await worn()); await shot(t, 'medieval');
+  ok(await t.locator('.home .pn-shield, .home .b-pins [class*=shield]').count() > 0, 'its own looks come with it');
+  ok(await t.evaluate(() => document.fonts.check('700 20px "SA Cormorant"')), 'and its font');
+  await t.keyboard.press('Control+z'); await t.waitForTimeout(300); ok(await worn() === alpha, 'undo brings Alpha back, day or night as it was, got ' + await worn());
+  ok(await t.locator('.ws-face').count() === 4 && await t.locator('.ws-face[aria-pressed=true]').getAttribute('aria-label') === (LANG === 'uk' ? 'Круглий приціл' : 'Round scope'), 'four icons, the theme\'s own is on');
+  await t.click('.ws-face >> nth=1'); await t.waitForTimeout(200); await t.click('.ws-icons .ws-ink >> nth=2'); await t.mouse.move(260, 60); await t.waitForTimeout(300);
+  const lk = await t.evaluate(() => SidearmHome.layout().look); ok(lk.icon === 'cross' && lk.ink === '#d94a3d' && await t.evaluate(() => getComputedStyle(document.querySelectorAll('.ws-face')[1]).color) === 'rgb(217, 74, 61)', 'the crosshair in a color of its own, got ' + lk.icon + lk.ink);
+  await t.click('.ws-face >> nth=0'); await t.waitForTimeout(200); ok(await t.evaluate(() => SidearmHome.layout().look.icon) === '' && await t.locator('.ws-icons .ws-ink').count() === 0, 'back to the theme\'s own');
+  const leaf = () => t.evaluate(() => document.querySelectorAll('.fx > *').length), dress = fx => t.evaluate(fx => { const l = SidearmLayout.preset('classic'); l.look.theme = 'medieval'; l.look.fx = fx; SidearmHome.commit(l); }, fx);
+  await dress(false); await t.waitForTimeout(400); ok(await leaf() === 0, 'leaves switched off: none');
+  await t.evaluate(() => { document.documentElement.dataset.motion = 'calm'; }); await dress(true); await t.waitForTimeout(400); ok(await leaf() === 0, 'calm motion: none either');
 
   // ── a finger, a phone-sized window ──
   const f = await page({ w: 390, h: 780, touch: true }), cdp = await f.context().newCDPSession(f);
@@ -199,4 +218,4 @@ const ok = (c, what) => { if (c) good++; else bad.push(what); };
   bad.forEach(x => console.log('FAIL ' + x));
   console.log(good + ' passed, ' + bad.length + ' failed (start page and Workshop, ' + tag + ')');
   process.exit(bad.length ? 1 : 0);
-})().catch(e => { console.log('FAIL', e.message); process.exit(1); });
+})().catch(e => { console.log('FAIL', e.stack); process.exit(1); });

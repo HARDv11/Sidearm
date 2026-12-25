@@ -33,7 +33,14 @@
     return t;
   }
   // your accent color (Settings → Look), or the theme's brass
-  function ACC() { return CFG.accent || (CFG.theme === 'light' ? '#a26c14' : '#d4a24c'); }
+  function ACC() { return CFG.accent || PAL().acc; }
+  /** Colors of everything Sidearm draws over a page: night, day, or the Workshop's theme (ui/themes/<name>.css has the same ones). */
+  var PALS = {
+    dark: { bg: '#15191b', fg: '#e2e4de', ln: '#343c3f', ln2: '#262c2f', dim: '#979e98', fnt: '#687069', acc: '#d4a24c', ink: '#17120a', rs: '#1f2427', sk2: '#2b3134', tx2: '#b9beb7', tip: 'rgba(23,27,29,.96)', tipInk: '#c9ccc6', ring: 'rgba(21,25,27,.78)', veil: 'rgba(8,10,11,.94)', sep: '#2b3134' },
+    light: { bg: '#fbfaf6', fg: '#1d2023', ln: '#c4bdae', ln2: '#e0dbcf', dim: '#5b605c', fnt: '#878a83', acc: '#a26c14', ink: '#fff8ea', rs: '#ebe8e0', sk2: '#dcd7cb', tx2: '#3f4440', tip: 'rgba(251,250,246,.97)', tipInk: '#1d2023', ring: 'rgba(251,250,246,.82)', veil: 'rgba(236,233,225,.96)', sep: '#d8d2c4' },
+    medieval: { bg: '#f8efd6', fg: '#3a2414', ln: '#a88a55', ln2: '#d6c08c', dim: '#6b4a2a', fnt: '#7d5f38', acc: '#7a1f1f', ink: '#fbefd6', rs: '#ecdcb2', sk2: '#dcc795', tx2: '#54361e', tip: 'rgba(248,239,214,.97)', tipInk: '#3a2414', ring: 'rgba(248,239,214,.85)', veil: 'rgba(232,215,174,.96)', sep: '#cdb47c' }
+  };
+  function PAL() { return PALS[CFG.skin] || PALS[CFG.theme] || PALS.dark; }
   // look-up switched off for this site only (shield panel): Alt then offers to turn it back on instead of doing nothing
   var SITE_OFF = !OURS && CFG.lookup && listed(CFG.noLookup);
   if (OURS || listed(CFG.noLookup)) CFG.lookup = false;
@@ -167,17 +174,18 @@
     (document.documentElement || document.body).appendChild(dimHost);
   }
 
-  function setTheme(v, accent, onAccent) {
-    CFG.theme = v;
+  function setTheme(v, accent, onAccent, skin, own) {
+    CFG.theme = v; CFG.skin = skin || '';
     if (accent !== undefined) { CFG.accent = accent || ''; CFG.onAccent = onAccent || ''; }
     if (host) {
       if (CFG.accent) { host.style.setProperty('--acc', CFG.accent); host.style.setProperty('--ink', CFG.onAccent || '#17120a'); }
       else { host.style.removeProperty('--acc'); host.style.removeProperty('--ink'); }
     }
-    if (host) host.classList.toggle('light', v === 'light');
+    if (cardCss) cardCss.textContent = cardStyle();
     if (OURS) {
-      document.documentElement.dataset.theme = v;
-      try { localStorage.setItem('sidearm.theme', v); } catch (e) {}
+      try { localStorage.setItem('sidearm.theme', own || v); } catch (e) {}
+      if (window.SidearmLook) { window.SidearmLook.saveSkin(CFG.skin); window.SidearmLook.wear(CFG.skin, own || v); }
+      else document.documentElement.dataset.theme = v;
     }
   }
   window.addEventListener('scroll', function () { if (current) hide(); }, { capture: true, passive: true });
@@ -255,7 +263,7 @@
       if (m.down && (CFG.lookup || SITE_OFF) && pointerIn && !document.hasFocus()) { altDown = true; altRelayed = true; schedule(380); }
       else if (!m.down && altRelayed) { altDown = false; altRelayed = false; clearTimeout(hoverTimer); }
     }
-    else if (m.t === 'theme') setTheme(m.value, m.accent, m.onAccent);
+    else if (m.t === 'theme') setTheme(m.value, m.accent, m.onAccent, m.skin, m.own);
     else if (m.t === 'dim') dim(!!m.on);
     else if (m.t === 'tr-inplace') { if (m.on) trStart(m.to); else trStop(); }
     else if (m.t === 'tr-result') trResult(m.id, m.texts);
@@ -387,19 +395,21 @@
     host = document.createElement('sidearm-lookup');
     host.style.cssText = 'all:initial;position:fixed;inset:0 auto auto 0;width:0;height:0;z-index:2147483647;display:none;';
     root = host.attachShadow({ mode: 'closed' });
-    if (CFG.theme === 'light') host.classList.add('light');
     if (CFG.accent) { host.style.setProperty('--acc', CFG.accent); host.style.setProperty('--ink', CFG.onAccent || '#17120a'); }
-    var style = document.createElement('style');
-    style.textContent = CSS;
-    root.appendChild(style);
+    cardCss = document.createElement('style');
+    cardCss.textContent = cardStyle();
+    root.appendChild(cardCss);
     card = el('div', 'card');
     root.appendChild(card);
     (document.documentElement || document.body).appendChild(host);
   }
 
+  var cardCss = null;
+  function cardStyle() {
+    var p = PAL();
+    return ':host{--bg:' + p.bg + ';--fg:' + p.fg + ';--ln:' + p.ln + ';--ln2:' + p.ln2 + ';--dim:' + p.dim + ';--fnt:' + p.fnt + ';--acc:' + p.acc + ';--ink:' + p.ink + ';--sk1:' + p.rs + ';--sk2:' + p.sk2 + ';--tx2:' + p.tx2 + '}' + CSS;
+  }
   var CSS = [
-    ':host{--bg:#15191b;--fg:#e2e4de;--ln:#343c3f;--ln2:#262c2f;--dim:#979e98;--fnt:#687069;--acc:#d4a24c;--ink:#17120a;--sk1:#1f2427;--sk2:#2b3134;--tx2:#b9beb7}',
-    ':host(.light){--bg:#fbfaf6;--fg:#1d2023;--ln:#c4bdae;--ln2:#e0dbcf;--dim:#5b605c;--fnt:#878a83;--acc:#a26c14;--ink:#fff8ea;--sk1:#ebe8e0;--sk2:#dcd7cb;--tx2:#3f4440}',
     '.card{position:fixed;width:min(380px,calc(100vw - 20px));max-height:min(440px,calc(100vh - 16px));overflow:auto;',
     'background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:10px;padding:14px 16px 12px;',
     'box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.3);font:15px/1.5 SidearmRead,"Sourcerer",Georgia,serif;',
@@ -619,9 +629,9 @@
     var host = u.hostname.replace(/^www\./, ''), rest = '';
     try { rest = decodeURI(u.pathname + u.search + u.hash); } catch (e) { rest = u.pathname + u.search + u.hash; }
     if (rest === '/') rest = '';
-    var light = CFG.theme === 'light', acc = ACC();
-    tipBox.style.background = light ? 'rgba(251,250,246,.97)' : 'rgba(23,27,29,.96)';
-    tipBox.style.color = light ? '#1d2023' : '#c9ccc6';
+    var pal = PAL(), acc = ACC();
+    tipBox.style.background = pal.tip;
+    tipBox.style.color = pal.tipInk;
     tipBox.style.borderColor = acc;
     tipBox.textContent = '';
     var hb = document.createElement('b'); hb.textContent = host; hb.style.color = acc;
@@ -903,12 +913,12 @@
       gHost = document.createElement('sidearm-gesture');
       gHost.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;display:block;';
       var r = gHost.attachShadow({ mode: 'closed' });
-      var light = CFG.theme === 'light';
+      var pal = PAL();
       r.innerHTML = '<style>' +
         'svg{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:visible}' +
         'polyline{fill:none;stroke:' + ACC() + ';stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;opacity:.9}' +
         '.l{position:fixed;padding:7px 11px 6px;border-radius:6px;white-space:nowrap;' +
-        'background:' + (light ? '#fbfaf6' : '#15191b') + ';color:' + (light ? '#1d2023' : '#e2e4de') + ';border:1px solid ' + (light ? '#c4bdae' : '#343c3f') + ';' +
+        'background:' + pal.bg + ';color:' + pal.fg + ';border:1px solid ' + pal.ln + ';' +
         'box-shadow:0 8px 24px rgba(0,0,0,.35);font:700 12px/1 SidearmLabel,"Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase}' +
         '.l b{color:' + ACC() + ';font:700 15px/1 "Segoe UI",sans-serif;letter-spacing:.1em;margin-right:8px}' +
         '.l.none{opacity:.6}.l.done{transition:opacity .25s .15s;opacity:0}' +
@@ -1067,15 +1077,15 @@
     var host = document.createElement('sidearm-joystick');
     host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:block;cursor:all-scroll;';
     var r = host.attachShadow({ mode: 'closed' });
-    var acc = ACC(), light = CFG.theme === 'light';
+    var acc = ACC(), pal = PAL();
     r.innerHTML = '<style>' +
       '.j{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}' +
       '.j svg{width:46px;height:46px;overflow:visible}' +
-      '.ring{fill:' + (light ? 'rgba(251,250,246,.82)' : 'rgba(21,25,27,.78)') + ';stroke:' + acc + ';stroke-width:2}' +
+      '.ring{fill:' + pal.ring + ';stroke:' + acc + ';stroke-width:2}' +
       '.tick{stroke:' + acc + ';stroke-width:2.2;stroke-linecap:round}.dot{fill:' + acc + '}' +
       '.arrow{fill:' + acc + ';transition:opacity .12s}' +
       '.sp{position:fixed;padding:4px 8px 3px;margin:30px 0 0 -18px;border-radius:5px;pointer-events:none;opacity:0;transition:opacity .2s;' +
-      'background:' + (light ? '#fbfaf6' : '#15191b') + ';color:' + acc + ';border:1px solid ' + acc + ';font:700 12px/1 SidearmLabel,"Segoe UI",sans-serif;letter-spacing:.1em}' +
+      'background:' + pal.bg + ';color:' + acc + ';border:1px solid ' + acc + ';font:700 12px/1 SidearmLabel,"Segoe UI",sans-serif;letter-spacing:.1em}' +
       '.sp.on{opacity:1}.toggle .ring{stroke-dasharray:4 3}' +
       '</style><div class="j"><svg viewBox="-23 -23 46 46">' +
       '<circle class="ring" r="15"/><line class="tick" x1="0" y1="-21" x2="0" y2="-11"/><line class="tick" x1="0" y1="11" x2="0" y2="21"/>' +
@@ -1309,11 +1319,11 @@
   function dlOpen() {
     if (dlPanel) dlPanel.remove();
     loadFonts();
-    var light = CFG.theme === 'light', acc = selColor();
+    var pal = PAL(), acc = selColor();
     dlPanel = document.createElement('sidearm-downloads');
     dlPanel.style.cssText = 'all:initial;position:fixed;inset:0 auto auto 0;z-index:2147483647;display:block;';
     dlRoot = dlPanel.attachShadow({ mode: 'closed' });
-    var bg = light ? '#fbfaf6' : '#15191b', fg = light ? '#1d2023' : '#e2e4de', ln = light ? '#c4bdae' : '#343c3f', dim = light ? '#5b605c' : '#979e98', rs = light ? '#ebe8e0' : '#1f2427';
+    var bg = pal.bg, fg = pal.fg, ln = pal.ln, dim = pal.dim, rs = pal.rs;
     dlRoot.innerHTML = '<style>' +
       '.p{position:fixed;width:340px;max-height:min(520px,calc(100vh - 20px));display:flex;flex-direction:column;background:' + bg + ';color:' + fg + ';border:1px solid ' + ln + ';border-radius:10px;' +
       'box-shadow:0 18px 44px rgba(0,0,0,.5);font:14px/1.35 SidearmText,"Segoe UI",sans-serif;overflow:hidden;animation:in .14s ease-out}' +
@@ -1409,7 +1419,7 @@
   function toastIn(text) {
     var h = document.createElement('sidearm-note');
     h.style.cssText = 'all:initial;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;display:block;' +
-      'padding:8px 14px 7px;border-radius:8px;background:' + (CFG.theme === 'light' ? '#fbfaf6' : '#15191b') + ';color:' + (CFG.theme === 'light' ? '#1d2023' : '#e2e4de') + ';' +
+      'padding:8px 14px 7px;border-radius:8px;background:' + PAL().bg + ';color:' + PAL().fg + ';' +
       'border:1px solid ' + ACC() + ';box-shadow:0 8px 24px rgba(0,0,0,.4);font:13.5px/1.3 "Segoe UI",sans-serif;transition:opacity .3s';
     h.textContent = text;
     (document.documentElement || document.body).appendChild(h);
@@ -1424,11 +1434,11 @@
     if (shot) shotClose();
     joyStop(); hide(); linkTip(null);
     loadFonts();
-    var light = CFG.theme === 'light', acc = ACC();
+    var pal = PAL(), acc = ACC();
     var host = document.createElement('sidearm-shot');
     host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:block;cursor:crosshair;';
     var r = host.attachShadow({ mode: 'closed' });
-    var bg = light ? '#fbfaf6' : '#15191b', fg = light ? '#1d2023' : '#e2e4de', ln = light ? '#c4bdae' : '#343c3f', dim = light ? '#5b605c' : '#979e98', rs = light ? '#ebe8e0' : '#1f2427';
+    var bg = pal.bg, fg = pal.fg, ln = pal.ln, dim = pal.dim, rs = pal.rs;
     r.innerHTML = '<style>' +
       '.dim{position:fixed;inset:0;background:rgba(0,0,0,.18)}' +
       '.top{position:fixed;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;border-radius:10px;cursor:default;' +
@@ -1594,18 +1604,18 @@
     var vh = document.createElement('sidearm-viewer');
     vh.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;display:block;';
     var r = vh.attachShadow({ mode: 'closed' });
-    var light = CFG.theme === 'light';
+    var pal = PAL();
     r.innerHTML = '<style>' +
-      '.bd{position:fixed;inset:0;background:' + (light ? 'rgba(236,233,225,.96)' : 'rgba(8,10,11,.94)') + ';overflow:hidden;cursor:grab;user-select:none;animation:f .12s ease-out}' +
+      '.bd{position:fixed;inset:0;background:' + pal.veil + ';overflow:hidden;cursor:grab;user-select:none;animation:f .12s ease-out}' +
       '.bd.drag{cursor:grabbing}@keyframes f{from{opacity:0}}' +
       'img{position:absolute;left:0;top:0;transform-origin:center;max-width:none;box-shadow:0 10px 40px rgba(0,0,0,.45);image-rendering:auto}' +
       'img.px{image-rendering:pixelated}' +
       '.tb{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:calc(100vw - 24px);' +
-      'padding:6px;border-radius:10px;background:' + (light ? '#fbfaf6' : '#15191b') + ';border:1px solid ' + (light ? '#c4bdae' : '#343c3f') + ';box-shadow:0 8px 28px rgba(0,0,0,.4)}' +
-      'button{all:unset;cursor:pointer;height:28px;padding:0 9px;border-radius:6px;color:' + (light ? '#3b403c' : '#b9beb7') + ';font:600 12.5px/28px SidearmText,"Segoe UI",sans-serif;white-space:nowrap}' +
-      'button:hover{background:' + (light ? '#ebe8e0' : '#1f2427') + ';color:' + ACC() + '}' +
-      '.z{min-width:52px;text-align:center;font:600 12.5px/28px Consolas,monospace;color:' + (light ? '#1d2023' : '#e2e4de') + '}' +
-      '.sep{width:1px;margin:4px 3px;background:' + (light ? '#d8d2c4' : '#2b3134') + '}' +
+      'padding:6px;border-radius:10px;background:' + pal.bg + ';border:1px solid ' + pal.ln + ';box-shadow:0 8px 28px rgba(0,0,0,.4)}' +
+      'button{all:unset;cursor:pointer;height:28px;padding:0 9px;border-radius:6px;color:' + pal.tx2 + ';font:600 12.5px/28px SidearmText,"Segoe UI",sans-serif;white-space:nowrap}' +
+      'button:hover{background:' + pal.rs + ';color:' + ACC() + '}' +
+      '.z{min-width:52px;text-align:center;font:600 12.5px/28px Consolas,monospace;color:' + pal.fg + '}' +
+      '.sep{width:1px;margin:4px 3px;background:' + pal.sep + '}' +
       '.err{position:fixed;inset:0;display:grid;place-items:center;color:#979e98;font:15px SidearmText,sans-serif}' +
       '</style><div class="bd"><img alt=""></div><div class="tb"></div>';
     var bd = r.querySelector('.bd'), img = r.querySelector('img'), tb = r.querySelector('.tb');

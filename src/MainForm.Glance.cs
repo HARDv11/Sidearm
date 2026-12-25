@@ -36,9 +36,9 @@ namespace Sidearm
             };
             if (RavenReady) list.Add(new GlanceRail.Button { Op = "friend", Tip = "Send to a friend", Icon = GlanceRail.IconWing });
             glanceRail.SetButtons(list);
-            glanceRail.Back = IsLight ? Color.FromArgb(0xFA, 0xF9, 0xF5) : Color.FromArgb(0x17, 0x1B, 0x1D);
+            glanceRail.Back = Pick(0x171B1D, 0xFAF9F5, 0xF8EFD6);
             glanceRail.Line = FrameLine;
-            glanceRail.Ink = IsLight ? Color.FromArgb(0x3F, 0x45, 0x3F) : Color.FromArgb(0xC9, 0xCC, 0xC5);
+            glanceRail.Ink = Pick(0xC9CCC5, 0x3F453F, 0x54361E);
             glanceRail.Accent = AccentColor;
             glanceRail.Visible = true;
             LayoutChildren();

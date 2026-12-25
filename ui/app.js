@@ -996,7 +996,7 @@
         state.cfg = { bangs: m.bangs || {}, searchUrl: m.searchUrl, rates: m.rates || null, currency: m.currency || 'UAH' };
         state.browserName = m.browserName || 'your browser';
         state.aiName = m.aiName || 'Claude';
-        document.documentElement.dataset.theme = m.theme || 'dark';
+        if (window.SidearmLook) { SidearmLook.saveSkin(m.skin); SidearmLook.wear(m.skin, m.theme); } // 1.0: the Workshop's theme, over day or night
         // 1.0: full, calm or off (sidearm.css reads it); saved so the start page and settings follow (look.js)
         document.documentElement.dataset.motion = m.motion || 'full';
         try { localStorage.setItem('sidearm.motion', m.motion || 'full'); } catch (e) {}
@@ -1004,7 +1004,7 @@
         document.documentElement.classList.toggle('proving-ground', !!m.provingGround);
         const brandName = document.querySelector('#brand span');
         if (brandName) brandName.textContent = m.provingGround ? (m.lang === 'uk' ? 'Полігон' : 'Proving Ground') : 'Sidearm';
-        if (window.SidearmLook) { SidearmLook.save(m.look || {}); SidearmLook.apply(m.look || {}, m.theme || 'dark'); }
+        if (window.SidearmLook) { SidearmLook.save(m.look || {}); SidearmLook.apply(m.look || {}); }
         el.root.classList.toggle('tabs-bottom', m.tabsPosition === 'bottom' && !TABS_ONLY);
         try {
           // the start page and settings read these on load (same origin, same storage)

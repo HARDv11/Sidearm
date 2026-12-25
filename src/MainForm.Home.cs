@@ -49,6 +49,7 @@ namespace Sidearm
                         if (layout == null) break;
                         WriteHomeLayout(layout);
                         PushToHome(new { t = "home-layout", layout = layout }, tab);
+                        FollowSkin(layout);
                         break;
                     case "home-run": // the search block: the same as typing it in the command bar
                         string typed = (Json.Str(m, "text") ?? "").Replace("\r", " ").Replace("\n", " ").Trim();

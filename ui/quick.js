@@ -205,9 +205,8 @@
       if ((m.lang || 'en') !== cur) { try { localStorage.setItem('sidearm.lang', m.lang || 'en'); } catch (x) {} location.reload(); return; }
       cfg = { bangs: m.bangs || {}, searchUrl: m.searchUrl || cfg.searchUrl, rates: m.rates || null, currency: m.currency || 'UAH' };
       browserName = m.browserName || browserName;
-      document.documentElement.dataset.theme = m.theme || 'dark';
       document.documentElement.dataset.motion = m.motion || 'full';
-      if (window.SidearmLook) SidearmLook.apply(m.look || {}, m.theme || 'dark');
+      if (window.SidearmLook) { SidearmLook.wear(m.skin, m.theme); SidearmLook.apply(m.look || {}); }
       build();
     } else if (m.type === 'rates') { cfg.rates = m.rates || null; build(); }
     else if (m.type === 'clips') { clips = m.list || []; if (Q.resolve(el.input.value, cfg).kind === 'clips') build(); }

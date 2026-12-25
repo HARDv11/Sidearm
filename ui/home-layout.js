@@ -4,14 +4,14 @@
    { v: 1,
      rows:   [ { b: ['emblem'] }, { b: ['clock', 'now'], r: 50 }, { b: ['air'] } ],   r = the left block's share, %
      blocks: { clock: { style: 'dial', seconds: true } },                             only what differs from the theme
-     look:   { theme: 'alpha', frame: 'solid', back: '', gap: 'normal', round: -1, head: '', text: '', digits: '' } }
+     look:   { theme: 'alpha', frame: 'solid', back: '', gap: 'normal', round: -1, head: '', text: '', digits: '', fx: true, icon: '', ink: '' } }   icon = the program's own icon, '' = the theme's; ink = the crosshair's color, '' = the accent
 
    A block that can stand on the page more than once has a number after its name (air, air-2). A block that was put
    away keeps its settings in `blocks`, so it comes back as it was. */
 (function (root) {
   'use strict';
   var MAX_ROWS = 24, SHARES = [33, 50, 67];
-  var LOOK = { theme: 'alpha', frame: 'solid', back: '', gap: 'normal', round: -1, head: '', text: '', digits: '' };
+  var LOOK = { theme: 'alpha', frame: 'solid', back: '', gap: 'normal', round: -1, head: '', text: '', digits: '', fx: true, icon: '', ink: '' };
 
   // the start page as it was before the Workshop: this is what everyone has until they change something
   var PRESETS = {
@@ -77,6 +77,8 @@
     });
     if (raw.look && typeof raw.look === 'object') Object.keys(LOOK).forEach(function (n) { if (typeof raw.look[n] === typeof LOOK[n]) l.look[n] = raw.look[n]; });
     if (['solid', 'glass', 'outline', 'corners', 'none'].indexOf(l.look.frame) < 0) l.look.frame = 'solid';
+    if (!/^(reticle|cross|dagger|dagger-blue)?$/.test(l.look.icon)) l.look.icon = '';
+    if (!/^(#[0-9a-f]{6})?$/i.test(l.look.ink)) l.look.ink = '';
     if (['tight', 'normal', 'roomy'].indexOf(l.look.gap) < 0) l.look.gap = 'normal';
     l.look.round = l.look.round < 0 ? -1 : Math.min(28, Math.round(l.look.round));
     return l;
@@ -147,6 +149,18 @@
     return n;
   }
   function look(l, key, value) { var n = copy(l); n.look[key] = value === undefined ? LOOK[key] : value; return n; }
+  /** Another theme. styles: { alpha: {}, medieval: { clock: 'tower' } }, the block looks each theme brings. A look that came
+      with a ready layout makes room for the theme's own and is back when that theme goes; one you picked yourself stays. */
+  function wear(l, theme, styles) {
+    var n = copy(l), p = (PRESETS[presetOf(l)] || { blocks: {} }).blocks, was = styles[l.look.theme] || {}, now = styles[theme] || {};
+    Object.keys(p).forEach(function (id) {
+      var t = typeOf(id), own = (n.blocks[id] || {}).style, his = p[id].style;
+      if (!own && was[t] && !now[t]) n.blocks[id] = Object.assign(n.blocks[id] || {}, { style: his });
+      else if (own === his && now[t]) { delete n.blocks[id].style; if (!Object.keys(n.blocks[id]).length) delete n.blocks[id]; }
+    });
+    if (n.look.theme !== theme) { n.look.theme = theme; n.look.back = theme === 'alpha' ? (PRESETS[presetOf(l)] || { look: {} }).look.back || '' : ''; }
+    return n;
+  }
   /** A free name for one more block of a kind: air, then air-2, air-3… */
   function freeId(l, type) {
     var have = ids(l);
@@ -156,6 +170,6 @@
   }
 
   var api = { LOOK: LOOK, PRESETS: PRESETS, SHARES: SHARES, preset: preset, presetOf: presetOf, clean: clean, where: where, ids: ids, take: take, put: put,
-    step: step, neighbour: neighbour, share: share, set: set, look: look, freeId: freeId, typeOf: typeOf, same: same };
+    step: step, neighbour: neighbour, share: share, set: set, look: look, wear: wear, freeId: freeId, typeOf: typeOf, same: same };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SidearmLayout = api;
 })(typeof window !== 'undefined' ? window : this);

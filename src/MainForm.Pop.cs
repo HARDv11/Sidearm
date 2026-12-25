@@ -226,8 +226,7 @@ namespace Sidearm
         /// <summary>0.9.5: the pop-out's strip in Sidearm's colors; its ghost button ghosts every pop-out.</summary>
         void StyleFloat(FloatWindow w)
         {
-            w.Theme(FrameColor, FrameLine, IsLight ? Color.FromArgb(0x1D, 0x20, 0x23) : Color.FromArgb(0xE2, 0xE4, 0xDE),
-                IsLight ? Color.FromArgb(0x5B, 0x60, 0x5C) : Color.FromArgb(0x97, 0x9E, 0x98), AccentColor);
+            w.Theme(FrameColor, FrameLine, Pick(0xE2E4DE, 0x1D2023, 0x3A2414), Pick(0x979E98, 0x5B605C, 0x6B4A2A), AccentColor);
             w.GhostRequested -= OnFloatGhostButton;
             w.GhostRequested += OnFloatGhostButton;
         }

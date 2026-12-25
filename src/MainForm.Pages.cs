@@ -260,7 +260,7 @@ namespace Sidearm
                 ytAds = S.youtubeAds && S.adblock && !UblockOn,
                 dbl = S.lookupOnDoubleClick,
                 adblock = S.adblock,
-                theme = ThemeName,
+                theme = ThemeName, skin = skin,
                 middleGlance = S.middleClickGlance,
                 accent = ReadableAccent(out onAccentTmp),
                 onAccent = onAccentTmp,

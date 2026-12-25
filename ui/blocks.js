@@ -36,15 +36,26 @@
   var SCOPE = '<svg class="scope" viewBox="0 0 100 100" aria-hidden="true"><circle class="ring2" cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1"/>' +
     '<circle cx="50" cy="50" r="28" fill="none" stroke="currentColor" stroke-width="3"/><path d="M50 6v26M50 68v26M6 50h26M68 50h26" stroke="currentColor" stroke-width="3"/>' +
     '<circle cx="50" cy="50" r="3" fill="currentColor"/><path class="sweep" d="M50 50L50 4A46 46 0 0 1 82.5 17.5z" fill="currentColor" opacity=".08"/></svg>';
+  // Knight's crosshair, the same shapes as the program's icon (src/ThemeIcon.cs)
+  var AIM = '<path d="M128.2 100.8L155.5 128.2 128.2 155.5 100.8 128.2zM84.4 117.2V136.4H35.2L16 117.2zM170.6 117.2H219.8L239 136.4H170.6zM118.6 80.3V31L137.8 11.9V80.3zM118.6 174.7H137.8V224L118.6 243.1z' +
+    'M66.5 100.8V70L73.5 63H104.2V77H80.5V100.8zM188.5 100.8V70L181.5 63H150.8V77H174.5V100.8zM66.5 152.8V183.6L73.5 190.6H104.2V176.6H80.5V152.8zM188.5 152.8V183.6L181.5 190.6H150.8V176.6H174.5V152.8z"/>';
+  var CROSS = '<svg class="scope aim" viewBox="4 4 247 247" fill="currentColor" aria-hidden="true"><g transform="translate(5 6)" opacity=".3">' + AIM + '</g>' + AIM + '</svg>';
+  // the dagger as a reticle: its guard is the level line, its blade the vertical one
+  var DAGGER = '<svg class="scope dagger" viewBox="0 0 100 100" aria-hidden="true"><circle class="ring2" cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1"/>' +
+    '<circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="50" cy="50" r="25.5" fill="none" stroke="currentColor" stroke-width=".8"/><path d="M4 50H20M80 50H96" stroke="currentColor" stroke-width="2.6"/>' +
+    '<g transform="translate(35.2 3) scale(.69)"><path class="halo" d="M15.6 10H24.4L26.5 48Q36 47 41 47M0 60Q8 60 13 54L15 65.5 10 82.5 15 103 12 120.5 18.5 137.5 20.5 120.5 27 104 24.5 86.7 29.9 63.3 27 51"/>' +
+    '<path d="M15 65.5C15.4 60.3 13.1667 53.6667 12 51H27C28.7325 56.8472 29.5661 60.8087 29.9134 63.3446C30.2455 65.7697 29.8071 68.2225 29.298 70.6167C27.9876 76.78 26.8588 78.8063 25.5807 81.5303C24.8241 83.1427 24.4842 84.9225 24.5418 86.7026C24.8943 97.6011 27.3475 98.4397 27 104C26.5 112 23.1723 114.71 20.5 120.5C17.5 127 17.5 131 18.5 137.5C13 131.5 12 129.5 12 120.5C12 112.5 16 109.5 15 103C14 96.5 10 88.5 10 82.5C10 76.5 14.5 72 15 65.5Z" fill="#9D9D9D"/><path d="M15.6 10H24.4L26.5 50H13.5L15.6 10Z" fill="#735332"/>' +
+    '<path d="M18.5 137.5C17.8934 136.113 17.325 134.728 16.8228 133.319C12.7831 125.269 18.199 117.51 20.4959 109.629C22.2357 104.685 22.1723 98.8567 19.7831 94.1539C18.4293 91.0553 17.5216 87.8574 17.5496 84.5C18.2112 78.5366 20.7149 72.5701 22.3558 66.5868C23.7037 62.8096 22.7424 58.6953 21.29 55.1661C20.7463 53.7649 20.1657 52.3885 19.5751 51C20.1037 52.4131 20.6255 53.813 21.1115 55.2312C22.4217 58.8433 23.201 62.7841 21.7944 66.4132C19.9827 72.3923 17.3856 78.053 16.6007 84.5C16.5281 87.9753 17.4961 91.4327 18.8587 94.5353C21.1919 99.2161 21.2593 104.437 19.6544 109.371C17.5422 117.046 12.2211 125.472 16.6451 133.386C17.2057 134.78 17.8329 136.141 18.5 137.5Z" fill="#C6C6C6"/>' +
+    '<path d="M0 60C8 60 6.32401 51.9999 20.5 51.9999C34.676 51.9999 33.9641 47 40.9641 47" stroke-width="6" stroke="#E09142" fill="none"/><path d="M15.638 0.233577C15.818 0.0826919 16.0454 0 16.2803 0H23.7197C23.9546 0 24.182 0.082692 24.362 0.233577L26.5432 2.06158C26.8246 2.29746 26.9541 2.66863 26.8806 3.0284L25.4136 10.2004C25.3184 10.6658 24.9089 11 24.4338 11H15.5662C15.0911 11 14.6816 10.6658 14.5864 10.2004L13.1194 3.0284C13.0459 2.66863 13.1754 2.29746 13.4568 2.06158L15.638 0.233577Z" fill="#E09142"/></g></svg>';
   B.add('emblem', {
     name: 'Emblem', about: 'The scope and the name', icon: '<circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',
     styles: [['hero', 'Whole'], ['line', 'In a line'], ['name', 'Name only']],
-    opts: [['tag', 'Motto', true]],
+    opts: [['mark', 'Mark', 'scope', [['scope', 'Scope'], ['dagger', 'Dagger'], ['cross', 'Angular crosshair']], ['hero', 'line']], ['tag', 'Motto', true]],
     make: function (box) {
       return { draw: function (style, opt) {
         box.className = 'blk b-emblem is-' + style + (style === 'hero' ? ' nt-hero' : '');
         box.textContent = '';
-        if (style !== 'name') box.appendChild(art(SCOPE, 'b-scope'));
+        if (style !== 'name') box.appendChild(art(opt.mark === 'dagger' ? DAGGER : opt.mark === 'cross' ? CROSS : SCOPE, 'b-scope'));
         var t = el('div', 'b-names');
         t.appendChild(el('h1', null, 'Sidearm'));
         if (opt.tag) t.appendChild(el('p', 'tag', 'Switching to your sidearm is faster than opening a browser.'));
@@ -67,6 +78,17 @@
   function dial(nums, frame) {
     return '<svg viewBox="0 0 200 200" class="ck-dial" aria-hidden="true">' + (FRAMES[frame] || '<circle cx="100" cy="100" r="96" class="rim"/>') + '<g' + (FRAMES[frame] ? ' transform="translate(17 17) scale(.83)"' : '') + '><g class="tk">' + ticks(nums) + '</g>' +
       '<g data-hand="h"><path d="M100 112V52" class="hh"/></g><g data-hand="m"><path d="M100 116V26" class="mh"/></g><g data-hand="s"><path d="M100 122V18" class="sh"/></g><circle cx="100" cy="100" r="4.5" class="pin0"/></g></svg>';
+  }
+  /** A tower of its own: the dial in stone, and a window under it where the sun or the moon goes by. */
+  function tower(nums) {
+    var rows = '', x, y, i;
+    for (i = 0; i < 8; i++) { y = 88 + i * 21; rows += 'M38 ' + y + 'H162'; for (x = i % 2 ? 52 : 66; x < 160; x += 28) if (y > 200 || Math.abs(x - 100) > 54) rows += 'M' + x + ' ' + y + 'v21'; }
+    return '<svg viewBox="16 -6 168 270" class="ck-dial ck-tower" aria-hidden="true"><path d="M100 14V-4" class="pole"/><path d="M100.500 -4C108 -7 112 0 121 -3L117 2 121 7C112 10 108 3 100.500 6z" class="flag"/>' +
+      '<path d="M100 10C107 38 134 60 168 74H32C66 60 93 38 100 10z" class="roof"/><path d="M87 40Q100 45 113 40M71 54Q100 62 129 54M52 66Q100 76 148 66" class="tiles"/>' +
+      '<path d="M38 84H162V254H38z" class="wall"/><path d="' + rows + '" class="mortar"/><path d="M38 84H50V254H38z" class="lit"/><path d="M146 84H162V254H146z" class="dusk"/>' +
+      '<path d="M28 74H172V84H28z" class="ledge"/><path d="M34 84h9v6h-9zM52 84h9v6h-9zM70 84h9v6h-9zM121 84h9v6h-9zM139 84h9v6h-9zM157 84h9v6h-9z" class="ledge"/><path d="M28 252H172V262H28z" class="ledge"/>' +
+      '<svg x="43" y="93" width="114" height="114" viewBox="0 0 200 200"><circle cx="100" cy="100" r="98" class="stone2"/><circle cx="100" cy="100" r="91" class="rim2"/><g transform="translate(5 5) scale(.95)"><g class="tk">' + ticks(nums) + '</g><g data-hand="h"><path d="M100 114L93.500 100 100 46 106.500 100z" class="ph"/></g><g data-hand="m"><path d="M100 118L95.500 100 100 20 104.500 100z" class="ph"/></g><g data-hand="s"><path d="M100 122V18" class="sh"/></g><circle cx="100" cy="100" r="6" class="pin0"/></g></svg>' +
+      '<svg x="78" y="213" width="44" height="35" viewBox="0 0 44 35"><path d="M2 35V20A20 18 0 0 1 42 20V35z" class="sky"/><g data-sky><circle cx="22" cy="14" r="6" class="sun"/><path d="M24.500 8.500A6 6 0 1 0 28 17A5 5 0 0 1 24.500 8.500z" class="moon"/></g><path d="M1.500 35V20A20.500 18.500 0 0 1 42.500 20V35M22 1.500V35M2 24H42" class="frame"/></svg></svg>';
   }
   var DAY = '<svg viewBox="0 0 200 200" class="ck-ring" aria-hidden="true"><circle cx="100" cy="100" r="88" class="track"/><circle cx="100" cy="100" r="88" class="arc" pathLength="1440" transform="rotate(-90 100 100)"/>' +
     '<g class="marks"><path d="M100 2V8M198 100H192M100 198V192M2 100H8"/></g><g data-hand="d"><circle cx="100" cy="12" r="7" class="knob"/></g></svg>';
@@ -107,22 +129,22 @@
   }
   B.add('clock', {
     name: 'Clock', about: 'The time and the date', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2.5"/>',
-    styles: [['digits', 'Digits'], ['dial', 'Hands'], ['ring', 'Day ring'], ['flip', 'Station board'], ['orbit', 'Orbit'], ['band', 'Day band'], ['words', 'In words']],
-    opts: [['date', 'Date', true], ['seconds', 'Seconds', false, null, ['digits', 'dial', 'ring', 'flip', 'orbit', 'band']], ['h12', '12 hours', false, null, ['digits', 'dial', 'ring', 'flip', 'orbit', 'band']],
-      ['nums', 'Numerals', 'none', [['none', 'None'], ['arabic', '1 2 3'], ['roman', 'I II III']], ['dial']], ['frame', 'Frame', 'thin', [['thin', 'Slim'], ['tower', 'Tower'], ['porthole', 'Porthole']], ['dial']],
-      ['digits', 'Digits too', false, null, ['dial']], ['time', 'Digits too', true, null, ['orbit']]],
+    styles: [['digits', 'Digits'], ['dial', 'Hands'], ['ring', 'Day ring'], ['flip', 'Station board'], ['orbit', 'Orbit'], ['band', 'Day band'], ['words', 'In words'], ['tower', 'Clock tower']],
+    opts: [['date', 'Date', true], ['seconds', 'Seconds', false, null, ['digits', 'dial', 'ring', 'flip', 'orbit', 'band', 'tower']], ['h12', '12 hours', false, null, ['digits', 'dial', 'ring', 'flip', 'orbit', 'band', 'tower']],
+      ['nums', 'Numerals', 'none', [['none', 'None'], ['arabic', '1 2 3'], ['roman', 'I II III']], ['dial', 'tower']], ['frame', 'Frame', 'thin', [['thin', 'Slim'], ['tower', 'Tower'], ['porthole', 'Porthole']], ['dial']],
+      ['digits', 'Digits too', false, null, ['dial', 'tower']], ['time', 'Digits too', true, null, ['orbit']]],
     make: function (box, ctx) {
-      var style, opt, time, sec, date, hands = {}, arc, half, up, moon, mark, share, flips, me = {
+      var style, opt, time, sec, date, hands = {}, arc, half, up, moon, mark, share, flips, sky, me = {
         wants: 'min',
         draw: function (st, o) {
           style = st; opt = o; me.wants = o.seconds && st !== 'words' ? 'sec' : 'min';
-          box.className = 'blk b-clock is-' + st + flag('framed', st === 'dial' && o.frame !== 'thin'); box.textContent = ''; hands = {}; arc = up = moon = mark = share = flips = null;
+          box.className = 'blk b-clock is-' + st + flag('framed', st === 'dial' && o.frame !== 'thin'); box.textContent = ''; hands = {}; arc = up = moon = mark = share = flips = sky = null;
           time = raw('time', 'ck-time'); sec = raw('small', 'ck-sec'); half = raw('small', 'ck-half'); date = raw('div', 'ck-date');
-          var round = st === 'dial' || st === 'ring' || st === 'orbit', t = el('div', 'ck-t');
+          var round = st === 'dial' || st === 'ring' || st === 'orbit' || st === 'tower', t = el('div', 'ck-t');
           if (round) {
-            var face = art(st === 'dial' ? dial(o.nums === 'none' ? '' : o.nums, o.frame) : st === 'ring' ? DAY : ORBIT, 'ck-face');
+            var face = art(st === 'dial' ? dial(o.nums === 'none' ? '' : o.nums, o.frame) : st === 'ring' ? DAY : st === 'tower' ? tower(o.nums === 'none' ? '' : o.nums) : ORBIT, 'ck-face');
             face.querySelectorAll('[data-hand]').forEach(function (g) { hands[g.dataset.hand] = g; });
-            arc = face.querySelector('.arc'); up = face.querySelector('[data-up]'); moon = face.querySelector('[data-moon]');
+            arc = face.querySelector('.arc'); up = face.querySelector('[data-up]'); moon = face.querySelector('[data-moon]'); sky = face.querySelector('[data-sky]');
             if (hands.s && !o.seconds) hands.s.remove();
             box.appendChild(face);
           }
@@ -131,7 +153,7 @@
             var board = el('div', 'ck-board'); flips.forEach(function (f) { board.appendChild(f); });
             if (o.h12) board.appendChild(half);
             t.appendChild(board);
-          } else if (st === 'digits' || st === 'ring' || st === 'band' || st === 'dial' && o.digits || st === 'orbit' && o.time) {
+          } else if (st === 'digits' || st === 'ring' || st === 'band' || (st === 'dial' || st === 'tower') && o.digits || st === 'orbit' && o.time) {
             var line = el('div', 'ck-line'); line.appendChild(time); if (o.seconds) line.appendChild(sec); if (o.h12) line.appendChild(half);
             (st === 'ring' ? box.querySelector('.ck-face') : t).appendChild(line);
           } else if (st === 'words') t.appendChild(time);
@@ -155,6 +177,10 @@
           turn(hands.d, (h * 60 + m) / 4); if (arc) arc.setAttribute('stroke-dasharray', (h * 60 + m) + ' 1440');
           if (up) up.setAttribute('transform', 'rotate(' + (-(h % 12) * 30 - m / 2).toFixed(2) + ')'); // the moon's hour starts at the top, wherever the planet is
           if (moon) moon.setAttribute('transform', 'rotate(' + m * 6 + ')');
+          if (sky) { // from six to six the sun crosses the window, then the moon does
+            var day = h >= 6 && h < 18, way = ((h + 18) % 12 * 60 + m) / 720; sky.setAttribute('class', day ? 'day' : 'night'); sky.parentNode.setAttribute('class', day ? 'day' : 'night');
+            sky.setAttribute('transform', 'translate(' + (way * 26 - 13).toFixed(1) + ' ' + (Math.pow(way * 2 - 1, 2) * 9).toFixed(1) + ')');
+          }
           if (mark) { var p = (h * 60 + m) / 14.4; mark.style.left = p.toFixed(2) + '%'; share.textContent = T(Math.round(p) + ' % of the day'); }
         }
       };
@@ -205,10 +231,17 @@
   var COMPASS = '<svg viewBox="0 0 200 104" aria-hidden="true"><path d="M4 100A96 96 0 0 1 196 100" class="edge"/><path d="M40 100A60 60 0 0 1 160 100" class="edge in"/>' +
     (function () { var s = ''; for (var i = 0; i <= 36; i++) s += '<path d="M100 ' + (i % 6 ? 44 : 48) + 'V40" class="' + (i % 6 ? 'm' : 'q') + '" transform="rotate(' + (i * 5 - 90) + ' 100 100)"/>'; return s; })() +
     '<g class="needle"><path d="M100 46L104.5 100H95.5z"/></g></svg>';
+  // a coat of arms for every site: the tinctures and the division come from its address, so they never change
+  var TINCTURES = [['#8c2323', '#d9a441'], ['#2b4c7e', '#eee4cb'], ['#3f6330', '#d9a441'], ['#5d3266', '#eee4cb'], ['#2f2822', '#d9a441'], ['#8c2323', '#eee4cb'], ['#2b4c7e', '#d9a441'], ['#a9691c', '#eee4cb']];
+  var FIELDS = ['M32 0H64V74H32z', 'M0 0H64L0 64z', 'M0 74V56L32 30 64 56V74z', 'M32 0H64V34H32zM0 34H32V74H0z', 'M0 0H64V20H0z', 'M0 14L50 74H28L0 40z', 'M22 0H42V74H22z'], shields = 0;
+  function shield(key) {
+    var h = hash(key), t = TINCTURES[h % TINCTURES.length], id = 'sh' + ++shields, d = 'M32 2C40 6 52 7 61 5V36C61 54 49 65 32 72C15 65 3 54 3 36V5C12 7 24 6 32 2z';
+    return '<svg viewBox="0 0 64 74" aria-hidden="true"><clipPath id="' + id + '"><path d="' + d + '"/></clipPath><path d="' + d + '" fill="' + t[0] + '"/><g clip-path="url(#' + id + ')"><path d="' + FIELDS[(h >>> 7) % FIELDS.length] + '" fill="' + t[1] + '"/><path d="M0 0H32V74H0z" fill="#fff" opacity=".1"/></g><path d="' + d + '" class="edge"/></svg>';
+  }
   B.add('pins', {
     name: 'Pinned sites', about: 'Up to 12 sites, one click away', icon: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
-    styles: [['icons', 'Icons'], ['chips', 'Chips'], ['list', 'List'], ['tiles', 'Tiles'], ['covers', 'Covers'], ['circles', 'Circles'], ['dock', 'Dock'], ['dial', 'Compass']],
-    opts: [['names', 'Names', true, null, ['icons', 'tiles', 'covers', 'circles', 'dial']], ['mark', 'Mark', 'icon', [['icon', 'Site icon'], ['letter', 'Letter'], ['key', 'With keys 1–9']]]],
+    styles: [['icons', 'Icons'], ['chips', 'Chips'], ['list', 'List'], ['tiles', 'Tiles'], ['covers', 'Covers'], ['circles', 'Circles'], ['dock', 'Dock'], ['dial', 'Compass'], ['shields', 'Shields']],
+    opts: [['names', 'Names', true, null, ['icons', 'tiles', 'covers', 'circles', 'dial', 'shields']], ['mark', 'Mark', 'icon', [['icon', 'Site icon'], ['letter', 'Letter'], ['key', 'With keys 1–9']]]],
     on: ['pins'],
     shows: function (d) { return !!d.pins; },
     make: function (box, ctx) {
@@ -218,13 +251,13 @@
       function draw() {
         if (box.querySelector('.pin-form input:focus')) return; // you're typing an address
         var all = list(), n = all.length;
-        box.className = 'blk b-pins pins is-' + style + flag('card', style === 'list' || style === 'dock') + flag('no-names', opt.names === false && /^(icons|tiles|covers|circles|dial)$/.test(style));
+        box.className = 'blk b-pins pins is-' + style + flag('card', style === 'list' || style === 'dock') + flag('no-names', opt.names === false && /^(icons|tiles|covers|circles|dial|shields)$/.test(style));
         box.textContent = ''; box.style.setProperty('--n', Math.max(1, n)); box.style.setProperty('--most', (n < 6 ? 158 : n < 9 ? 190 : 222) + 'px');
         if (style === 'dial') { box.appendChild(art(COMPASS, 'pn-rose')); say = box.appendChild(raw('span', 'pn-say')); }
         all.forEach(function (p, i) {
           var a = el('a', 'pin');
           a.href = p.url; a.title = p.title + '\n' + host(p.url); a.draggable = !ctx.mini;
-          var ico = el('span', 'ico');
+          var ico = el('span', 'ico'); if (style === 'shields') ico.appendChild(art(shield(host(p.url)), 'pn-shield'));
           a.style.setProperty('--h', hash(host(p.url)) % 360); a.style.setProperty('--k', i);
           ico.appendChild(raw('b', null, (p.title || host(p.url)).trim().charAt(0).toUpperCase()));
           if (p.icon && opt.mark !== 'letter') {
@@ -314,7 +347,7 @@
   var RADAR = '<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="66"/><circle cx="100" cy="100" r="36"/><path d="M100 4V196M4 100H196"/><path d="M100 100L100 4A96 96 0 0 1 172 36z" class="sweep"/><circle cx="100" cy="100" r="3" class="me"/></svg>';
   B.add('raven', {
     name: 'Raven', about: 'Who wrote to you', icon: '<g transform="translate(2.5 2) scale(.385)"><path d="' + WING + '" fill="currentColor" stroke="none"/></g>',
-    styles: [['list', 'Letters'], ['faces', 'Faces'], ['stack', 'A stack of letters'], ['radar', 'Radar'], ['ticker', 'One line']],
+    styles: [['list', 'Letters'], ['faces', 'Faces'], ['stack', 'A stack of letters'], ['radar', 'Radar'], ['ticker', 'One line'], ['sealed', 'Sealed letter']],
     opts: [['count', 'Letters', '5', [['1', '1'], ['3', '3'], ['5', '5']], ['list', 'stack']]],
     on: ['raven'],
     shows: function (d) { var r = d.raven; return !!(r && r.on && (r.list.length || r.requests)); },
@@ -345,6 +378,20 @@
           k.appendChild(button('chip', 'Next letter', null, function () { top++; me.draw(me.style, me.opt); if (lively()) box.querySelector('.rv-letter').animate([{ transform: 'translate(10px, -8px) rotate(1.4deg)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }); }));
           box.appendChild(k);
         }
+      }
+      /** Wax with a friend's initial, in a color of theirs. */
+      function seal(f, big) { var s = art('<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2C29 1 31 5 35 6S43 9 43 14S47 20 46 25S43 32 41 36S35 43 30 43S21 47 17 45S9 42 7 37S1 29 3 24S3 14 8 11S18 3 24 2z"/><circle cx="24" cy="24" r="15.500"/></svg>', 'rv-seal' + (big ? ' big' : '')); s.dataset.wax = hash(f.key) % 4; s.appendChild(raw('b', null, (f.name || '?').trim().charAt(0).toUpperCase())); return s; }
+      function sealed(list) { // the letter opens the chat, the other seals bring their letters up
+        var f = list[top %= list.length], l = button('rv-sheet', null, null, open(f.key)), t = el('span', 'rv-from');
+        t.appendChild(avatar(f.av, 34)); t.appendChild(raw('strong', null, f.name)); t.appendChild(raw('span', 'rvh-at', hm(f.at)));
+        l.appendChild(t); l.appendChild(words(f)); l.appendChild(seal(f, true)); box.appendChild(l);
+        if (list.length < 2) return;
+        var row = el('div', 'rv-seals');
+        list.forEach(function (x, i) {
+          var b = button('rv-one', null, null, function () { top = i; me.draw(me.style, me.opt); if (lively()) box.querySelector('.rv-sheet').animate([{ transform: 'translateY(6px)', opacity: .5 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+          b.title = x.name; b.setAttribute('aria-label', x.name); b.setAttribute('aria-pressed', i === top ? 'true' : 'false'); b.appendChild(seal(x)); if (x.unread > 1) b.appendChild(raw('i', 'rv-n', x.unread > 9 ? '9+' : x.unread)); row.appendChild(b);
+        });
+        box.appendChild(row);
       }
       /** The closer to the middle, the more recent the letter: from a few minutes to a couple of days. */
       function radar(list) {
@@ -377,6 +424,7 @@
         if (!list.length) { if (!r.requests) box.appendChild(el('p', 'rvh-empty', r.on ? 'No new letters. The block shows up here when somebody writes' : 'Raven is off: Settings → Raven')); return; }
         if (style === 'list') list.forEach(function (f) { box.appendChild(row(f)); });
         else if (style === 'stack') stack(list);
+        else if (style === 'sealed') sealed(list);
         else {
           if (style === 'radar') radar(list);
           else { var faces = box.appendChild(el('div', 'rv-faces')); list.forEach(function (f) { faces.appendChild(face(f, 48)); }); }
@@ -429,8 +477,8 @@
   B.folders = folders; B.unfold = unfold; B.noteLine = noteLine; B.noteText = noteText;
   B.add('notes', {
     name: 'Notes', about: 'One sheet that saves itself', icon: '<path d="M5 4h14v11l-5 5H5z"/><path d="M8.5 9h7M8.5 13h4M14 20v-5h5"/>',
-    styles: [['box', 'Plain sheet'], ['ruled', 'Ruled paper'], ['folders', 'Folders'], ['tasks', 'Tasks'], ['sticky', 'Sticky note'], ['line', 'One line']],
-    opts: [['paper', 'Paper', 'yellow', [['yellow', 'Yellow'], ['pink', 'Pink'], ['green', 'Green'], ['blue', 'Blue']], ['sticky']], ['hand', 'Handwriting', true, null, ['sticky']]],
+    styles: [['box', 'Plain sheet'], ['ruled', 'Ruled paper'], ['folders', 'Folders'], ['tasks', 'Tasks'], ['sticky', 'Sticky note'], ['line', 'One line'], ['scroll', 'Scroll']],
+    opts: [['paper', 'Paper', 'yellow', [['yellow', 'Yellow'], ['pink', 'Pink'], ['green', 'Green'], ['blue', 'Blue']], ['sticky']], ['hand', 'Handwriting', true, null, ['sticky', 'scroll']]],
     on: ['notes', 'drawings', 'layout'],
     shows: function (d) { return d.notes != null; },
     make: function (box, ctx) {
@@ -532,7 +580,7 @@
       }
       return { draw: function (st, opt) {
         if (st !== style) { flushNow(); style = st; }
-        box.className = 'blk b-notes notes card is-' + st + (st === 'sticky' ? ' paper-' + opt.paper + flag('hand', opt.hand) : '');
+        box.className = 'blk b-notes notes card is-' + st + (st === 'sticky' ? ' paper-' + opt.paper : '') + flag('hand', opt.hand && (st === 'sticky' || st === 'scroll'));
         area.hidden = st === 'tasks' || st === 'line'; own.hidden = !area.hidden; tabs.hidden = st !== 'folders'; h.hidden = st === 'line';
         under.hidden = !!ctx.data.ownDrawings || ctx.mini || st === 'line'; // the drawings stand on the page by themselves
         if (!under.hidden) { if (!paint) paint = drawings(under, ctx); paint(); }
@@ -634,7 +682,7 @@
   // ───────────── timers ─────────────
   B.add('timers', {
     name: 'Timers', about: 'What is running, and three to start with one click', icon: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6"/>',
-    styles: [['list', 'List'], ['rings', 'Rings'], ['cards', 'Cards'], ['next', 'The nearest, large'], ['line', 'One line']],
+    styles: [['list', 'List'], ['rings', 'Rings'], ['cards', 'Cards'], ['next', 'The nearest, large'], ['line', 'One line'], ['candles', 'Candles']],
     opts: [['show', 'Shows', 'left', [['left', 'Time left'], ['end', 'When it ends']]], ['quick', 'Quick start', true]],
     on: ['timers'],
     shows: function (d) { return !!d.timers; },
@@ -648,14 +696,16 @@
           if (style !== 'line') box.appendChild(head('Timers'));
           var l = el('div', 'tm-list');
           list.forEach(function (t, i) {
-            var big = style === 'next' && !i, row = el('div', 'tm' + (big ? ' first' : '')), v = raw('b', 'tm-v'), name = t.label ? raw('span', 'tm-n', t.label) : el('span', 'tm-n', 'Timer'), arc = null, fill = null;
+            var big = style === 'next' && !i, row = el('div', 'tm' + (big ? ' first' : '')), v = raw('b', 'tm-v'), name = t.label ? raw('span', 'tm-n', t.label) : el('span', 'tm-n', 'Timer'), arc = null, fill = null, wax = null;
             if (style === 'rings') {
               var r = art('<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="35" class="track"/><circle cx="40" cy="40" r="35" class="arc" pathLength="100" transform="rotate(-90 40 40)"/></svg>', 'tm-ring');
               arc = r.querySelector('.arc'); r.appendChild(v); row.appendChild(r); row.appendChild(name);
+            } else if (style === 'candles') { // it burns down as the time goes
+              var c = art('<i class="cd-body"><i class="cd-flame"></i><i class="cd-wax"></i></i><i class="cd-dish"></i>', 'cd'); wax = c.firstChild; row.appendChild(c); row.appendChild(v); row.appendChild(name);
             } else { row.appendChild(name); row.appendChild(v); }
             if (style === 'cards' || big) { var b = el('span', 'tm-bar'); fill = b.appendChild(el('i')); row.appendChild(b); }
             row.appendChild(button('x', '\u00d7', 'Stop this timer', function () { ctx.post({ t: 'home-timer', op: 'cancel', id: t.id }); }));
-            l.appendChild(row); live.push({ t: t, v: v, arc: arc, fill: fill });
+            l.appendChild(row); live.push({ t: t, v: v, arc: arc, fill: fill, wax: wax });
           });
           if (list.length) box.appendChild(l);
           if (list.length < 3 && opt.quick || !list.length) {
@@ -670,6 +720,7 @@
             var s = Math.max(0, (x.t.ends - Date.now()) / 1000), part = x.t.secs ? Math.min(1, s / x.t.secs) : 1, d = new Date(x.t.ends);
             x.v.textContent = ends ? two(d.getHours()) + ':' + two(d.getMinutes()) : clock(s);
             if (x.arc) x.arc.setAttribute('stroke-dasharray', (part * 100).toFixed(1) + ' 200');
+            if (x.wax) { x.wax.style.transform = 'translateY(' + ((1 - part) * 62).toFixed(1) + 'px)'; x.wax.style.setProperty('--fl', lively() ? (.9 + Math.random() * .2).toFixed(2) : 1); }
             if (x.fill) x.fill.style.transform = 'scaleX(' + part.toFixed(4) + ')';
           });
         }
@@ -791,15 +842,23 @@
 
   // ───────────── themes ─────────────
   /* A theme is data: its backgrounds (classes in home.css, the first is its own), the style each block starts with, and
-     CSS values for the page. Alpha is today's look, day and night, so it changes nothing. */
+     the options that differ. Its colors, fonts and
+     ornaments are themes/<name>.css (look.js loads it, and the rest of the program wears it too). fx = what may drift over
+     the backdrop. Alpha is today's look, day and night, so it changes nothing. */
   B.themes = {
-    alpha: { name: 'Alpha', about: 'Sidearm as it is today. Day and night follow Settings → General → Theme', backs: [['grid', 'Grid'], ['glow', 'Glow'], ['dots', 'Dots'], ['plain', 'Plain color'], ['topo', 'Contours'], ['stars', 'Stars'], ['hex', 'Honeycomb'], ['lines', 'Diagonals']], styles: {}, vars: {} }
+    alpha: { name: 'Alpha', icon: 'reticle', about: 'Sidearm as it is today. Day and night follow Settings → General → Theme', backs: [['grid', 'Grid'], ['glow', 'Glow'], ['dots', 'Dots'], ['plain', 'Plain color'], ['topo', 'Contours'], ['stars', 'Stars'], ['hex', 'Honeycomb'], ['lines', 'Diagonals']], styles: {}, opts: {} },
+    medieval: { name: 'Medieval', icon: 'dagger', about: 'Parchment, wax and stone under a summer sky. Always day, and the whole program wears it', fx: 'Falling leaves', backs: [['hills', 'Hills'], ['vellum', 'Parchment'], ['wall', 'Stone wall'], ['lozenge', 'Lozenges'], ['plain', 'Plain color']],
+      styles: { clock: 'tower', pins: 'shields', raven: 'sealed', timers: 'candles', notes: 'scroll' }, opts: { clock: { nums: 'roman', frame: 'tower' }, emblem: { mark: 'dagger' } } }
   };
   B.fonts = [['', 'From the theme', ''], ['jost', 'Jost', '"SA Jost", "SA Bitter", sans-serif'], ['bitter', 'Bitter', '"SA Bitter", serif'], ['sourcerer', 'Sourcerer', '"SA Sourcerer", Georgia, serif'],
     ['segoe', 'Segoe UI', '"Segoe UI", system-ui, sans-serif'], ['mono', 'Cascadia', '"Cascadia Mono", "Cascadia Code", Consolas, monospace'],
     ['cormorant', 'Cormorant', '"SA Cormorant", Georgia, serif'], ['alegreya', 'Alegreya', '"SA Alegreya", Georgia, serif'], ['playfair', 'Playfair', '"SA Playfair", Georgia, serif'],
     ['oswald', 'Oswald', '"SA Oswald", "Arial Narrow", sans-serif'], ['exo', 'Exo 2', '"SA Exo", "Segoe UI", sans-serif'], ['jetbrains', 'JetBrains Mono', '"SA JetBrains", Consolas, monospace'], ['caveat', 'Caveat', '"SA Caveat", cursive']];
   // a color of its own for one block; look.js makes it readable by day and by night, the same as your main color
+  /* The program's icon (window, taskbar, tray). A theme brings its own; any of them can be picked. The files are in icons/,
+     the crosshair is drawn, so it takes any color. src/MainForm.Theme.cs has the same list. */
+  B.icons = [['reticle', 'Round scope'], ['cross', 'Angular crosshair'], ['dagger', 'Dagger'], ['dagger-blue', 'Blue dagger']];
+  B.cross = CROSS;
   B.accents = ['#d4a24c', '#d94a3d', '#e07a3f', '#7fc48a', '#38d6c9', '#8fd0ff', '#9a7cf0', '#e06aa8', '#b9bdb6'];
   B.tint = function (node, color) {
     var ok = typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && window.SidearmLook, v = ok ? window.SidearmLook.compute({ accent: color }, document.documentElement.dataset.theme) : {};
@@ -809,11 +868,14 @@
     var d = B.all[type], has = function (s) { return d.styles.some(function (x) { return x[0] === s; }); }, t = (B.themes[theme] || B.themes.alpha).styles[type];
     return has(own) ? own : has(t) ? t : d.styles[0][0];
   };
-  B.optsOf = function (type, own) {
+  B.stylesOf = function () { var s = {}; Object.keys(B.themes).forEach(function (t) { s[t] = B.themes[t].styles; }); return s; };
+  /** What an option is when you didn't touch it: the theme's word, else the block's own. */
+  B.usual = function (x, type, theme) { var t = ((B.themes[theme] || B.themes.alpha).opts[type] || {})[x[0]]; return t === undefined ? x[2] : t; };
+  B.optsOf = function (type, own, theme) {
     var o = {};
     B.all[type].opts.forEach(function (x) {
       var v = own ? own[x[0]] : undefined;
-      o[x[0]] = (x[3] ? x[3].some(function (c) { return c[0] === v; }) : typeof v === 'boolean') ? v : x[2];
+      o[x[0]] = (x[3] ? x[3].some(function (c) { return c[0] === v; }) : typeof v === 'boolean') ? v : B.usual(x, type, theme);
     });
     return o;
   };

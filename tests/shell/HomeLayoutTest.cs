@@ -22,6 +22,20 @@ class H {
     var big = new List<string>(); for (char a = 'a'; a <= 'z'; a++) for (char b = 'a'; b <= 'e'; b++) big.Add("\"" + a + b + "\":{\"t\":\"" + new string('y', 290) + "\"}");
     Ok(C("{\"rows\":[],\"blocks\":{" + string.Join(",", big) + "}}") == null, "over 32 KB: refused");
 
+    MethodInfo skin = form.GetMethod("SkinOf", BF);
+    Func<string, string> K = x => (string)skin.Invoke(null, new[] { clean.Invoke(null, new[] { parse.Invoke(null, new object[] { x }) }) });
+    Ok(K("{\"rows\":[],\"look\":{\"theme\":\"medieval\"}}") == "medieval" && K("{\"rows\":[],\"look\":{\"theme\":\"alpha\"}}") == "" && K("{\"rows\":[],\"look\":{\"theme\":\"../x\"}}") == "" && K("{\"rows\":[]}") == "" && K("null") == "", "the theme the whole program wears");
+
+    MethodInfo icon = form.GetMethod("IconOf", BF);
+    Func<string, string> I = x => { var a = new object[] { clean.Invoke(null, new[] { parse.Invoke(null, new object[] { x }) }), null, null }; icon.Invoke(null, a); return a[1] + "|" + a[2]; };
+    Ok(I("{\"rows\":[],\"look\":{\"icon\":\"cross\",\"ink\":\"#cf3f3f\"}}") == "cross|#cf3f3f" && I("{\"rows\":[],\"look\":{\"icon\":\"..\\\\x\",\"ink\":\"red\"}}") == "|" && I("null") == "|", "the program's icon and its color");
+    var ti = asm.GetType("Sidearm.ThemeIcon"); var ico = (byte[])ti.GetMethod("CrosshairIco", BF).Invoke(null, new object[] { System.Drawing.Color.FromArgb(0xcf, 0x3f, 0x3f) });
+    foreach (int size in new[] { 16, 32, 48 })
+      using (var ic = new System.Drawing.Icon(new System.IO.MemoryStream(ico), size, size)) using (var bm = ic.ToBitmap())
+        Ok(ic.Width == size && bm.GetPixel(size / 2, size / 2).R > 180 && bm.GetPixel(size / 2, size / 2).G < 110 && bm.GetPixel(0, 0).A == 0, "the crosshair at " + size);
+    Ok(((System.Drawing.Color)ti.GetMethod("Lift", BF).Invoke(null, new object[] { System.Drawing.Color.FromArgb(0x7a, 0x1f, 0x1f) })).R > 195, "a deep accent is lifted for the icon");
+    if (Environment.GetEnvironmentVariable("ICO_OUT") != null) System.IO.File.WriteAllBytes(Environment.GetEnvironmentVariable("ICO_OUT"), ico);
+
     MethodInfo add = form.GetMethod("AddLine", BF);
     Func<string, bool, string> A = (n, f) => (string)add.Invoke(null, new object[] { n, "new", f });
     Ok(A("", true) == "new" && A("a\r\n\n", false) == "a\nnew" && A("a\n# B\nb", false) == "a\n# B\nb\nnew", "a line from the bar goes to the end");

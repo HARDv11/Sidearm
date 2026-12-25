@@ -3,7 +3,11 @@
    so the other pages can paint it before they show anything. */
 (function () {
   'use strict';
-  var KEY = 'sidearm.look';
+  var KEY = 'sidearm.look', root = document.documentElement;
+  /* A theme from the Workshop that repaints the whole program: which of the two bases it stands on and its own strip
+     color for the tint. Its colors, fonts and ornaments are themes/<name>.css. "alpha" is no theme at all: day and night
+     as they always were. */
+  var SKINS = { medieval: { base: 'light', chrome: '#e8d7ae' } };
   var BASE = { dark: { chrome: '#111416', rgb: '212,162,76' }, light: { chrome: '#ebe8e0', rgb: '162,108,20' } };
   var PROPS = ['--accent', '--accent-rgb', '--accent-soft', '--on-accent', '--chrome-fill', '--grain-op'];
 
@@ -58,7 +62,7 @@
     }
     var tint = Math.max(0, Math.min(100, +look.tint || 0)) / 100;
     if (tint && (raw || raw2)) {
-      var base = hexToRgb(BASE[theme].chrome), k = tint * (theme === 'light' ? 0.32 : 0.38);
+      var base = hexToRgb((SKINS[root.dataset.skin] || BASE[theme]).chrome), k = tint * (theme === 'light' ? 0.32 : 0.38);
       var c1 = rgbToHex(mix(base, raw || raw2, k));
       out['--chrome-fill'] = raw2 ? 'linear-gradient(100deg, ' + c1 + ', ' + rgbToHex(mix(base, raw2, k)) + ')' : c1;
     }
@@ -68,7 +72,6 @@
   }
 
   function apply(look, theme) {
-    var root = document.documentElement;
     theme = theme || root.dataset.theme || 'dark';
     var vars = compute(look, theme);
     PROPS.forEach(function (p) { if (vars[p] == null) root.style.removeProperty(p); else root.style.setProperty(p, vars[p]); });
@@ -79,14 +82,36 @@
   function save(look) { try { localStorage.setItem(KEY, JSON.stringify(look || {})); } catch (e) {} }
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
 
-  window.SidearmLook = { compute: compute, apply: apply, save: save, load: load };
+  function fetchSkin(skin) { // its stylesheet, once it's needed; a page that opens with it waits for it before the first paint
+    if (!SKINS[skin] || document.getElementById('skin-' + skin)) return;
+    var css = document.createElement('link'); css.id = 'skin-' + skin; css.rel = 'stylesheet'; css.href = 'themes/' + skin + '.css'; css.setAttribute('blocking', 'render');
+    document.head.appendChild(css);
+  }
+  /** Puts a theme on this page. own: day or night from the settings, for themes that have both (left out = as before). */
+  var own = root.dataset.theme || 'dark';
+  function wear(skin, day) {
+    var s = SKINS[skin], base;
+    if (day) own = day === 'light' ? 'light' : 'dark';
+    base = s ? s.base : own;
+    if ((root.dataset.skin || 'alpha') === (s ? skin : 'alpha') && root.dataset.theme === base) return false;
+    if (s) fetchSkin(skin);
+    if (s) root.dataset.skin = skin; else delete root.dataset.skin;
+    if (root.dataset.theme !== base) root.dataset.theme = base;
+    apply(load());
+    return true;
+  }
+  function saveSkin(skin) { try { if (SKINS[skin]) localStorage.setItem('sidearm.skin', skin); else localStorage.removeItem('sidearm.skin'); } catch (e) {} }
+
+  window.SidearmLook = { compute: compute, apply: apply, save: save, load: load, skins: SKINS, wear: wear, fetchSkin: fetchSkin, saveSkin: saveSkin, own: function () { return own; } };
+  try { wear(localStorage.getItem('sidearm.skin')); } catch (e) {}
   apply(load()); // paint the saved look before anything shows
   // 1.0: how much moves (full, calm, off), saved by the strip from Settings → Feel → Motion
-  try { document.documentElement.dataset.motion = localStorage.getItem('sidearm.motion') || 'full'; } catch (e) {}
+  try { root.dataset.motion = localStorage.getItem('sidearm.motion') || 'full'; } catch (e) {}
   // the strip saves a new look or theme the moment it changes: open start pages and settings follow along
   window.addEventListener('storage', function (e) {
-    if (e.key === 'sidearm.theme' && e.newValue) document.documentElement.dataset.theme = e.newValue;
-    if (e.key === 'sidearm.motion' && e.newValue) document.documentElement.dataset.motion = e.newValue;
+    if (e.key === 'sidearm.theme' && e.newValue) wear(root.dataset.skin, e.newValue);
+    if (e.key === 'sidearm.skin') wear(e.newValue);
+    if (e.key === 'sidearm.motion' && e.newValue) root.dataset.motion = e.newValue;
     if (e.key === 'sidearm.look' || e.key === 'sidearm.theme') apply(load());
   });
 })();
