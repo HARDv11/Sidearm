@@ -39,6 +39,10 @@ NEW IN 1.0
   The pill              one of the mini-player's looks: pull it sideways to wind, click it for the buttons, pull it
                         down for the lyrics and the queue; hold it to choose its buttons. Frosted glass shows the
                         game behind it (the pill then stays out of screenshots and recordings)
+  The strip             seven forms: a tape that runs under a needle, karaoke, covers of the queue, a line that
+                        draws the sound, one or two lines of text, along the whole edge of the screen
+  The ear               looks out from the side of the screen; pull it out for the buttons (a card, a small one
+                        or only the buttons)
   10 seconds back       a key of your own that works in a game: Settings -> Music
 
 NEW IN 0.9.8

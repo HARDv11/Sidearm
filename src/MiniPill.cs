@@ -19,6 +19,12 @@ namespace Sidearm
         public const string Main0 = "prev,back10,play,next", More0 = "like,shuffle,repeat,timer,vol", End0 = "back10,eq";
         public const int MainMax = 5, MoreMax = 6;
 
+        // the strip and the ear (MiniSlim.cs) use the same class with their own forms
+        public static readonly string[] StripForms = { "tape", "kar", "row", "live", "one", "two", "edge" }, StripSeeks = { "bg", "line", "wave" }, StripTexts = { "name", "line", "both" }, Rounds = { "round", "soft", "no" };
+        public static readonly string[] EarForms = { "part", "full", "half" }, EarOuts = { "card", "slim", "keys" }, EarSeeks = { "line", "fill", "no" }, EarIdles = { "stay", "dim", "hide" }, EarKeys = { "play", "back10", "next", "prev", "like" };
+        public const string StripMain0 = "back10,play,next", StripMore0 = "prev,like,shuffle,repeat,timer,vol"; public const int SlimMore = 7;
+        public string Text = "name", Round = "soft", Out = "slim", Idle = "stay"; public bool Time = true, Wind, Peek = true; public int Wide = 25;
+        public string FirstMain = Main0, FirstMore = More0; public int MoreTop = MoreMax; // what Reset goes back to, and how many the second row holds
         public string Form = "caps", Tone = "cover", Seek = "bg";
         public bool Big, Edge, Line, Next = true;  // the cover to the card's edges; winding along the whole width; the sung line; what's next
         public List<string> End = Parts(End0), Main = Parts(Main0), More = Parts(More0);
@@ -28,14 +34,14 @@ namespace Sidearm
         /// <summary>Only known names, each once, at most max.</summary>
         public static string Clean(string s, string[] known, int max) { return string.Join(",", Parts(s).Select(x => x.Trim()).Where(x => Array.IndexOf(known, x) >= 0).Distinct().Take(max)); }
         /// <summary>Both rows as they may be saved: nothing twice, the pause always there.</summary>
-        public static void Fix(ref string main, ref string more)
+        public static void Fix(ref string main, ref string more, int top = MoreMax)
         {
             main = Clean(main, Keys, MainMax);
-            var a = Parts(main); var b = Parts(Clean(more, Keys, 99)).Where(x => !a.Contains(x)).Take(MoreMax).ToList();
+            var a = Parts(main); var b = Parts(Clean(more, Keys, 99)).Where(x => !a.Contains(x)).Take(top).ToList();
             if (!a.Contains("play") && !b.Contains("play")) { if (a.Count >= MainMax) a.RemoveAt(a.Count - 1); a.Insert(a.Count / 2, "play"); }
             main = string.Join(",", a); more = string.Join(",", b);
         }
-        public string Key { get { return Form + Tone + Seek + Big + Edge + Line + Next + Size + string.Join(",", End) + "/" + string.Join(",", Main) + "/" + string.Join(",", More); } }
+        public string Key { get { return Text + Round + Out + Idle + Time + Wind + Peek + Wide + Form + Tone + Seek + Big + Edge + Line + Next + Size + string.Join(",", End) + "/" + string.Join(",", Main) + "/" + string.Join(",", More); } }
     }
 
     internal sealed partial class MiniModel
@@ -83,7 +89,7 @@ namespace Sidearm
         static float Ease(float k) { k = 1 - Math.Max(0, Math.Min(1, k)); return 1 - k * k * k; }
 
         /// <summary>Where the pill's shape is in its window right now, in pixels. The closed capsule's own corner is m.PillX, m.PillY (at 100 % of the screen's scale).</summary>
-        internal static RectangleF PillRect(MiniModel m, Size win, double scale) { return Mix(PhaseRect(m, m.PhWas, win, scale), PhaseRect(m, m.Ph, win, scale), Ease(m.PillK)); }
+        internal static RectangleF PillRect(MiniModel m, Size win, double scale) { return m.Look != "island" ? SlimRect(m, win, scale) : Mix(PhaseRect(m, m.PhWas, win, scale), PhaseRect(m, m.Ph, win, scale), Ease(m.PillK)); }
         static RectangleF PhaseRect(MiniModel m, int ph, Size win, double scale)
         {
             float e = Em(m, scale), x = m.PillX * (float)scale, y = m.PillY * (float)scale, baseW = (PillAll(m) - 6.5f * (m.Pill.Form == "line" ? 0 : m.WideK)) * e;
@@ -96,6 +102,7 @@ namespace Sidearm
 
         internal static Size PillWindow(MiniModel m, double scale)
         {
+            if (m.Look != "island") return SlimWindow(m, scale);
             float e = Em(m, scale); return new Size((int)Math.Ceiling((CardW + 2 * PadEm) * e), (int)Math.Ceiling((FullH + 2 * PadEm) * e));
         }
 
@@ -130,7 +137,7 @@ namespace Sidearm
                 if (two < 0.5f) { see = was * (1 - two * 2); Lower(g, m, z, r, e); }
                 if (two > 0.3f) { see = was * Math.Min(1, (two - 0.3f) / 0.7f); Pages(g, m, z, r, e, still); }
                 g.Restore(keep); see = 1;
-                if (m.Edit && m.Ph == 1 && still) Shelf(g, m, z, r, e);
+                if (m.Edit && m.Ph == 1 && still) Shelf(g, m, z, new RectangleF(r.X, r.Bottom + 0.4f * e, r.Width, (ShelfH(m) - 0.4f) * e), e);
                 if (still && !m.Edit) z.Add(new MiniZone { R = new RectangleF(r.Right - 1.5f * e, r.Bottom - 1.5f * e, 1.5f * e, 1.5f * e), Op = "size", Tip = "Pull to resize" });
                 if (still && !m.Edit && m.Over) Grip3(g, r, e);
                 if (!still) z.Clear();
@@ -150,15 +157,7 @@ namespace Sidearm
         {
             using (var p = Round(r, rad))
             {
-                Bitmap pic = m.Pill.Tone == "mica" && m.Back != null ? m.Back : m.Pill.Tone != "black" && m.Cover != null ? Soft(m.Cover) : null;
-                using (var b = new SolidBrush(Color.FromArgb(5, 5, 6))) g.FillPath(b, p);
-                if (pic != null)
-                {
-                    var on = pic == m.Back ? new RectangleF(0, 0, win.Width, win.Height) : r; // the game's picture lies where the game is
-                    float kx = on.Width / pic.Width, ky = on.Height / pic.Height; if (pic != m.Back) kx = ky = Math.Max(kx, ky);
-                    using (var b = new TextureBrush(pic, WrapMode.TileFlipXY)) { b.TranslateTransform(on.X + (on.Width - pic.Width * kx) / 2, on.Y + (on.Height - pic.Height * ky) / 2); b.ScaleTransform(kx, ky); g.FillPath(b, p); }
-                    using (var b = new SolidBrush(Color.FromArgb(pic == m.Back ? 84 : (int)(30 + 40 * open), 14, 14, 20))) g.FillPath(b, p);
-                }
+                Pane(g, m, win, p, r, (int)(30 + 40 * open));
                 if (m.Pill.Seek == "bg" && open < 0.4f && m.Dur > 0)
                 {
                     // what's been played, as the capsule's own filling: one brush with a hard step, so its round ends stay smooth
@@ -172,6 +171,19 @@ namespace Sidearm
                     using (var pen = new Pen(A((int)(255 * (1 - open / 0.4f)), W), Math.Max(1.5f, 0.12f * e))) if (half > 1) g.DrawLine(pen, r.X + x, r.Y + rad - half, r.X + x, r.Y + rad + half);
                 }
                 using (var pen = new Pen(Color.FromArgb(38, W), Math.Max(1, e / 16))) g.DrawPath(pen, p);
+            }
+        }
+        /// <summary>What a player lies on: the cover blurred, black, or the game behind it; dark = how much it is darkened.</summary>
+        static void Pane(Graphics g, MiniModel m, Size win, GraphicsPath p, RectangleF r, int dark)
+        {
+            Bitmap pic = m.Pill.Tone == "mica" && m.Back != null ? m.Back : m.Pill.Tone != "black" && m.Cover != null ? Soft(m.Cover) : null;
+            using (var b = new SolidBrush(Color.FromArgb(5, 5, 6))) g.FillPath(b, p);
+            if (pic != null)
+            {
+                var on = pic == m.Back ? new RectangleF(0, 0, win.Width, win.Height) : r; // the game's picture lies where the game is
+                float kx = on.Width / pic.Width, ky = on.Height / pic.Height; if (pic != m.Back) kx = ky = Math.Max(kx, ky);
+                using (var b = new TextureBrush(pic, WrapMode.TileFlipXY)) { b.TranslateTransform(on.X + (on.Width - pic.Width * kx) / 2, on.Y + (on.Height - pic.Height * ky) / 2); b.ScaleTransform(kx, ky); g.FillPath(b, p); }
+                using (var b = new SolidBrush(Color.FromArgb(pic == m.Back ? 84 : dark, 14, 14, 20))) g.FillPath(b, p);
             }
         }
         /// <summary>The cover's color, never so light that white words get lost on it.</summary>
@@ -279,7 +291,14 @@ namespace Sidearm
         /// <summary>Which row the pointer is over, and the place in it a button would take; null outside both.</summary>
         internal static Tuple<bool, int> DropAt(MiniModel m, Size win, double scale, PointF p, string held)
         {
-            float e = Em(m, scale); var r = PillRect(m, win, scale); var a = MainRow(m, r, e, CoverEm(m, 1)); var b = MoreRow(m, r, e);
+            float e = Em(m, scale); var r = PillRect(m, win, scale);
+            if (m.Look != "island")
+            {
+                var on = SlimRow(m, r, e); var xt = XtOf(m, r, e); bool top = !HasMore(m) || Math.Abs(p.Y - on.Y - on.Height / 2) < Math.Abs(p.Y - xt.Y - xt.Height / 2); var at1 = top ? on : xt;
+                if (p.X < at1.X - 2 * e || p.X > at1.Right + 2 * e || p.Y < at1.Y - 1.4f * e || p.Y > at1.Bottom + 1.4f * e) return null;
+                int n = (top ? SlimMain(m) : m.Pill.More).Count(x => x != held); return Tuple.Create(top, Math.Max(0, Math.Min(n, (int)Math.Round((p.X - at1.X) / at1.Width * n))));
+            }
+            var a = MainRow(m, r, e, CoverEm(m, 1)); var b = MoreRow(m, r, e);
             bool main = p.Y < (a.Bottom + b.Y) / 2; var row = main ? a : b;
             if (p.X < r.X - e || p.X > r.Right + e || p.Y < r.Y - e || p.Y > b.Bottom + 1.2f * e) return null;
             var list = (main ? m.Pill.Main : m.Pill.More).Where(x => x != held).ToList(); int at = 0;
@@ -362,11 +381,23 @@ namespace Sidearm
 
         internal const float RowEm = 3.3f, LineEm = 2.15f;
         static RectangleF PageRect(MiniModel m, RectangleF r, float e) { float y = r.Y + (HeadH(m, 2) + 3.2f) * e; return new RectangleF(r.X, y, r.Width, r.Bottom - 0.4f * e - y); }
-        internal static float PageEm(MiniModel m) { return FullH - HeadH(m, 2) - 3.6f; }
+        internal static float PageEm(MiniModel m) { return m.Look != "island" ? SlimPageEm(m) : FullH - HeadH(m, 2) - 3.6f; }
 
         static void Pages(Graphics g, MiniModel m, List<MiniZone> z, RectangleF r, float e, bool still)
         {
-            float y = r.Y + (HeadH(m, 2) + 0.2f) * e, w = (r.Width - 4.6f * e) / 2;
+            Tabs(g, m, z, new RectangleF(r.X, r.Y + (HeadH(m, 2) + 0.2f) * e, r.Width, 3 * e), e);
+            Page(g, m, z, PageRect(m, r, e), e);
+        }
+        static void Page(Graphics g, MiniModel m, List<MiniZone> z, RectangleF page, float e)
+        {
+            if (page.Height < 2) return;
+            var keep = g.Save(); g.SetClip(page, CombineMode.Intersect);
+            if (m.Tab == "words") Words(g, m, z, page, e); else Songs(g, m, z, page, e);
+            g.Restore(keep);
+        }
+        static void Tabs(Graphics g, MiniModel m, List<MiniZone> z, RectangleF r, float e)
+        {
+            float y = r.Y, w = (r.Width - 4.6f * e) / 2;
             using (var pen = new Pen(D(36, W), Math.Max(1, e / 16))) g.DrawLine(pen, r.X, y, r.Right, y);
             for (int i = 0; i < 2; i++)
             {
@@ -379,9 +410,6 @@ namespace Sidearm
             if (m.Hot == z.Count) using (var b = new SolidBrush(D(56, W))) g.FillEllipse(b, ux - 1.2f * e, uy - 1.2f * e, 2.4f * e, 2.4f * e);
             Icon(g, m.PillUp ? "down" : "up", new RectangleF(ux - 0.7f * e, uy - 0.7f * e, 1.4f * e, 1.4f * e), W);
             z.Add(new MiniZone { R = new RectangleF(ux - 1.2f * e, uy - 1.2f * e, 2.4f * e, 2.4f * e), Op = "less", Tip = "Fold up" });
-            var page = PageRect(m, r, e); var keep = g.Save(); g.SetClip(page, CombineMode.Intersect);
-            if (m.Tab == "words") Words(g, m, z, page, e); else Songs(g, m, z, page, e);
-            g.Restore(keep);
         }
 
         static void Words(Graphics g, MiniModel m, List<MiniZone> z, RectangleF r, float e)
@@ -429,18 +457,18 @@ namespace Sidearm
 
         // ───────────── editing: the shelf under the card ─────────────
 
-        const int ShelfRow = 8;
-        internal static List<string> OnShelf(MiniModel m) { return PillStyle.Keys.Where(k => !m.Pill.Main.Contains(k) && !m.Pill.More.Contains(k)).ToList(); }
-        static float ShelfH(MiniModel m) { int n = OnShelf(m).Count; return 0.4f + 1.7f + Math.Max(1, (n + ShelfRow - 1) / ShelfRow) * 2.8f + 3.2f; }
+        static int Cols(MiniModel m) { return m.Look != "strip" ? 8 : Math.Max(3, Math.Min(8, (int)((Math.Min(25, SlimW(m, 16)) - 0.8f) / 3))); }
+        internal static List<string> OnShelf(MiniModel m) { return PillStyle.Keys.Where(k => !m.Pill.Main.Take(MainMax(m)).Contains(k) && !(HasMore(m) && m.Pill.More.Contains(k))).ToList(); }
+        static float ShelfH(MiniModel m) { int n = OnShelf(m).Count; return 0.4f + 1.7f + Math.Max(1, (n + Cols(m) - 1) / Cols(m)) * 2.8f + 3.2f; }
 
-        static void Shelf(Graphics g, MiniModel m, List<MiniZone> z, RectangleF card, float e)
+        static void Shelf(Graphics g, MiniModel m, List<MiniZone> z, RectangleF r, float e)
         {
-            var off = OnShelf(m); var r = new RectangleF(card.X, card.Bottom + 0.4f * e, card.Width, (ShelfH(m) - 0.4f) * e);
+            var off = OnShelf(m); int cols = Cols(m);
             using (var p = Round(r, 1.2f * e)) { using (var b = new SolidBrush(Color.FromArgb(244, 22, 23, 30))) g.FillPath(b, p); using (var pen = new Pen(Color.FromArgb(38, W), Math.Max(1, e / 16))) g.DrawPath(pen, p); }
             Text(g, Lang.T(off.Count == 0 ? "Every button is on the card" : "Click or drag to put it on the card"), 't', 0.84f * e, FontStyle.Regular, Soft1, new RectangleF(r.X + 0.9f * e, r.Y + 0.25f * e, r.Width - 1.8f * e, 1.4f * e));
             for (int i = 0; i < off.Count; i++)
             {
-                float cx = r.X + (1.9f + i % ShelfRow * 3) * e, cy = r.Y + (3.1f + i / ShelfRow * 2.8f) * e, d = 2.5f * e; bool hot = m.Hot == z.Count;
+                float cx = r.X + (1.9f + i % cols * 3) * e, cy = r.Y + (3.1f + i / cols * 2.8f) * e, d = 2.5f * e; bool hot = m.Hot == z.Count;
                 using (var b = new SolidBrush(Color.FromArgb(hot ? 70 : 30, W))) g.FillEllipse(b, cx - d / 2, cy - d / 2, d, d);
                 KeyIcon(g, m, off[i], cx, cy, off[i] == "back10" ? 1.8f * e : 1.4f * e, W);
                 z.Add(new MiniZone { R = new RectangleF(cx - d / 2, cy - d / 2, d, d), Op = "s:" + off[i], Tip = TipOf(off[i]) });

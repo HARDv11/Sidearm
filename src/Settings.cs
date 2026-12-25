@@ -71,6 +71,28 @@ namespace Sidearm
         public bool pillLine { get; set; }         // 1.0: the sung line on the card
         public bool pillNext { get; set; }         // 1.0: what's next, at its bottom
         public int pillSize { get; set; }          // 1.0: in percent
+        public string stripForm { get; set; }      // 1.0: the strip: PillStyle.StripForms (tape, kar, row, live, one, two, edge), its tone, winding (one, two, edge), words, corners
+        public string stripTone { get; set; }
+        public string stripSeek { get; set; }
+        public string stripText { get; set; }
+        public string stripRound { get; set; }
+        public bool stripTime { get; set; }
+        public bool stripThin { get; set; }        // 1.0: left alone it becomes a thin line
+        public string stripMain { get; set; }
+        public string stripMore { get; set; }
+        public int stripWide { get; set; }         // 1.0: in em (16 px)
+        public int stripSize { get; set; }
+        public string earForm { get; set; }        // 1.0: the ear: part of the cover, full, half a circle
+        public string earOut { get; set; }         // 1.0: what slides out: card, slim, keys
+        public string earTone { get; set; }
+        public string earSeek { get; set; }        // 1.0: how far the song is: line, fill, no
+        public string earIdle { get; set; }        // 1.0: left alone: stay, dim, hide
+        public bool earWind { get; set; }          // 1.0: up and down winds instead of moving it
+        public bool earPeek { get; set; }          // 1.0: looks out with the name of a new song
+        public string earKeys { get; set; }        // 1.0: on the ear itself, at most two
+        public string earMain { get; set; }
+        public string earMore { get; set; }
+        public int earSize { get; set; }
         public string back10Hotkey { get; set; }   // 1.0: ten seconds back, from anywhere; empty = none
         public bool miniPin { get; set; }          // 1.0: it stays over every other window
         public bool miniSubs { get; set; }         // 1.0: subtitles, the pulse and the arc can come along with any look
@@ -181,6 +203,8 @@ namespace Sidearm
             ytmLook = "shell"; miniLook = "compact"; miniPlaces = ""; miniPin = true;
             miniForm = "sleeve"; miniWax = "tint"; miniShow = "hover"; miniSide = "auto"; miniDisc = 187; miniEdge = true;
             pillForm = "caps"; pillTone = "cover"; pillSeek = "bg"; pillEnd = PillStyle.End0; pillMain = PillStyle.Main0; pillMore = PillStyle.More0; pillNext = true; pillSize = 100; back10Hotkey = "";
+            stripForm = "tape"; stripTone = "cover"; stripSeek = "wave"; stripText = "name"; stripRound = "soft"; stripTime = true; stripMain = PillStyle.StripMain0; stripMore = PillStyle.StripMore0; stripWide = 25; stripSize = 100;
+            earForm = "part"; earOut = "slim"; earTone = "cover"; earSeek = "line"; earIdle = "stay"; earPeek = true; earKeys = "play"; earMain = PillStyle.Main0; earMore = PillStyle.More0; earSize = 100;
             islandAnimRaven = "seal"; islandAnimShot = "shell"; islandAnimDownload = "scroll"; islandAnimCopied = "ink"; islandAnimTimer = "lock";
             tabsPosition = "top";
             zenPath = "";
@@ -420,6 +444,10 @@ namespace Sidearm
             s.pillEnd = PillStyle.Clean(s.pillEnd, PillStyle.Ends, 2);
             string pa = s.pillMain, pb = s.pillMore; PillStyle.Fix(ref pa, ref pb); s.pillMain = pa; s.pillMore = pb;
             s.pillSize = s.pillSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.pillSize));
+            for (int i = 0; i < Picks.Length; i += 2) { var p = typeof(Settings).GetProperty((string)Picks[i]); var known = (string[])Picks[i + 1]; if (Array.IndexOf(known, (string)p.GetValue(s, null)) < 0) p.SetValue(s, known[(string)Picks[i] == "stripRound" ? 1 : 0], null); }
+            pa = s.stripMain; pb = s.stripMore; PillStyle.Fix(ref pa, ref pb, PillStyle.SlimMore); s.stripMain = pa; s.stripMore = pb;
+            pa = s.earMain; pb = s.earMore; PillStyle.Fix(ref pa, ref pb, PillStyle.SlimMore); s.earMain = pa; s.earMore = pb; s.earKeys = PillStyle.Clean(s.earKeys, PillStyle.EarKeys, 2);
+            s.stripSize = s.stripSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.stripSize)); s.earSize = s.earSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.earSize)); s.stripWide = s.stripWide == 0 ? 25 : Math.Max(19, Math.Min(60, s.stripWide));
             if (s.back10Hotkey == null) s.back10Hotkey = "";
             if (s.miniPlaces == null || s.miniPlaces.Length > 400) s.miniPlaces = "";
             if (Array.IndexOf(IslandAnims, s.islandAnimRaven) < 0) s.islandAnimRaven = "seal";
@@ -526,6 +554,24 @@ namespace Sidearm
             }
         }
 
+        // settings that hold one of a few words: the first is the default
+        static readonly object[] Picks = { "stripForm", PillStyle.StripForms, "stripTone", PillStyle.Tones, "stripSeek", PillStyle.StripSeeks, "stripText", PillStyle.StripTexts, "stripRound", PillStyle.Rounds,
+            "earForm", PillStyle.EarForms, "earOut", PillStyle.EarOuts, "earTone", PillStyle.Tones, "earSeek", PillStyle.EarSeeks, "earIdle", PillStyle.EarIdles };
+
+        /// <summary>The pill, the strip or the ear as it's set.</summary>
+        internal PillStyle Style(string look)
+        {
+            if (look == "strip") return new PillStyle { Form = stripForm, Tone = stripTone, Seek = stripSeek, Text = stripText, Round = stripRound, Time = stripTime, Idle = stripThin ? "line" : "stay", Wide = stripWide, Size = stripSize, End = new List<string>(), Main = PillStyle.Parts(stripMain), More = PillStyle.Parts(stripMore), FirstMain = PillStyle.StripMain0, FirstMore = PillStyle.StripMore0, MoreTop = PillStyle.SlimMore };
+            if (look == "ear") return new PillStyle { Form = earForm, Out = earOut, Tone = earTone, Seek = earSeek, Idle = earIdle, Wind = earWind, Peek = earPeek, Size = earSize, End = PillStyle.Parts(earKeys), Main = PillStyle.Parts(earMain), More = PillStyle.Parts(earMore), MoreTop = PillStyle.SlimMore };
+            return Pill();
+        }
+        /// <summary>Both rows of buttons at once, so neither is cleaned against the other's old one.</summary>
+        internal void SetRows(string look, string main, string more)
+        {
+            string at = look == "island" ? "pill" : look; PillStyle.Fix(ref main, ref more, look == "island" ? PillStyle.MoreMax : PillStyle.SlimMore);
+            typeof(Settings).GetProperty(at + "Main").SetValue(this, main, null); typeof(Settings).GetProperty(at + "More").SetValue(this, more, null);
+        }
+
         internal PillStyle Pill() { return new PillStyle { Form = pillForm, Tone = pillTone, Seek = pillSeek, Big = pillBig, Edge = pillEdge, Line = pillLine, Next = pillNext, Size = pillSize, End = PillStyle.Parts(pillEnd), Main = PillStyle.Parts(pillMain), More = PillStyle.Parts(pillMore) }; }
 
         /// <summary>Sets one setting by name from a value that came from JSON (the settings page).</summary>
@@ -556,6 +602,7 @@ namespace Sidearm
                 if (name == "miniLook" && Array.IndexOf(MiniPaint.Looks, (string)v) < 0) return false;
                 if (name == "miniForm" && Array.IndexOf(MiniPaint.Forms, (string)v) < 0 || name == "miniWax" && Array.IndexOf(MiniPaint.Waxes, (string)v) < 0) return false;
                 if (name == "pillForm" && Array.IndexOf(PillStyle.Forms, (string)v) < 0 || name == "pillTone" && Array.IndexOf(PillStyle.Tones, (string)v) < 0 || name == "pillSeek" && Array.IndexOf(PillStyle.Seeks, (string)v) < 0) return false;
+                for (int i = 0; i < Picks.Length; i += 2) if ((string)Picks[i] == name && Array.IndexOf((string[])Picks[i + 1], (string)v) < 0) return false;
                 if (name == "back10Hotkey" && (string)v != "") { uint hm, hk; if (!Native.ParseHotkey((string)v, out hm, out hk)) return false; }
                 if (name.StartsWith("islandAnim", StringComparison.Ordinal) && Array.IndexOf(IslandAnims, (string)v) < 0) return false;
                 if (name == "islandAnim" && (string)v != "morph" && (string)v != "holster") return false;

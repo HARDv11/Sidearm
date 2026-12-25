@@ -53,7 +53,7 @@ namespace Sidearm
 
     internal static partial class MiniPaint
     {
-        public static readonly string[] Looks = { "compact", "expanded", "island", "hud", "vinyl", "tab", "subs", "pulse" };
+        public static readonly string[] Looks = { "compact", "expanded", "island", "strip", "ear", "hud", "vinyl", "tab", "subs", "pulse" };
 
         // ───────────── fonts: Sidearm's own, read into memory so the updater can still replace the files ─────────────
 
@@ -96,7 +96,7 @@ namespace Sidearm
             else if (m.Look == "pulse") return new Size(Math.Max(200, m.Wide), (int)Math.Round(56 * scale));
             else if (m.Ghost) { w = 440; h = 132; }
             else if (m.Look == "expanded") { w = 414; h = m.Lines.Count > 0 ? 366 : 268; }
-            else if (m.Look == "island") return PillWindow(m, scale);
+            else if (m.Steps) return PillWindow(m, scale);
             else { w = 436; h = 104; }
             return new Size((int)Math.Round(w * scale), (int)Math.Round(h * scale));
         }
@@ -429,11 +429,12 @@ namespace Sidearm
                     if (m.Ghost) Ghosted(g, m, size, s);
                     else if (m.Look == "expanded") Expanded(g, m, z, size, s);
                     else if (m.Look == "island") PillLook(g, m, z, size, s);
+                    else if (m.Steps) SlimLook(g, m, z, size, s);
                     else Compact(g, m, z, size, s);
                     break;
             }
             see = 1;
-            if (m.ShowVol && m.Volume >= 0 && !m.Passive && m.Look != "island") Loudness(g, m, size, s);
+            if (m.ShowVol && m.Volume >= 0 && !m.Passive && !m.Steps) Loudness(g, m, size, s);
             return z;
         }
 

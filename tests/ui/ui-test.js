@@ -116,7 +116,8 @@ const results = {};
     gestureCircle: 'shot', gestureCircleBack: 'draw', gestureSquare: 'popPage', gestureTriangle: 'reader', gestureCheck: 'send', gestureZ: 'ghost', gestureZigzag: 'mute',
     myGestures: JSON.stringify([{ name: LANG === 'uk' ? 'Блискавка' : 'Lightning', action: 'raven', pts: require('../../ui/shapes.js').normalize([[60, 0], [20, 50], [50, 50], [10, 100]]) }]),
     joystick: true, joystickSpeed: 6, joystickKey: 'Alt+J', shotFolder: '', downloadFolder: '', selectColor: '',
-    ytmLook: 'shell', miniLook: 'island', pillForm: 'line', pillTone: 'mica', pillSeek: 'bg', pillEnd: 'back10,eq', pillBig: true, pillEdge: false, pillLine: false, pillNext: true, pillSize: 100, back10Hotkey: '' };
+    ytmLook: 'shell', miniLook: 'island', pillForm: 'line', pillTone: 'mica', pillSeek: 'bg', pillEnd: 'back10,eq', pillBig: true, pillEdge: false, pillLine: false, pillNext: true, pillSize: 100, back10Hotkey: '',
+    stripForm: 'tape', stripTone: 'cover', stripSeek: 'wave', stripText: 'name', stripRound: 'soft', stripTime: true, stripThin: false, stripWide: 25, stripSize: 100, earForm: 'part', earOut: 'slim', earTone: 'cover', earSeek: 'line', earIdle: 'stay', earWind: false, earPeek: true, earKeys: 'play', earSize: 100 };
   await s.evaluate(S => window.__deliver({ t: 'settings', s: S, version: '0.6.2 · Loadout', filters: 'uBlock Origin Lite: On: uBlock Origin Lite 2026.1012.1545',
     ublock: 'On: uBlock Origin Lite 2026.1012.1545', ublockOn: true, quickKeyOk: true, rates: 'NBU · 16.10.2026 · 43 currencies', wiki: 'Not installed', sites: {}, browser: { name: 'Zen', choice: 'auto' },
     update: { current: '0.8.0', latest: '0.8.1', title: 'Sidearm 0.8.1 · Resupply', notes: 'Fixed: the quick bar on two monitors.\nNew: a bigger notes box.', status: 'Sidearm 0.8.1 is out', can: true },
