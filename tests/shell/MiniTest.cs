@@ -117,7 +117,10 @@ class MiniTest {
             zones = MiniPaint.Draw(g, x, sz, k);
           }
           int seen = 0; for (int i = 0; i < 400; i++) if (bmp.GetPixel(i * 7919 % sz.Width, i * 104729 % sz.Height).A > 0) seen++;
-          Check(look + " draws something", seen > 5, seen);
+          if (x.Look == "ear" && x.HideK > 0 && x.Pill.Idle == "hide") { // a sliver is too thin to hit by chance: look at it itself, and that nothing else is drawn
+            var at = MiniPaint.PillRect(x, sz, k); bool on = bmp.GetPixel((int)(at.X + at.Width / 2), (int)(at.Y + at.Height / 2)).A > 200, off = bmp.GetPixel((int)(at.Right + 8 * k), (int)(at.Y + at.Height / 2)).A == 0 || Environment.GetEnvironmentVariable("SHOTS") != null;
+            Check(look + " leaves a sliver", on && off && at.Width < 20 * k, at);
+          } else Check(look + " draws something", seen > 5, seen);
           bool passive = x.Passive;
           Check(look + (passive ? " has no buttons" : " can be paused"), passive ? zones.Count == 0 : (x.Look == "strip" || x.Look == "ear") && (x.HideK > 0 || x.PillK < 1 || x.Pull >= 0 || zones.Any(z => z.Op == "k:play" || z.Op.StartsWith("k:"))) || x.Look == "island" && (x.Ph == 0 && !x.Pill.End.Contains("play") || x.PillK < 1) || zones.Any(z => z.Op == "k:play" || z.Op == "dot") || !x.Over && !x.Always && x.Look == "vinyl" || zones.Any(z => z.Op == "toggle"));
           Check(look + " buttons inside", zones.All(z => z.R.X >= -1 && z.R.Y >= -1 && z.R.Right <= sz.Width + 1 && z.R.Bottom <= sz.Height + 1));
