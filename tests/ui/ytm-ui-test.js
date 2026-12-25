@@ -9,13 +9,14 @@ const win = {}; new Function('window', fs.readFileSync(path.join(UI, 'lang', 'uk
 const errors = [], res = {};
 const ok = (what, c, got) => { res[what] = !!c; if (!c) errors.push(what + (got !== undefined ? ': ' + JSON.stringify(got) : '')); };
 
-function script(look) {
+function script(look0) {
+  const look = look0.split('/')[0], form = look0.split('/')[1]; // shell/shelf = the shell look's form
   let shapes = fs.readFileSync(path.join(UI, 'shapes.js'), 'utf8'); shapes = shapes.slice(0, shapes.indexOf('/*EXPORT*/'));
   const conf = { key: 'K', lookup: false, theme: 'dark', accent: '#d4a24c', onAccent: '#17120a', gestures: {}, myGestures: [], joy: { on: false }, selColor: '', ravenTitle: 'Raven',
-    dict: LANG === 'uk' ? win.SIDEARM_UK.page : null, fontBase: 'https://music.youtube.com/fonts/', ytmLook: look, motion: 'full', miniOn: false };
+    dict: LANG === 'uk' ? win.SIDEARM_UK.page : null, fontBase: 'https://music.youtube.com/fonts/', ytmLook: look, ytmShell: { form: form || 'cover', hide: false }, motion: 'full', miniOn: false };
   return fs.readFileSync(path.join(UI, 'inject.js'), 'utf8')
     .replace('function L(s) {', 'function L(s) { if (CFG.dict && !CFG.dict[s]) (window.__missing = window.__missing || {})[s] = 1;')
-    .replace('/*SIDEARM_CFG*/{}', () => JSON.stringify(conf)).replace('/*SIDEARM_SHAPES*/', () => shapes).replace('/*SIDEARM_YTM*/', () => fs.readFileSync(path.join(UI, 'ytm.js'), 'utf8'));
+    .replace('/*SIDEARM_CFG*/{}', () => JSON.stringify(conf)).replace('/*SIDEARM_SHAPES*/', () => shapes).replace('/*SIDEARM_YTM*/', () => fs.readFileSync(path.join(UI, 'ytm.js'), 'utf8').replace('/*SIDEARM_YTM_SHELL*/', () => fs.readFileSync(path.join(UI, 'ytm-shell.js'), 'utf8')));
 }
 const stub = `(() => { const L = []; window.__posted = []; window.__shell = d => L.forEach(f => f({ data: d }));
   window.chrome = { webview: { postMessage: m => window.__posted.push(m.m || m), addEventListener: (t, f) => L.push(f) } };
@@ -81,21 +82,21 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
   const missing = {};
   const see = async p => Object.assign(missing, await p.evaluate(() => window.__missing || {}));
 
-  await Promise.all(['shell', 'scope', 'cinema', 'radio'].map(async look => {
-    for (const [w, h] of [[780, 1000], [520, 820], [380, 640]]) {
+  await Promise.all(['shell', 'shell/words', 'shell/shelf', 'shell/poster', 'shell/gate', 'scope', 'cinema', 'radio'].map(async look => {
+    for (const [w, h] of [[780, 1000], [520, 820], [380, 640], ...(look.startsWith('shell') ? [[1280, 760], [900, 560]] : [])]) {
       const p = await open(look, w, h);
       if (w === 780) ok(look + ' says hello', (await posted(p, 'ytm-hello')).length === 1);
       const s = await text(p);
-      ok(look + ' ' + w + ' shows the song', /Ранковий туман/i.test(s), s.slice(0, 200));
+      ok(look + ' ' + w + ' shows the song', /Ранковий\s*туман/i.test(s), s.slice(0, 200));
       ok(look + ' ' + w + ' shows the line', s.includes('мостом'), s.slice(-300));
       const o = await wide(p); ok(look + ' ' + w + ' fits', o.length === 0, o.slice(0, 4));
-      await p.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-${look}-${w}.png`) });
+      await p.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-${look.replace('/', '-')}-${w}.png`) });
       await see(p); await p.context().close();
     }
   }));
 
   // what the buttons do
-  const p = await open('shell', 520, 820);
+  const p = await open('shell', 900, 700);
   await p.evaluate(() => __shell({ t: 'ytm', look: 'shell', mini: true, levels: false, motion: 'full' }));
   await p.waitForTimeout(700);
   const ly = (await posted(p, 'ytm-lyrics')).pop(), st = (await posted(p, 'ytm-state')).pop();
@@ -107,7 +108,7 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
   ok('no queue until it is asked for', (await posted(p, 'ytm-queue')).length === 0);
   await p.evaluate(() => __shell({ t: 'ytm', queue: true })); await p.waitForTimeout(700);
   const q1 = (await posted(p, 'ytm-queue')).pop(); ok('the queue for the pill, with covers', q1 && q1.items.length === SONGS.length && q1.items[0][0] === 'Ранковий туман' && q1.items[0][3] === true && /^https:/.test(q1.items[1][2]), q1);
-  await p.evaluate(() => { const n = [...__root.querySelectorAll('*')].filter(x => x.children.length === 0 && x.textContent === 'Не гаси, не гаси це світло')[0]; (n.closest('button') || n).click(); });
+  await p.evaluate(() => { const n = [...__root.querySelectorAll('.lw .run button')].filter(x => x.textContent === 'Не гаси, не гаси це світло')[0]; n.click(); });
   await p.waitForTimeout(150);
   const w1 = await p.evaluate(() => where()); ok('a click on a line goes there', w1.t > 92 && w1.t < 95, w1);
   await p.evaluate(() => __shell({ t: 'media-cmd', a: 'toggle' })); await p.waitForTimeout(150); ok('paused from the shell', (await p.evaluate(() => where())).paused);
@@ -122,14 +123,14 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
   await p.evaluate(() => Object.defineProperty(document.querySelector('video'), 'currentTime', { configurable: true, get: __ct.get, set: __ct.set }));
   await p.waitForTimeout(3600); const going = (await posted(p, 'media')).pop(); ok('and back once it moves', going.playing && !going.wait, going);
   // opened with an ad before anything has played: the queue's song shows, not an empty shell with the ad's clock
-  const p0 = await open('shell', 520, 820, 'ad'); const t0 = await p0.evaluate(() => __root.querySelector('.left').textContent); await p0.screenshot({ path: path.join(SHOTS, 'ytm-ad-first.png') });
-  ok('an ad first: the song is there already', /Ранковий туман/.test(t0) && t0.includes('0:00') && t0.includes('3:34'), t0.slice(0, 200)); await p0.context().close();
+  const p0 = await open('shell', 520, 820, 'ad'); const t0 = await p0.evaluate(() => __root.querySelector('.sh').textContent); await p0.screenshot({ path: path.join(SHOTS, 'ytm-ad-first.png') });
+  ok('an ad first: the song is there already', /Ранковий туман/.test(t0) && t0.includes('0:00') && t0.includes('-3:34'), t0.slice(0, 200)); await p0.context().close();
   // the menu, another look, the shell hears about it
   const lk = LANG === 'uk' ? 'Вигляд' : 'Looks';
   await p.evaluate(l => __root.querySelector('.tools [title="' + l + '"]').click(), lk); await p.waitForTimeout(100);
   await p.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-menu.png`) });
-  ok('five looks in the menu', await p.evaluate(() => __root.querySelectorAll('.menu button').length) === 5);
-  await p.evaluate(() => __root.querySelectorAll('.menu button')[2].click()); await p.waitForTimeout(400);
+  ok('five looks in the menu', await p.evaluate(() => __root.querySelectorAll('.menu>button').length + '/' + __root.querySelectorAll('.menu .forms button').length) === '5/6');
+  await p.evaluate(() => __root.querySelectorAll('.menu>button')[2].click()); await p.waitForTimeout(400);
   ok('the shell saves the pick', ((await posted(p, 'ytm-look'))[0] || {}).v === 'cinema'); await see(p);
   // translation
   await p.evaluate(l => [...__root.querySelectorAll('button')].filter(b => b.textContent === l)[0].click(), LANG === 'uk' ? 'ПЕРЕКЛАД' : 'TRANSLATE'); await p.waitForTimeout(200);
@@ -147,24 +148,23 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
   ok('plain leaves the site alone', await p.evaluate(() => !document.documentElement.classList.contains('sidearm-music') && __root.querySelector('.dock').hidden && __root.querySelector('.stage').hidden));
   ok('and offers the way back', await p.evaluate(() => !__root.querySelector('.backb').hidden)); await see(p);
   // the shell look's other tabs, and the radio's channels
-  const q = await open('shell', 520, 820);
-  const tabs = await q.evaluate(() => __root.querySelectorAll('.tab').length); ok('lyrics, up next, related', tabs === 3, tabs);
+  const q = await open('shell', 900, 700);
+  const tabs = await q.evaluate(() => __root.querySelectorAll('.beside .tab').length); ok('lyrics, up next, related', tabs === 3, tabs);
   await q.evaluate(() => __root.querySelectorAll('.tab')[1].click()); await q.waitForTimeout(300); ok('up next lists the queue', (await text(q)).includes('Кава о третій')); await q.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-upnext.png`) });
   // sorting: the fourth song dragged up under the first, then dropped songs
   const grip = async i => q.evaluate(i => { const r = __root.querySelectorAll('.grip')[i].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, i);
-  await q.setViewportSize({ width: 520, height: 1100 }); await q.waitForTimeout(400);
-  { const a = await grip(3), b = await grip(1); await q.mouse.move(...a); await q.mouse.down(); await q.mouse.move(a[0], (a[1] + b[1]) / 2, { steps: 4 }); await q.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-sorting.png`) }); await q.mouse.move(...b, { steps: 4 }); await q.mouse.up(); await q.waitForTimeout(300); }
+    { const a = await grip(3), b = await grip(1); await q.mouse.move(...a); await q.mouse.down(); await q.mouse.move(a[0], (a[1] + b[1]) / 2, { steps: 4 }); await q.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-sorting.png`) }); await q.mouse.move(...b, { steps: 4 }); await q.mouse.up(); await q.waitForTimeout(300); }
   ok('the queue can be sorted', (await q.evaluate(() => order())) === 's1,s4,s2,s3,s5', await q.evaluate(() => order()));
   await q.evaluate(() => __root.querySelectorAll('.drop')[0].click()); await q.waitForTimeout(300); ok('and a song taken out', (await q.evaluate(() => order())) === 's1,s2,s3,s5');
   // seeking: shows at once although the site takes two seconds, and follows the drag
   await q.evaluate(() => lag(2000));
-  const bar = await q.evaluate(() => { const r = __root.querySelector('.left > .sl').getBoundingClientRect(); return [r.x, r.y + r.height / 2, r.width]; });
-  const clock = () => q.evaluate(() => __root.querySelector('.times span').textContent);
+  const bar = await q.evaluate(() => { const r = __root.querySelector('.seek .sl').getBoundingClientRect(); return [r.x, r.y + r.height / 2, r.width]; });
+  const clock = () => q.evaluate(() => __root.querySelector('.seek .tm').textContent);
   await q.mouse.move(bar[0] + bar[2] * 0.2, bar[1]); await q.mouse.down(); await q.mouse.move(bar[0] + bar[2] * 0.5, bar[1], { steps: 5 }); ok('the clock follows the drag', (await clock()) === '1:47', await clock());
   await q.mouse.up(); await q.waitForTimeout(500); ok('a seek shows at once', /^1:4[78]$/.test(await clock()), await clock()); await q.waitForTimeout(2200); ok('and stays there', /^1:(4[6-9]|5\d)$/.test(await clock()) && (await q.evaluate(() => where())).t > 105, await clock());
   // volume in plain sight, search with suggestions
   ok('a volume line', await q.evaluate(() => __root.querySelector('.volume .n').textContent) === '70');
-  await q.evaluate(() => { const i = __root.querySelector('.find input'); i.focus(); i.value = 'mori'; i.dispatchEvent(new Event('input')); }); await q.waitForTimeout(500);
+  await q.evaluate(() => { __root.querySelector('.hdr .b').click(); const i = __root.querySelector('.find input'); i.focus(); i.value = 'mori'; i.dispatchEvent(new Event('input')); }); await q.waitForTimeout(500);
   ok('search suggests', await q.evaluate(() => __root.querySelectorAll('.hints button').length) === 3); await q.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-search.png`) });
   await q.evaluate(() => __root.querySelector('.find input').blur()); await q.waitForTimeout(250);
   await q.evaluate(NEXT => { __root.querySelectorAll('.tab')[0].click(); __root.querySelector('[title="' + NEXT + '"]').click(); }, LANG === 'uk' ? 'Наступна' : 'Next'); await q.waitForTimeout(900);
@@ -188,6 +188,24 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
     ok(look + ' has the queue', (await c.evaluate(() => __root.querySelectorAll('.drawer .qrow').length)) === 5); await c.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-${look}-drawer.png`) });
     await see(c); await c.context().close();
   }));
+  // the shell's forms: picked in the menu, buttons that trade places, the shelf, a thrown cover, the poster and the lyrics that wind, buttons that step aside
+  const f = await open('shell', 1100, 720), mid = (s, i) => f.evaluate(([s, i]) => { const r = __root.querySelectorAll(s)[i || 0].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, [s, i]);
+  const shot = n => f.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-shell-${n}.png`) }), drag = async (a, b) => { await f.mouse.move(...a); await f.mouse.down(); await f.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 4 }); await f.mouse.move(...b, { steps: 6 }); };
+  const at = async () => (await f.evaluate(() => where())).at, form = async i => { await f.evaluate(l => __root.querySelector('.tools [title="' + l + '"]').click(), lk); await f.evaluate(i => __root.querySelectorAll('.menu .forms button')[i].click(), i); await f.waitForTimeout(500); };
+  { const c = await mid('.kr .b', 1); await f.mouse.move(...c); await f.mouse.down(); await f.waitForTimeout(600); await f.mouse.up(); await f.waitForTimeout(150); }
+  ok('a held button starts moving them', await f.evaluate(() => __root.querySelectorAll('.spare .b').length) === 4 && await at() === 0); await shot('edit');
+  await drag(await mid('.kr>.b', 0), await mid('.spare .b', 0)); await f.mouse.up(); await f.waitForTimeout(200);
+  const keys = (await posted(f, 'ytm-shell')).pop(); ok('and they trade places', keys && keys.k === 'keys' && keys.v === 'repeat,prev,back10,play,next,like', keys);
+  await f.evaluate(() => __root.querySelector('.spare .done').click()); await f.waitForTimeout(100); ok('until done', await f.evaluate(() => !__root.querySelector('.spare')));
+  { const c = await mid('.cover.big'); await drag(c, [c[0] - 160, c[1]]); await f.mouse.up(); await f.waitForTimeout(700); ok('a thrown cover is the next song', await at() === 1, await at()); }
+  await form(2); ok('the menu picks a form', (await posted(f, 'ytm-shell')).pop().v === 'shelf' && await f.evaluate(() => !!__root.querySelector('.v-shelf')));
+  { const c = await mid('.cf'); await drag(c, [c[0] - 320, c[1]]); await shot('shelf-drag'); await f.mouse.up(); await f.waitForTimeout(1200); ok('the shelf plays what is pulled to the middle', await at() >= 2, await at()); await shot('shelf-2'); }
+  await form(3); { const r = await f.evaluate(() => { const r = __root.querySelector('.big1').getBoundingClientRect(); return [r.x, r.y + r.height / 2, r.width]; }); await drag([r[0] + 20, r[1]], [r[0] + r[2] / 2, r[1]]); await f.mouse.up(); await f.waitForTimeout(300); const t = (await f.evaluate(() => where())).t; ok('the poster winds', Math.abs(t - 107) < 4, t); await shot('poster-long'); }
+  await form(1); { const c = await mid('.lw'); const t0 = (await f.evaluate(() => where())).t; await drag(c, [c[0], c[1] - 150]); await shot('words-drag'); await f.mouse.up(); await f.waitForTimeout(300); const t = (await f.evaluate(() => where())).t; ok('the lyrics wind', t > t0 + 5, [t0, t]); }
+  await form(4); await f.evaluate(() => __root.querySelectorAll('.pp .tab')[1].click()); await f.evaluate(() => __root.querySelectorAll('.hdr .b')[3].click()); await f.waitForTimeout(400); await shot('gate-queue'); ok('volume in its own pane', await f.evaluate(() => !__root.querySelector('.vp').hidden));
+  await f.evaluate(() => { __root.querySelectorAll('.hdr .b')[3].click(); __shell({ t: 'ytm', look: 'shell', sleep: 30, shell: { form: 'cover', back: 'live', shape: 'disc', side: 'both', seek: 'wave', hide: true, keys: 'back10,play,next,timer' } }); }); await f.waitForTimeout(600); await shot('settings');
+  ok('settings show at once', await f.evaluate(() => __root.querySelectorAll('.kr .b').length === 4 && !!__root.querySelector('.r-disc') && __root.querySelectorAll('.both .qrow').length === 5 && __root.querySelector('.k-timer').classList.contains('on')));
+  await f.waitForTimeout(5600); ok('left alone, the buttons step aside', await f.evaluate(() => __root.querySelector('.stage').classList.contains('idle'))); await f.mouse.move(300, 300); await f.waitForTimeout(100); ok('and come back', await f.evaluate(() => !__root.querySelector('.stage').classList.contains('idle'))); await see(f);
   if (LANG === 'uk') ok('every word is translated', Object.keys(missing).length === 0, Object.keys(missing));
   await browser.close();
   console.log(JSON.stringify({ lang: LANG, checks: Object.keys(res).length, errors }));

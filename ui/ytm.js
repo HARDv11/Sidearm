@@ -50,6 +50,7 @@ function ytmSkin() {
     repeat: '-M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3', again: '-M4.5 12a7.5 7.5 0 1 0 2.4-5.5M7 2.8v4h4',
     search: '-M20 20l-4-4M17.5 11a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0', library: '-M5 4v16M10 4v16M15 5l4 15', home: '-M4 11l8-7 8 7v9h-5v-6H9v6H4z',
     explore: '-M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM15.5 8.5l-2 5-5 2 2-5z', down: '-M5 9l7 7 7-7', mini: '-M3.5 5h17v13h-17zM11.5 11h7v5h-7z',
+    back10: '-M4.5 12a7.5 7.5 0 1 0 2.4-5.5M7 2.8v4h4', timer: '-M12 6a7.5 7.5 0 1 0 0 15a7.5 7.5 0 0 0 0-15zM12 9.5v4l2.5 1.5M9.5 3h5', link: '-M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17',
     looks: '-M4 6h10M18 6h2M4 12h3M11 12h9M4 18h8M16 18h4M16 4v4M9 10v4M14 16v4'
   };
   function icon(name, size) {
@@ -298,7 +299,7 @@ function ytmSkin() {
         var g = c.getContext('2d', { willReadFrequently: true });
         g.drawImage(im, 0, 0, n, n);
         col = palette(g.getImageData(0, 0, n, n).data);
-        paint();
+        paint(); softCover(im);
       } catch (e) {}
     };
     im.src = url.replace(/=w\d+-h\d+/, '=w120-h120');
@@ -589,8 +590,8 @@ function ytmSkin() {
   }
 
   /** Lyrics, the queue (drag to sort, × to drop) and similar songs: in the shell beside the player, in the others a drawer. */
-  function sidePanel() {
-    var ly = lyricsBox(), list = el('div', 'list'), sims = el('div', 'list'), tabs = {}, pages = { lyrics: ly, queue: list, related: sims }, qKey = '', drag = null;
+  function sidePanel(words) {
+    var ly = words ? words() : lyricsBox(), list = el('div', 'list'), sims = el('div', 'list'), tabs = {}, pages = { lyrics: ly, queue: list, related: sims }, qKey = '', drag = null;
     function pick(k) {
       tab = k;
       for (var x in tabs) { tabs[x].setAttribute('aria-selected', x === k); pages[x].hidden = x !== k; }
@@ -669,12 +670,12 @@ function ytmSkin() {
     };
   }
   /** The same panel for the looks without room for it: slides up over them. */
-  function drawer() {
-    var side = sidePanel(), node = el('div', 'drawer glass', [side.node, btn('close', 'Close', function () { d.open(false); }, 'shut', 16)]), d;
+  function drawer(words) {
+    var side = sidePanel(words), node = el('div', 'drawer glass', [side.node, btn('close', 'Close', function () { d.open(false); }, 'shut', 16)]), d;
     node.hidden = true;
     node.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); d.open(false); } });
     return d = {
-      node: node, btn: btn('list', 'Lyrics and queue', function () { d.open(node.hidden); }, 'dim', 19),
+      node: node, pick: side.pick, btn: btn('list', 'Lyrics and queue', function () { d.open(node.hidden); }, 'dim', 19),
       open: function (on) { node.hidden = !on; d.btn.classList.toggle('on', on); if (on) { if (tab === 'lyrics') tab = 'queue'; side.track(); } },
       track: function () { if (!node.hidden) side.track(); }, lyrics: function () { if (!node.hidden) side.lyrics(); },
       related: function () { if (!node.hidden) side.related(); }, tick: function () { if (!node.hidden) side.tick(); }
@@ -690,56 +691,7 @@ function ytmSkin() {
     } };
   }
 
-  // ───────────── A · the shell ─────────────
-
-  function lookShell() {
-    var input = el('input', '', null, { placeholder: L('Song, album, artist'), 'aria-label': L('Search'), type: 'text', spellcheck: 'false', autocomplete: 'off', on: { input: function () { ask(); }, focus: function () { ask(); }, blur: function () { setTimeout(function () { hints.hidden = true; }, 150); },
-      keydown: function (e) {
-        if (e.key !== 'Escape') e.stopPropagation(); else if (!hints.hidden) { e.stopPropagation(); hints.hidden = true; return; }
-        var d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-        if (d && !hints.hidden) { e.preventDefault(); var c = hints.children, at = Array.prototype.indexOf.call(c, hints.querySelector('.hot')); if (c[at]) c[at].classList.remove('hot'); at = (at + d + c.length + (at < 0 && d < 0 ? 1 : 0)) % c.length; c[at].classList.add('hot'); input.value = c[at].textContent; }
-        if (e.key === 'Enter') search(input.value);
-      } } });
-    var hints = el('div', 'hints glass'), askTimer = 0, askSeq = 0;
-    hints.hidden = true;
-    function search(q) { q = q.trim(); if (!q) return; hints.hidden = true; askSeq++; input.blur(); go({ searchEndpoint: { query: q } }, '/search?q=' + encodeURIComponent(q)); }
-    function ask() {
-      clearTimeout(askTimer);
-      var q = input.value.trim(), n = ++askSeq;
-      if (!q) { hints.hidden = true; return; }
-      askTimer = setTimeout(function () {
-        api('music/get_search_suggestions', { input: q }).then(function (r) {
-          if (n !== askSeq || root.activeElement !== input) return;
-          hints.textContent = '';
-          all(r, 'searchSuggestionRenderer', []).slice(0, 7).forEach(function (x) {
-            var t = runs(x.suggestion);
-            if (t) hints.append(el('button', '', [icon('search', 14), el('span', '', null, { text: t })], { type: 'button', on: { pointerdown: function (e) { e.preventDefault(); search(t); } } }));
-          });
-          hints.hidden = !hints.children.length;
-        }).catch(function () {});
-      }, 140);
-    }
-    var cover = el('div', 'cover big'), title = el('div', 't'), sub = el('div', 's'), heart = btn('heart', 'Like', like, 'heart'), ex = extras();
-    var line = songSlider(), a = el('span'), b = el('span'), play = btn('play', 'Play or pause', toggle, 'play', 28), vol = volBar(), side = sidePanel();
-    wheelVolume(cover);
-    var node = el('div', 'shell', [
-      el('div', 'top', [el('div', 'find', [el('label', '', [icon('search', 16), input]), hints]), btn('library', 'Library', function () { go({ browseEndpoint: { browseId: 'FEmusic_library_landing' } }, '/library'); }, 'round', 17)]),
-      el('div', 'left', [cover, el('div', 'name', [el('div', 'two', [title, sub]), ex.film, heart]), line, el('div', 'times', [a, b]),
-        el('div', 'keys', [ex.shuffle, btn('prev', 'Previous', prev, '', 26), play, btn('next', 'Next', next, '', 26), ex.repeat]), vol]),
-      side.node
-    ]);
-    return {
-      node: node,
-      track: function () { put(title, tk.title || L('Loading…')); put(sub, tk.artist + (tk.album && tk.album !== tk.title ? ' \u00B7 ' + tk.album : '')); side.track(); },
-      lyrics: side.lyrics, related: side.related,
-      tick: function () {
-        line.update(); put(a, time(shown())); put(b, time(dur())); vol.update(); ex.tick();
-        play.icon.setIcon(playing() ? 'pause' : 'play');
-        heart.classList.toggle('on', liked());
-        side.tick();
-      }
-    };
-  }
+  /*SIDEARM_YTM_SHELL*/
 
   // ───────────── C · the scope ─────────────
 
@@ -1021,6 +973,9 @@ function ytmSkin() {
     menu = el('div', 'menu glass', [['shell', 'Shell'], ['scope', 'Scope'], ['cinema', 'Cinema'], ['radio', 'Cassette deck'], ['off', 'Plain YouTube Music']].map(function (x) {
       return el('button', '', null, { type: 'button', role: 'menuitemradio', 'aria-checked': look === x[0], text: L(x[1]), on: { click: function () { menu.remove(); menu = null; if (x[0] !== look) post({ t: 'ytm-look', v: x[0] }); setLook(x[0]); if (x[0] !== 'off') togglePage(true); } } });
     }), { role: 'menu' });
+    if (look === 'shell' && shownAs === 'player') menu.children[0].after(el('div', 'forms', SH_FORMS.map(function (x) {
+      return el('button', '', null, { type: 'button', role: 'menuitemradio', 'aria-checked': sh.form === x[0], text: L(x[1]), on: { click: function () { menu.remove(); menu = null; shellSet('form', x[0]); } } });
+    }).concat(el('button', 'mv', null, { type: 'button', role: 'menuitem', text: L('Move the buttons'), on: { click: function () { menu.remove(); menu = null; view.edit(); } } }))));
     root.append(menu);
   }
   function setLook(v) {
@@ -1078,7 +1033,7 @@ function ytmSkin() {
     if (want === 'player') {
       if (!view) {
         view = { shell: lookShell, scope: lookScope, cinema: lookCinema, radio: lookRadio }[look]();
-        stage.textContent = '';
+        stage.textContent = ''; stage.classList.remove('idle'); stage.classList.toggle('own', !!view.own);
         stage.append(el('div', 'back'), view.node, el('div', 'tools', [btn('looks', 'Looks', openMenu, '', 16), btn('mini', 'Mini-player over the game', mini, '', 16), btn('down', 'Back to the pages', function () { togglePage(false); }, '', 16)]));
         stage.append(adChip = el('div', 'adchip', null, { text: L('An ad is on, the music comes right after') }));
         adChip.hidden = true;
@@ -1193,14 +1148,12 @@ function ytmSkin() {
     '.row .pic{width:48px;height:48px;border-radius:6px;background:#2b2f3a center/cover;flex-shrink:0}.row b,.row small{display:block}.row b{font-weight:400;font-size:15.5px}.row small{font-size:13.5px;color:rgba(255,255,255,.72)}.row em{font:var(--num);color:rgba(255,255,255,.68)}',
     '.qrow{position:relative;display:flex;align-items:center;margin-bottom:2px;border-radius:9px;transition:transform .14s}.qrow .row{flex:1;min-width:0;padding-left:4px}.qrow .b{width:30px;height:44px;border-radius:7px;color:rgba(255,255,255,.5)}.qrow .grip{cursor:grab;touch-action:none}.qrow .b:hover{color:#fff}.qrow .drop{opacity:0}.qrow:hover .drop,.qrow .drop:focus-visible{opacity:1}.qrow.lift{z-index:3;transition:none;background:rgba(40,42,52,.96);box-shadow:0 10px 30px rgba(0,0,0,.5)}.qrow.lift .grip{cursor:grabbing}',
     '.drawer{position:absolute;left:10px;right:10px;bottom:10px;top:max(70px,24%);z-index:7;border-radius:18px;display:flex;flex-direction:column;animation:up .2s ease-out;overflow:hidden}.drawer .tabs{padding:6px 50px 0 12px}.drawer .shut{position:absolute;right:8px;top:7px;width:34px;height:34px}',
-    // A
-    '.shell{height:100%;display:flex;flex-direction:column}.shell .top{display:flex;gap:8px;padding:9px 116px 0 14px;position:relative;z-index:4}.find{position:relative;flex:1;min-width:0;height:40px}.find label{height:40px;display:flex;align-items:center;gap:8px;padding:0 13px;background:rgba(0,0,0,.36);border:1px solid rgba(255,255,255,.14);border-radius:20px}',
+    // shared: search, the row of buttons, the panel with tabs
+    '.find{position:relative;height:40px}.find label{height:40px;display:flex;align-items:center;gap:8px;padding:0 13px;background:rgba(0,0,0,.36);border:1px solid rgba(255,255,255,.14);border-radius:20px}',
     '.find input{width:100%;min-width:0;border:0;background:none;outline:none;color:#fff;font:15px SidearmText,"Segoe UI",sans-serif}.find input::placeholder{color:rgba(255,255,255,.68)}.find:focus-within label{border-color:var(--sm-c1)}.hints{position:absolute;left:0;right:0;top:46px;padding:6px;border-radius:16px;background:rgba(22,23,30,.88)}.hints button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;font-size:15px}.hints button:hover,.hints .hot{background:rgba(255,255,255,.12)}.hints svg{opacity:.6;flex-shrink:0}',
-    '.shell .cover.big{--side:min(100%,40vh);width:var(--side);aspect-ratio:1/1;transition:width .35s cubic-bezier(.2,.8,.2,1),aspect-ratio .35s cubic-bezier(.2,.8,.2,1),background-image .35s;margin:14px auto;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.1)}.shell .cover.film{width:min(100%,71vh);aspect-ratio:var(--ar,16/9)}.shell .name{display:flex;align-items:center;gap:8px}.shell .t{font-size:24px;line-height:1.25;font-weight:700}.shell .s{color:rgba(255,255,255,.8);font-size:15.5px;margin-top:2px}',
-    '.shell .left{padding:0 22px}.shell .left>.sl{margin-top:8px}.keys{display:flex;align-items:center;justify-content:center;gap:16px}.shell .keys{padding:0}.shell .keys .b:not(.play){width:46px;height:46px}.shell .volume{max-width:300px;margin:2px auto 6px}',
+    '.keys{display:flex;align-items:center;justify-content:center;gap:16px}',
     '.right{flex:1;min-height:0;display:flex;flex-direction:column}.tabs{display:flex;gap:6px;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.14)}.tab{height:40px;padding:0 12px;border-bottom:2px solid transparent;color:rgba(255,255,255,.76);font:700 13px var(--lab);letter-spacing:.12em;text-transform:uppercase}.tab[aria-selected=true]{color:#fff;border-color:#fff}',
-    '@media(max-height:700px){.shell .cover.big{--side:min(100%,30vh);margin:10px auto}.b.play{width:54px;height:54px}}@media(max-height:560px) and (max-width:859px){.shell .cover.big{--side:72px;margin:8px 0}.shell .left{display:grid;grid-template-columns:84px 1fr;align-items:center}.shell .left>*{grid-column:1/-1}.shell .left>.cover{grid-column:1}.shell .left>.name{grid-column:2;grid-row:1}}',
-    '@media(min-width:860px){.shell{display:grid;grid-template:auto 1fr/minmax(360px,48%) 1fr}.shell .top{grid-column:1/-1}.shell .left{align-self:center;padding:0 40px}.shell .cover.big{--side:min(100%,calc(100vh - 350px),620px)}.shell .right{padding-top:8px}.ly p{font-size:20px}.ly.timed p.now{font-size:29px}}',
+    '@media(max-height:700px){.b.play{width:54px;height:54px}}@media(min-width:860px){.ly p{font-size:20px}.ly.timed p.now{font-size:29px}}',
     // C
     '.sc{height:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:0 18px 14px;overflow-y:auto;scrollbar-width:none}.hud{display:flex;gap:18px;padding:20px 100px 0 0;font:var(--num);font-size:13px;letter-spacing:.04em;color:rgba(255,255,255,.82);white-space:nowrap}.live{color:var(--sm-c3)}',
     '.scope{position:relative;width:min(100%,56vh,600px);aspect-ratio:1;margin:0 auto;flex-shrink:0}.scope .ring{position:absolute;inset:0;width:100%;height:100%;fill:none;z-index:1}.ticks{stroke:rgba(255,255,255,.32);stroke-width:1.4}.rail{stroke:rgba(255,255,255,.12);stroke-width:5}.arc{stroke:var(--sm-c1);stroke-width:5;stroke-linecap:round}.dot{fill:#fff;stroke:var(--sm-c1);stroke-width:3;cursor:grab;pointer-events:all}.hit{stroke:transparent;stroke-width:26;pointer-events:stroke;cursor:pointer;touch-action:none}',
@@ -1235,12 +1188,12 @@ function ytmSkin() {
     '.dock{position:absolute;left:8px;right:8px;bottom:8px;border-radius:16px;background:linear-gradient(100deg,var(--sm-c1a),var(--sm-c2a)),rgba(20,21,27,.72)}.dock .prog{position:absolute;left:14px;right:14px;top:-11px;z-index:1}',
     '.song{display:flex;align-items:center;gap:8px;padding:12px 12px 9px}.song .volume{width:150px}@media(max-width:600px){.song .volume{display:none}}.song .cover{width:54px;height:54px;border-radius:8px;flex-shrink:0}.song b,.song small{display:block}.song b{font-size:16px}.song small{font-size:13.5px;color:rgba(255,255,255,.8)}.song .two{padding:0 4px}.song .play{width:44px;height:44px;box-shadow:none}',
     '.nav{display:flex;background:rgba(0,0,0,.28);border-radius:0 0 15px 15px;overflow:hidden}.nav .nv{flex:1;height:38px;width:auto;border-radius:0;display:flex;align-items:center;justify-content:center;gap:7px;font:700 13px SidearmLabel,Jost,sans-serif;letter-spacing:.02em;color:rgba(255,255,255,.85)}.nav .nv:hover{background:rgba(255,255,255,.1)}@media(max-width:430px){.nav .nv span{display:none}}',
-    '.menu{position:absolute;right:12px;top:50px;z-index:5;padding:6px;border-radius:14px;background:rgba(22,23,30,.82);display:grid;font:15px SidearmText,Bitter,"Segoe UI",sans-serif}.menu button{padding:10px 16px 10px 32px;border-radius:9px;font-size:15px;position:relative}.menu button:hover{background:rgba(255,255,255,.1)}.menu [aria-checked=true]:before{content:"";position:absolute;left:12px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--sm-c1)}.dock:not([hidden])~.menu,.backb:not([hidden])~.menu{top:auto;bottom:150px}.backb{position:absolute;right:16px;bottom:88px;pointer-events:auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 15px;border-radius:19px;color:#fff;font:700 13px SidearmLabel,Jost,"Segoe UI",sans-serif}.backb:hover{background:rgba(50,52,64,.85)}',
+    '.menu{position:absolute;right:12px;top:50px;z-index:5;padding:6px;border-radius:14px;background:rgba(22,23,30,.82);display:grid;font:15px SidearmText,Bitter,"Segoe UI",sans-serif}.menu button{padding:10px 16px 10px 32px;border-radius:9px;font-size:15px;position:relative}.forms{display:grid}.forms button{padding:7px 16px 7px 48px;color:rgba(255,255,255,.85)}.menu .forms [aria-checked=true]:before{left:30px;top:12px}.menu button:hover{background:rgba(255,255,255,.1)}.menu [aria-checked=true]:before{content:"";position:absolute;left:12px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--sm-c1)}.dock:not([hidden])~.menu,.backb:not([hidden])~.menu{top:auto;bottom:150px}.backb{position:absolute;right:16px;bottom:88px;pointer-events:auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 15px;border-radius:19px;color:#fff;font:700 13px SidearmLabel,Jost,"Segoe UI",sans-serif}.backb:hover{background:rgba(50,52,64,.85)}',
     '.adchip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;padding:7px 14px;border-radius:10px;background:rgba(17,20,22,.94);font-size:13px;white-space:nowrap}',
     '.note{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:6;max-width:88%;padding:8px 14px;border-radius:10px;background:rgba(17,20,22,.94);border:1px solid var(--sm-c1);font-size:13px;pointer-events:none}',
     '@keyframes up{from{opacity:0;transform:translateY(24px)}}@keyframes turn{to{transform:rotate(360deg)}}@keyframes rise{from{opacity:.4;transform:translateY(8px)}}',
     ':host(.still) *{animation:none!important;transition:none!important}'
-  ].join('\n');
+  ].join('\n') + '\n' + SHELL_CSS;
 
   // YouTube Music's own pages, recolored: the cover's colors behind them, no side rail in a narrow window, room for the dock
   var PAGE_CSS = [
@@ -1271,6 +1224,8 @@ function ytmSkin() {
       if ('queue' in m && queueOn !== !!m.queue) { queueOn = !!m.queue; queueSent = ''; }
       if ('mini' in m && miniOn !== !!m.mini) { miniOn = !!m.mini; lyrSent = stateSent = ''; loadLyrics(); }
       if ('levels' in m) levelsOn = !!m.levels;
+      if ('sleep' in m && sleepMin !== m.sleep) { sleepMin = m.sleep; if (shownAs === 'player') note(sleepMin ? L('Pause in {1} min', sleepMin) : L('Sleep timer is off')); }
+      if (m.shell && shellCfg(m.shell) && view && view.render) view.render();
       shellLevels();
       if (m.look && m.look !== look) setLook(m.look); else arrange();
     },

@@ -52,6 +52,19 @@ namespace Sidearm
         public string islandAnimCopied { get; set; }
         public string islandAnimTimer { get; set; }
         public string ytmLook { get; set; }        // 1.0: YouTube Music: shell, scope, cinema, radio or off (the site as it is)
+        public string shForm { get; set; }         // 1.0: the shell look (ui/ytm-shell.js): its form, background, the cover's shape, what's beside it, the poster's ink, the gatefold's paper, record and vinyl, the line to seek by, the buttons in their order
+        public string shBack { get; set; }
+        public string shShape { get; set; }
+        public string shSide { get; set; }
+        public bool shCenter { get; set; }
+        public string shInk { get; set; }
+        public string shPaper { get; set; }
+        public string shDisc { get; set; }
+        public string shVinyl { get; set; }
+        public string shSeek { get; set; }
+        public bool shHide { get; set; }
+        public int shSize { get; set; }
+        public string shKeys { get; set; }
         public string miniLook { get; set; }       // 1.0: the mini-player over the game: one of MiniPaint.Looks
         public string miniPlaces { get; set; }     // 1.0: where each look was dragged to, "compact:x,y;vinyl:x,y"
         public string miniForm { get; set; }       // 1.0: the record: sleeve, tray, deck, disc
@@ -240,6 +253,7 @@ namespace Sidearm
             claudeOpenIn = "app"; // app = Claude desktop app, tab = a Sidearm tab, browser = your default browser
             theme = "dark";
             motion = "auto"; sounds = true; soundVolume = 60; island = true; islandAnim = "morph";
+            shForm = "cover"; shBack = "cover"; shShape = "round"; shSide = "words"; shInk = "dark"; shPaper = "cream"; shDisc = "peek"; shVinyl = "tint"; shSeek = "line"; shHide = true; shSize = 100; shKeys = ShKeys0;
             ytmLook = "shell"; miniLook = "compact"; miniPlaces = ""; miniPin = true;
             miniForm = "sleeve"; miniWax = "tint"; miniShow = "hover"; miniSide = "auto"; miniDisc = 187; miniEdge = true;
             pillForm = "caps"; pillTone = "cover"; pillSeek = "bg"; pillEnd = PillStyle.End0; pillMain = PillStyle.Main0; pillMore = PillStyle.More0; pillNext = true; pillSize = 100; back10Hotkey = "";
@@ -374,6 +388,8 @@ namespace Sidearm
 
         /// <summary>1.0: the island panel's opening animations: two plain ones and the six extras (Settings → Feel).</summary>
 
+        internal const string ShKeys0 = "shuffle,prev,back10,play,next,like"; internal const int ShKeysMax = 7;
+        internal static readonly string[] ShKeys = { "prev", "back10", "play", "next", "like", "shuffle", "repeat", "timer", "link", "ghost" };
         public static readonly string[] YtmLooks = { "shell", "scope", "cinema", "radio", "off" };
         public static readonly string[] IslandAnims = { "morph", "holster", "seal", "scroll", "shell", "ink", "lock", "crt" };
 
@@ -476,6 +492,7 @@ namespace Sidearm
             s.soundVolume = Math.Max(0, Math.Min(100, s.soundVolume));
             if (s.islandAnim != "holster") s.islandAnim = "morph"; // the panel: morph or holster; the extras belong to events
             if (Array.IndexOf(YtmLooks, s.ytmLook) < 0) s.ytmLook = "shell";
+            string sa = s.shKeys ?? ShKeys0, sb = ""; PillStyle.Fix(ref sa, ref sb, 0, ShKeysMax, ShKeys); s.shKeys = sa; s.shSize = s.shSize == 0 ? 100 : Math.Max(80, Math.Min(140, s.shSize));
             if (s.miniLook == "expanded") { s.miniLook = "compact"; s.cmpForm = "tile"; s.cmpW = 23; s.cmpH = 22; } // the tile pulled bigger is what it was
             if (Array.IndexOf(MiniPaint.Looks, s.miniLook) < 0) s.miniLook = "compact";
             if (Array.IndexOf(MiniPaint.Forms, s.miniForm) < 0) s.miniForm = "sleeve";
@@ -605,7 +622,8 @@ namespace Sidearm
         }
 
         // settings that hold one of a few words: the first is the default
-        static readonly object[] Picks = { "markForm", PillStyle.MarkForms, "markTone", PillStyle.Tones, "markPeek", PillStyle.Peeks, "markPaper", PillStyle.NotePapers, "markSay", PillStyle.Says, "cmpForm", PillStyle.CmpForms, "cmpTone", PillStyle.Tones, "cmpPaper", PillStyle.Papers, "cmpBody", PillStyle.Bodies, "cmpRing", PillStyle.RingDoes, "subsForm", PillStyle.SubForms, "subsTone", PillStyle.SubTones, "subsInk", PillStyle.Inks, "subsFont", PillStyle.Fonts, "subsAlign", PillStyle.Aligns, "subsGap", PillStyle.Gaps, "subsHit", PillStyle.Hits, "casForm", PillStyle.CasForms, "casShell", PillStyle.Shells, "casLabel", PillStyle.Labels, "casWin", PillStyle.Wins,
+        static readonly object[] Picks = { "shForm", new[] { "cover", "words", "shelf", "poster", "gate" }, "shBack", new[] { "cover", "live", "one", "black" }, "shShape", new[] { "round", "sharp", "disc" }, "shSide", new[] { "words", "queue", "both", "none" }, "shInk", new[] { "dark", "two" }, "shPaper", PillStyle.Papers, "shDisc", new[] { "peek", "lie" }, "shVinyl", new[] { "tint", "black" }, "shSeek", new[] { "line", "wave", "fat" },
+            "markForm", PillStyle.MarkForms, "markTone", PillStyle.Tones, "markPeek", PillStyle.Peeks, "markPaper", PillStyle.NotePapers, "markSay", PillStyle.Says, "cmpForm", PillStyle.CmpForms, "cmpTone", PillStyle.Tones, "cmpPaper", PillStyle.Papers, "cmpBody", PillStyle.Bodies, "cmpRing", PillStyle.RingDoes, "subsForm", PillStyle.SubForms, "subsTone", PillStyle.SubTones, "subsInk", PillStyle.Inks, "subsFont", PillStyle.Fonts, "subsAlign", PillStyle.Aligns, "subsGap", PillStyle.Gaps, "subsHit", PillStyle.Hits, "casForm", PillStyle.CasForms, "casShell", PillStyle.Shells, "casLabel", PillStyle.Labels, "casWin", PillStyle.Wins,
             "stripForm", PillStyle.StripForms, "stripTone", PillStyle.Tones, "stripSeek", PillStyle.StripSeeks, "stripText", PillStyle.StripTexts, "stripRound", PillStyle.Rounds,
             "earForm", PillStyle.EarForms, "earOut", PillStyle.EarOuts, "earTone", PillStyle.Tones, "earSeek", PillStyle.EarSeeks, "earIdle", PillStyle.EarIdles };
 

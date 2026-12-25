@@ -256,7 +256,7 @@ namespace Sidearm
             {
                 key = pageKey, // 0.9.8: what the page script signs its messages with (see OnContentMessage)
                 lookup = S.lookup,
-                ytmLook = S.ytmLook, motion = MotionLevel, miniOn = miniOn, // 1.0: ui/ytm.js
+                ytmLook = S.ytmLook, ytmShell = ShellCfg(), motion = MotionLevel, miniOn = miniOn, // 1.0: ui/ytm.js
                 ytAds = S.youtubeAds && S.adblock && !UblockOn,
                 dbl = S.lookupOnDoubleClick,
                 adblock = S.adblock,
@@ -626,6 +626,9 @@ namespace Sidearm
                     foreach (var y in EveryTab.Where(IsYtm)) { y.ZoomHost = null; ApplySiteZoom(y); }
                     RefreshInjection();
                     PushYtm();
+                    break;
+                case "shForm": case "shBack": case "shShape": case "shSide": case "shCenter": case "shInk": case "shPaper": case "shDisc": case "shVinyl": case "shSeek": case "shHide": case "shSize": case "shKeys":
+                    RefreshInjection(); PushYtm();
                     break;
                 case "miniLook": case "miniSubs": case "miniPulse": case "miniArc":
                     if (key == "miniLook") ApplyMiniLook(); else { UpdateMini(); PushYtm(); }

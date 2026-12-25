@@ -45,7 +45,10 @@ namespace Sidearm
             else if (miniByHolster) { miniByHolster = false; SetMini(false); }
         }
 
-        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas" || S.miniLook == "subs" || S.miniLook == "compact" || S.miniLook == "tab") }; }
+        /// <summary>The shell look as it's set (ui/ytm-shell.js).</summary>
+        object ShellCfg() { return new { form = S.shForm, back = S.shBack, shape = S.shShape, side = S.shSide, center = S.shCenter, ink = S.shInk, paper = S.shPaper, disc = S.shDisc, vinyl = S.shVinyl, seek = S.shSeek, hide = S.shHide, size = S.shSize, keys = S.shKeys }; }
+
+        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, shell = ShellCfg(), sleep = musicSleepMin, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas" || S.miniLook == "subs" || S.miniLook == "compact" || S.miniLook == "tab") }; }
 
         /// <summary>Every open YouTube Music tab: the look, and whether the mini-player needs its lyrics and loudness.</summary>
         void PushYtm() { foreach (var t in EveryTab.Where(IsYtm).ToList()) if (t.View != null) PostToContent(t, YtmConfig()); }
@@ -69,6 +72,15 @@ namespace Sidearm
                     ApplySetting("ytmLook");
                     PushSettingsSnapshot();
                     if (v == "off") Toast("Plain YouTube Music. The looks are in Settings \u2192 Music", "Settings", "settings");
+                    break;
+                case "ytm-shell": // picked on the page: which form, and the order of its buttons
+                    string sk = Json.Str(m, "k") == "form" ? "shForm" : Json.Str(m, "k") == "keys" ? "shKeys" : null;
+                    if (sk == null || !S.Set(sk, Trim(Json.Str(m, "v") ?? "", 120))) return;
+                    SaveSettingsSoon(); ApplySetting(sk); PushSettingsSnapshot();
+                    break;
+                case "ytm-do": // the shell's buttons the page can't do itself
+                    string ask = Json.Str(m, "v"), song = Json.Str(m, "id") ?? "";
+                    if (ask == "timer") NextSleep(); else if (ask == "link" && song.Length > 0 && song.Length < 40) CopyMusicLink("https://music.youtube.com/watch?v=" + Uri.EscapeDataString(song));
                     break;
                 case "ytm-lyrics": x.LyricsId = Json.Str(m, "id") ?? ""; x.Offset = Clamp(Json.Num(m, "off", 0), -10, 10); x.Lines = ReadLines(m); UpdateMini(); break;
                 case "ytm-state":
@@ -174,9 +186,9 @@ namespace Sidearm
         void NextSleep()
         {
             musicSleepMin = musicSleepMin == 0 ? 15 : musicSleepMin == 15 ? 30 : musicSleepMin == 30 ? 60 : 0;
-            if (musicSleep == null) { musicSleep = new System.Windows.Forms.Timer(); musicSleep.Tick += (s, e) => { musicSleep.Stop(); musicSleepMin = 0; Log.Info("Sleep timer: paused"); var x = NowPlaying; if (x != null && x.Playing) OnMediaCommand(new Dictionary<string, object> { { "a", "pause" } }); UpdateMini(); }; }
+            if (musicSleep == null) { musicSleep = new System.Windows.Forms.Timer(); musicSleep.Tick += (s, e) => { musicSleep.Stop(); musicSleepMin = 0; PushYtm(); Log.Info("Sleep timer: paused"); var x = NowPlaying; if (x != null && x.Playing) OnMediaCommand(new Dictionary<string, object> { { "a", "pause" } }); UpdateMini(); }; }
             musicSleep.Stop(); if (musicSleepMin > 0) { musicSleep.Interval = musicSleepMin * 60000; musicSleep.Start(); }
-            UpdateMini();
+            UpdateMini(); PushYtm();
         }
 
         const int Back10HotkeyId = 0x5A20;
@@ -395,6 +407,8 @@ namespace Sidearm
             if (old != null) old.Dispose();
         }
 
+        void CopyMusicLink(string link) { try { Clipboard.SetText(link); Toast("Link copied", null, null); } catch (Exception) { } }
+
         void OnMiniCommand(string op, double v)
         {
             var x = NowPlaying;
@@ -412,7 +426,7 @@ namespace Sidearm
                 case "link":
                     var lt = MiniTab(); YtmInfo ly = null; if (lt == null) return; if (IsYtm(lt)) ytm.TryGetValue(lt.Id, out ly);
                     string link = ly != null && ly.Id.Length > 0 ? "https://music.youtube.com/watch?v=" + Uri.EscapeDataString(ly.Id) : ForClipboard(lt.Url);
-                    try { Clipboard.SetText(link); Toast("Link copied", null, null); } catch (Exception) { }
+                    CopyMusicLink(link);
                     break;
                 case "menu": BeginInvoke(new Action(ShowMiniMenu)); break;
                 case "back": if (x != null) BackToMusic(x.TabId); break;

@@ -29,7 +29,8 @@ UPDATING
 NEW IN 1.0
   YouTube Music         music.youtube.com gets Sidearm's own player: cover, lyrics that follow the song, the queue
                         you can sort by dragging, the video. The looks button in the top corner: Shell, Scope, Cinema,
-                        Cassette deck, or the site as it is (also in Settings -> Music)
+                        Cassette deck, or the site as it is (also in Settings -> Music). The shell comes in five
+                        forms: the cover, the lyrics, a shelf of covers, a poster and a gatefold record
   Mini-player           the music over your game: swipe the island down, or tray icon -> Mini-player. Drag it
                         anywhere, the wheel is the volume, right-click for ten looks (subtitles, the pulse and the
                         arc can come along with any of them), it stays over other windows, the record
