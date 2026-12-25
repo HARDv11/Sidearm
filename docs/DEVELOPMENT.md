@@ -6,7 +6,7 @@ Sidearm is a pocket browser for Windows that you draw over a borderless game wit
 
 Sidearm is a small, always-on-top browser window for quick lookups mid-game. It doesn't replace your main browser: it's what you reach for when opening that browser would mean alt-tabbing out of a match. Tagline, used on the start page and tray: *Switching to your sidearm is faster than opening a browser.*
 
-It is a C# WinForms shell around Microsoft's WebView2 (the Chromium engine built into Windows), with every visible surface written in plain HTML, CSS and JavaScript. **Current version: 0.9.7 · Recon** (Розвідка in Ukrainian).
+It is a C# WinForms shell around Microsoft's WebView2 (the Chromium engine built into Windows), with every visible surface written in plain HTML, CSS and JavaScript. **Current version: 0.9.9 · Recon** (Розвідка in Ukrainian).
 
 **Non-negotiables**
 
@@ -247,6 +247,8 @@ Each of these cost a build to learn. Read them before changing the area they tou
 - **The drawing page keeps the screenshot as an `<img>`, the ink on one canvas (0.9.5).** The ink canvas is capped at 16 million pixels (a long page draws at lower resolution on screen); copying, saving and sending re-draw every item at full size, so the result is always sharp. The eraser only takes ink away (its own layer).
 - **Esc on Sidearm's own pages (0.9.5).** `inject.js` holsters on Esc unless the page already handled it (`defaultPrevented`). Its listener is on `window`, so a page that wants Esc listens on `document` (it runs first) and calls `preventDefault`.
 - **Embeds want a parent page.** YouTube refuses an embed opened as the top page (no referrer) and Twitch needs `parent=`, so the pop-out loads them inside `ui/pop.html`.
+
+- **The engine changes the zoom too (0.9.9).** A zoom from Ctrl + scroll lasts only until the next navigation, and when a load changes the zoom, WebView2 raises the same `ZoomFactorChanged`, right after `ContentLoading`. `IsYourZoom` tells them apart: for 1 s after `ContentLoading`, or while the tab is off screen, a change isn't saved. `KeepZoom` puts the site's zoom back (after a load, on waking) and `HoldZoom` sets the current one again before each navigation. Log: `Zoom put back to …`.
 
 **State and data**
 

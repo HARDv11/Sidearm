@@ -534,6 +534,7 @@ namespace Sidearm
                     SetViewVisible(active.View, true);
                     active.View.BringToFront();
                     Resume(active.View);
+                    KeepZoom(active, "after waking");
                 }
             }
             if (unloaded) { unloaded = false; PushTabs(); }
@@ -635,6 +636,10 @@ namespace Sidearm
 
             switch (key)
             {
+                case Keys.D0: case Keys.NumPad0: // 0.9.9: the engine's own Ctrl+0 goes back to the site's zoom, not to 100%
+                    if (shift || fromBar || glance != null) return false;
+                    ResetZoom();
+                    return true;
                 case Keys.T:
                     if (shift) ReopenClosed(); else NewTabAndFocus();
                     return true;
@@ -705,7 +710,11 @@ namespace Sidearm
                             if (active != null && active.View != null && !active.IsNewTab)
                             {
                                 double z = Math.Round(active.View.ZoomFactor + (zop == "in" ? 0.1 : -0.1), 1);
-                                active.View.ZoomFactor = Math.Max(0.3, Math.Min(3, z)); // remembered via ZoomFactorChanged
+                                z = Math.Max(0.3, Math.Min(3, z));
+                                // 0.9.9: remembered here; the engine doesn't promise an event for a zoom Sidearm sets itself
+                                string zoomHost = HostOf(active.Url);
+                                if (zoomHost.Length > 0) RememberZoom(zoomHost, z);
+                                SetZoom(active, z);
                             }
                         }
                         else ResetZoom();

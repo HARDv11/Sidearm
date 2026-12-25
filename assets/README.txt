@@ -1,4 +1,4 @@
-SIDEARM 0.9.8 · "Recon" (Розвідка)
+SIDEARM 0.9.9 · "Recon" (Розвідка)
 "Switching to your sidearm is faster than opening a browser."
 
 START
@@ -25,6 +25,11 @@ UPDATING
      over your sign-ins, open tabs and settings. Say yes, and you're still signed in everywhere.
   By hand: copy the old "data" folder next to the new Sidearm.exe before its first start.
   Never send your data folder to anyone: it holds your sign-ins.
+
+NEW IN 0.9.9
+  Zoom                  a site keeps its zoom after Sidearm has been holstered for a long time, after a reload and
+                        when a tab wakes up; Ctrl+0 always goes to 100%. A site that already lost its zoom
+                        needs it set once more
 
 NEW IN 0.9.8
   Music                 a tab you can hear keeps playing when you switch tabs or holster Sidearm: it never goes

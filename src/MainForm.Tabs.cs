@@ -32,6 +32,7 @@ namespace Sidearm
         public PageWindow Pop;           // 0.9: popped out into its own window (and off the strip)
         public bool HadView;             // 0.9: a view existed before (it was unloaded or the tab came back from the session)
         public string ZoomHost;           // site the current zoom belongs to
+        public DateTime ZoomSettles = DateTime.MinValue; // 0.9.9: until then a zoom change is the engine's (a page just loaded), not yours
         public bool Muted, MuteKnown, MuteHinted, Audible;
         public string Lang = "";          // the page's language, as it reported it
         public string NoAutoTranslate;    // you asked for the original of this address: don't translate it again
@@ -167,6 +168,7 @@ namespace Sidearm
             SetViewVisible(tab.View, true);
             tab.View.BringToFront();
             Resume(tab.View);
+            KeepZoom(tab, "after waking");
             SetMemoryLow(tab, false);
             foreach (var other in tabs)
             {
@@ -485,6 +487,7 @@ namespace Sidearm
                 if (scheme == "http" || scheme == "https" || scheme == "about" || scheme == "data" || scheme == "blob" || IsUblockPage(e.Uri))
                 {
                     OnMainNavigation(tab, e.Uri);
+                    HoldZoom(tab);
                     tab.Loading = true;
                     PushTabs();
                     return;
@@ -508,12 +511,14 @@ namespace Sidearm
             core.NavigationCompleted += (sender, e) =>
             {
                 if (Log.Verbose) TraceNavDone(core, e);
+                KeepZoom(tab, "after loading");
                 tab.Loading = false;
                 OnPageLoaded(tab, e.IsSuccess, e.IsSuccess ? null : e.WebErrorStatus.ToString());
                 if (pendingGeminiPrompt != null) FillGemini(tab);
                 PushTabs();
             };
             HookZoom(tab, core);
+            core.ContentLoading += (sender, e) => tab.ZoomSettles = DateTime.UtcNow.AddMilliseconds(ZoomSettleMs);
             HookAudio(tab, core);
             core.ContextMenuRequested += (sender, e) => OnContextMenu(tab, core, e);
             core.SourceChanged += (sender, e) =>
@@ -928,7 +933,13 @@ namespace Sidearm
             {
                 if (tab.View == null) return;
                 double z = Math.Round(tab.View.ZoomFactor, 2);
-                if (Math.Abs(z - tab.ExpectZoom) > 0.005 && !tab.IsNewTab)
+                bool onScreen = tab.Pop != null || Visible && (tab == active || tab == glance);
+                if (!tab.IsNewTab && !IsYourZoom(z, tab.ExpectZoom, onScreen, DateTime.UtcNow, tab.ZoomSettles))
+                {
+                    // off screen it's left alone until the tab is shown: tabs of one site may share a zoom in the engine
+                    if (DateTime.UtcNow < tab.ZoomSettles) KeepZoom(tab, "page load");
+                }
+                else if (Math.Abs(z - tab.ExpectZoom) > 0.005 && !tab.IsNewTab)
                 {
                     // you changed it (Ctrl + scroll, Ctrl + +/-): remember it for this site
                     string host = HostOf(tab.Url);
@@ -939,9 +950,56 @@ namespace Sidearm
             };
         }
 
+        const int ZoomSettleMs = 1000;
+
+        /// <summary>
+        /// 0.9.9: the engine changes the zoom by itself too: right after a page starts loading it goes back to its own
+        /// idea of the zoom (100% in a new view), and raises the same event as Ctrl + scroll. That used to be saved as
+        /// your choice, so a page that came back after a long holster lost its zoom for good. A change is yours only
+        /// when the page is on screen and hasn't just started loading.
+        /// </summary>
+        internal static bool IsYourZoom(double z, double expected, bool onScreen, DateTime now, DateTime settles)
+        {
+            return Math.Abs(z - expected) <= 0.005 || onScreen && now >= settles;
+        }
+
+        /// <summary>The zoom this tab should have now: the site's remembered one, else what it was given on arrival.</summary>
+        double WantedZoom(Tab tab)
+        {
+            if (tab.IsNewTab) return 1.0;
+            string host = HostOf(tab.Url);
+            double saved;
+            return host.Length > 0 && TryGetZoom(host, out saved) ? saved : tab.ExpectZoom;
+        }
+
+        /// <summary>0.9.9: puts the zoom back if the engine changed it (a load, a reload after a crash, waking up).</summary>
+        void KeepZoom(Tab tab, string when)
+        {
+            try
+            {
+                if (tab.View == null || tab.View.IsDisposed || tab.View.CoreWebView2 == null) return;
+                if (tab.ZoomHost != Sites.Key(tab.IsNewTab ? "" : HostOf(tab.Url))) return; // not there yet: ApplySiteZoom does it on arrival
+                double want = WantedZoom(tab), now = tab.View.ZoomFactor;
+                if (Math.Abs(now - want) <= 0.005) { tab.ExpectZoom = Math.Round(now, 2); return; }
+                Log.Info("Zoom put back to " + Math.Round(want * 100) + "% from " + Math.Round(now * 100) + "% (" + when + "): " + HostOf(tab.Url));
+                SetZoom(tab, want);
+            }
+            catch (Exception ex) { Log.Error("Keep zoom", ex); }
+        }
+
+        /// <summary>
+        /// 0.9.9: a zoom from Ctrl + scroll lasts only until the next navigation; one set by Sidearm stays. So the
+        /// current zoom is set again before every load, even when the number is the same.
+        /// </summary>
+        void HoldZoom(Tab tab)
+        {
+            if (tab.IsNewTab || tab.View == null || tab.ZoomHost == null) return;
+            try { tab.View.ZoomFactor = tab.ExpectZoom; } catch (Exception ex) { Log.Error("Hold zoom", ex); }
+        }
+
         WebView2 FindView(CoreWebView2 core)
         {
-            foreach (Control c in content.Controls)
+            foreach (Control c in glanceHost == null ? content.Controls.Cast<Control>() : content.Controls.Cast<Control>().Concat(glanceHost.Controls.Cast<Control>()))
             {
                 var v = c as WebView2;
                 if (v != null && v.CoreWebView2 == core) return v;
