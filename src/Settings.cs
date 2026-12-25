@@ -93,6 +93,14 @@ namespace Sidearm
         public string earMain { get; set; }
         public string earMore { get; set; }
         public int earSize { get; set; }
+        public string casForm { get; set; }        // 1.0: the cassette: play (a pocket player), cas (bare), deck; its shell, label, window and keys
+        public string casShell { get; set; }
+        public string casLabel { get; set; }
+        public string casWin { get; set; }
+        public bool casDarkKeys { get; set; }
+        public bool casSound { get; set; }
+        public string casMain { get; set; }        // 1.0: up to seven keys
+        public int casSize { get; set; }
         public string back10Hotkey { get; set; }   // 1.0: ten seconds back, from anywhere; empty = none
         public bool miniPin { get; set; }          // 1.0: it stays over every other window
         public bool miniSubs { get; set; }         // 1.0: subtitles, the pulse and the arc can come along with any look
@@ -203,6 +211,7 @@ namespace Sidearm
             ytmLook = "shell"; miniLook = "compact"; miniPlaces = ""; miniPin = true;
             miniForm = "sleeve"; miniWax = "tint"; miniShow = "hover"; miniSide = "auto"; miniDisc = 187; miniEdge = true;
             pillForm = "caps"; pillTone = "cover"; pillSeek = "bg"; pillEnd = PillStyle.End0; pillMain = PillStyle.Main0; pillMore = PillStyle.More0; pillNext = true; pillSize = 100; back10Hotkey = "";
+            casForm = "play"; casShell = "dark"; casLabel = "cover"; casWin = "time"; casSound = true; casMain = PillStyle.CasMain0; casSize = 100;
             stripForm = "tape"; stripTone = "cover"; stripSeek = "wave"; stripText = "name"; stripRound = "soft"; stripTime = true; stripMain = PillStyle.StripMain0; stripMore = PillStyle.StripMore0; stripWide = 25; stripSize = 100;
             earForm = "part"; earOut = "slim"; earTone = "cover"; earSeek = "line"; earIdle = "stay"; earPeek = true; earKeys = "play"; earMain = PillStyle.Main0; earMore = PillStyle.More0; earSize = 100;
             islandAnimRaven = "seal"; islandAnimShot = "shell"; islandAnimDownload = "scroll"; islandAnimCopied = "ink"; islandAnimTimer = "lock";
@@ -445,6 +454,7 @@ namespace Sidearm
             string pa = s.pillMain, pb = s.pillMore; PillStyle.Fix(ref pa, ref pb); s.pillMain = pa; s.pillMore = pb;
             s.pillSize = s.pillSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.pillSize));
             for (int i = 0; i < Picks.Length; i += 2) { var p = typeof(Settings).GetProperty((string)Picks[i]); var known = (string[])Picks[i + 1]; if (Array.IndexOf(known, (string)p.GetValue(s, null)) < 0) p.SetValue(s, known[(string)Picks[i] == "stripRound" ? 1 : 0], null); }
+            pa = s.casMain; pb = ""; PillStyle.Fix(ref pa, ref pb, 0, PillStyle.CasTop, PillStyle.CasKeys); s.casMain = pa; s.casSize = s.casSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.casSize));
             pa = s.stripMain; pb = s.stripMore; PillStyle.Fix(ref pa, ref pb, PillStyle.SlimMore); s.stripMain = pa; s.stripMore = pb;
             pa = s.earMain; pb = s.earMore; PillStyle.Fix(ref pa, ref pb, PillStyle.SlimMore); s.earMain = pa; s.earMore = pb; s.earKeys = PillStyle.Clean(s.earKeys, PillStyle.EarKeys, 2);
             s.stripSize = s.stripSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.stripSize)); s.earSize = s.earSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.earSize)); s.stripWide = s.stripWide == 0 ? 25 : Math.Max(19, Math.Min(60, s.stripWide));
@@ -555,12 +565,14 @@ namespace Sidearm
         }
 
         // settings that hold one of a few words: the first is the default
-        static readonly object[] Picks = { "stripForm", PillStyle.StripForms, "stripTone", PillStyle.Tones, "stripSeek", PillStyle.StripSeeks, "stripText", PillStyle.StripTexts, "stripRound", PillStyle.Rounds,
+        static readonly object[] Picks = { "casForm", PillStyle.CasForms, "casShell", PillStyle.Shells, "casLabel", PillStyle.Labels, "casWin", PillStyle.Wins,
+            "stripForm", PillStyle.StripForms, "stripTone", PillStyle.Tones, "stripSeek", PillStyle.StripSeeks, "stripText", PillStyle.StripTexts, "stripRound", PillStyle.Rounds,
             "earForm", PillStyle.EarForms, "earOut", PillStyle.EarOuts, "earTone", PillStyle.Tones, "earSeek", PillStyle.EarSeeks, "earIdle", PillStyle.EarIdles };
 
         /// <summary>The pill, the strip or the ear as it's set.</summary>
         internal PillStyle Style(string look)
         {
+            if (look == "cas") return new PillStyle { Form = casForm, Tone = "black", Shell = casShell, Label = casLabel, Win = casWin, DarkKeys = casDarkKeys, Sound = casSound, Size = casSize, End = new List<string>(), Main = PillStyle.Parts(casMain), More = new List<string>(), MoreTop = 0, FirstMain = PillStyle.CasMain0, FirstMore = "", MainTop = PillStyle.CasTop, Known = PillStyle.CasKeys };
             if (look == "strip") return new PillStyle { Form = stripForm, Tone = stripTone, Seek = stripSeek, Text = stripText, Round = stripRound, Time = stripTime, Idle = stripThin ? "line" : "stay", Wide = stripWide, Size = stripSize, End = new List<string>(), Main = PillStyle.Parts(stripMain), More = PillStyle.Parts(stripMore), FirstMain = PillStyle.StripMain0, FirstMore = PillStyle.StripMore0, MoreTop = PillStyle.SlimMore };
             if (look == "ear") return new PillStyle { Form = earForm, Out = earOut, Tone = earTone, Seek = earSeek, Idle = earIdle, Wind = earWind, Peek = earPeek, Size = earSize, End = PillStyle.Parts(earKeys), Main = PillStyle.Parts(earMain), More = PillStyle.Parts(earMore), MoreTop = PillStyle.SlimMore };
             return Pill();
@@ -568,6 +580,7 @@ namespace Sidearm
         /// <summary>Both rows of buttons at once, so neither is cleaned against the other's old one.</summary>
         internal void SetRows(string look, string main, string more)
         {
+            if (look == "cas") { more = ""; PillStyle.Fix(ref main, ref more, 0, PillStyle.CasTop, PillStyle.CasKeys); casMain = main; return; }
             string at = look == "island" ? "pill" : look; PillStyle.Fix(ref main, ref more, look == "island" ? PillStyle.MoreMax : PillStyle.SlimMore);
             typeof(Settings).GetProperty(at + "Main").SetValue(this, main, null); typeof(Settings).GetProperty(at + "More").SetValue(this, more, null);
         }

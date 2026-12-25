@@ -48,6 +48,15 @@ namespace Sidearm
             catch (Exception ex) { Log.Error("Sound " + name, ex); if (name == "timer") try { SystemSounds.Exclamation.Play(); } catch (Exception) { } }
         }
 
+        /// <summary>One sound over and over until Hush: the tape running while a key is held.</summary>
+        public static void Loop(string name)
+        {
+            if (!On || Volume <= 0) return;
+            try { if (player != null) player.Dispose(); player = new SoundPlayer(new MemoryStream(Wav(Make(name, Volume)))); player.PlayLooping(); }
+            catch (Exception ex) { Log.Error("Sound " + name, ex); }
+        }
+        public static void Hush() { try { if (player != null) player.Stop(); } catch (Exception) { } }
+
         /// <summary>The volume as a gain: 60 → 1 (the old chime), 100 → about 2.8, squared so the slider feels even.</summary>
         public static double Gain(int volume)
         {
@@ -78,6 +87,7 @@ namespace Sidearm
                 case "deckUp": return Mix(0.14, b => { Click(b, 0, 2700, 0.07 * g, 24); Wood(b, 0.012, 210, 1.1, 0.07 * g); Click(b, 0.034, 1800, 0.06 * g, 25); });
                 case "deckKnob": return Mix(0.07, b => { Click(b, 0, 1900, 0.11 * g, 26); Wood(b, 0.002, 330, 1.0, 0.045 * g); }); // a detent
                 case "deckSwitch": return Mix(0.1, b => { Click(b, 0, 2300, 0.12 * g, 27); Click(b, 0.016, 3700, 0.08 * g, 28); Wood(b, 0.016, 420, 1.0, 0.03 * g); });
+                case "deckWhir": return Whir(0.05 * g);
                 default: return Notes(new[] { 1760.0 }, new[] { 0.03 }, 90, 0.06 * g);
             }
         }
@@ -96,6 +106,19 @@ namespace Sidearm
                 outp[i] = Clip(v);
             }
             return outp;
+        }
+        /// <summary>Tape at speed: air through the shell, beating with the reels. A second of it, joined end to end.</summary>
+        static short[] Whir(double amp)
+        {
+            var rnd = new Random(31); int n = Rate, over = Rate / 10; var a = new double[n + over]; double lp = 0, hp = 0;
+            for (int i = 0; i < a.Length; i++) { double w = rnd.NextDouble() * 2 - 1; lp += (w - lp) * 0.32; hp += (lp - hp) * 0.09; a[i] = lp - hp; }
+            var o = new short[n];
+            for (int i = 0; i < n; i++)
+            {
+                double v = a[i]; if (i < over) { double k = (double)i / over; v = v * k + a[n + i] * (1 - k); }
+                o[i] = Clip(v * (0.55 + 0.45 * Math.Sin(2 * Math.PI * 34 * i / Rate)) * amp * 3);
+            }
+            return o;
         }
         /// <summary>A plastic click: a 2 ms burst of noise ringing a few resonances that die in ~15 ms.</summary>
         static void Click(double[] b, double at, double f, double amp, int seed)

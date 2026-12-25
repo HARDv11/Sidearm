@@ -29,7 +29,7 @@ namespace Sidearm
 
         static bool IsYtm(Tab t) { return t != null && HostOf(t.Url) == "music.youtube.com"; }
         IEnumerable<Tab> EveryTab { get { return tabs.Concat(PoppedTabs).Where(t => !t.Closed); } }
-        bool MiniWantsLevels { get { return miniOn && (S.miniLook == "pulse" || S.miniLook == "island" || S.miniLook == "strip" || S.miniPulse); } }
+        bool MiniWantsLevels { get { return miniOn && (S.miniLook == "pulse" || S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "cas" || S.miniPulse); } }
 
         bool miniByHolster;
         /// <summary>The ghost key also belongs to a mini-player that can be clicked: ghosted, it has no other way back.</summary>
@@ -43,7 +43,7 @@ namespace Sidearm
             else if (miniByHolster) { miniByHolster = false; SetMini(false); }
         }
 
-        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear") }; }
+        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas") }; }
 
         /// <summary>Every open YouTube Music tab: the look, and whether the mini-player needs its lyrics and loudness.</summary>
         void PushYtm() { foreach (var t in EveryTab.Where(IsYtm).ToList()) if (t.View != null) PostToContent(t, YtmConfig()); }
@@ -436,7 +436,7 @@ namespace Sidearm
             PushYtm();
         }
 
-        static readonly string[,] MiniNames = { { "compact", "Compact" }, { "expanded", "Expanded, with lyrics" }, { "island", "Pill" }, { "strip", "Strip" }, { "ear", "Ear at the side" }, { "hud", "Arc around the crosshair" }, { "vinyl", "Record" }, { "tab", "Side tab" }, { "subs", "Subtitles" }, { "pulse", "Pulse along the edge" } };
+        static readonly string[,] MiniNames = { { "compact", "Compact" }, { "expanded", "Expanded, with lyrics" }, { "island", "Pill" }, { "strip", "Strip" }, { "ear", "Ear at the side" }, { "cas", "Cassette" }, { "hud", "Arc around the crosshair" }, { "vinyl", "Record" }, { "tab", "Side tab" }, { "subs", "Subtitles" }, { "pulse", "Pulse along the edge" } };
 
         void ShowMiniMenu()
         {
@@ -463,6 +463,16 @@ namespace Sidearm
                 MiniSwitch(menu.Items, "pillEdge", "Winding along the card's whole width", S.pillEdge, null);
                 MiniSwitch(menu.Items, "pillLine", "The sung line on the card", S.pillLine, null);
                 MiniSwitch(menu.Items, "pillNext", "What's next on the card", S.pillNext, null);
+            }
+            if (S.miniLook == "cas")
+            {
+                menu.Items.Add(new ToolStripSeparator());
+                MiniPick(menu.Items, "casForm", S.casForm, "Cassette", new[] { "play", "Pocket player", "cas", "Just the cassette", "deck", "Deck with meters" });
+                MiniPick(menu.Items, "casShell", S.casShell, "Shell color", new[] { "dark", "Dark plastic", "tint", "The cover's color", "clear", "See-through", "cream", "Cream", "red", "Red", "mint", "Mint", "sun", "Yellow" });
+                MiniPick(menu.Items, "casLabel", S.casLabel, "Its label", new[] { "cover", "The cover", "paper", "Lined paper", "stripe", "Stripes" });
+                MiniPick(menu.Items, "casWin", S.casWin, "In its window", new[] { "time", "Time", "left", "The time left", "cnt", "A counter", "no", "Nothing" });
+                MiniSwitch(menu.Items, "casDarkKeys", "Dark keys", S.casDarkKeys, null);
+                MiniSwitch(menu.Items, "casSound", "Sounds of the keys and the tape", S.casSound, null);
             }
             if (S.miniLook == "strip")
             {

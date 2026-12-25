@@ -43,6 +43,8 @@ NEW IN 1.0
                         draws the sound, one or two lines of text, along the whole edge of the screen
   The ear               looks out from the side of the screen; pull it out for the buttons (a card, a small one
                         or only the buttons)
+  The cassette          a pocket player, the bare cassette or a deck with meters; hold a key to wind, turn it
+                        over for the lyrics and the queue
   10 seconds back       a key of your own that works in a game: Settings -> Music
 
 NEW IN 0.9.8

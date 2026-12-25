@@ -634,6 +634,7 @@ namespace Sidearm
                     if (mini != null) SetRecord(mini);
                     break;
                 case "pillForm": case "pillTone": case "pillSeek": case "pillEnd": case "pillMain": case "pillMore": case "pillBig": case "pillEdge": case "pillLine": case "pillNext": case "pillSize":
+                case "casForm": case "casShell": case "casLabel": case "casWin": case "casDarkKeys": case "casSound": case "casMain": case "casSize":
                 case "stripForm": case "stripTone": case "stripSeek": case "stripText": case "stripRound": case "stripTime": case "stripThin": case "stripMain": case "stripMore": case "stripWide": case "stripSize":
                 case "earForm": case "earOut": case "earTone": case "earSeek": case "earIdle": case "earWind": case "earPeek": case "earKeys": case "earMain": case "earMore": case "earSize":
                     if (mini != null && mini.Model.Steps) { mini.SetPill(S.Style(mini.Model.Look)); if (WantThumbs) LoadThumbs(); }

@@ -94,7 +94,7 @@ namespace Sidearm
             bool inHand = !other && (grab == "seek" || grab == "wind" || Model.Turning || down == "seek" || down == "arm"); // the hand decides until it lets go
             if (!inHand && (other || DateTime.UtcNow > seekHold || Math.Abs(told - Model.Pos) < 2.5)) { posBase = x.Pos; posAt = x.At; rate = x.Rate; if (other) seekHold = DateTime.MinValue; }
             else { posBase = Model.Pos; posAt = DateTime.UtcNow; }
-            if (other) { songAt = DateTime.UtcNow; Model.FlipX = 0; }
+            if (other) { songAt = DateTime.UtcNow; Model.FlipX = 0; dropAt = DateTime.UtcNow; }
             if (other || Model.Heard == null) Remembered();
             if (other) { hudUntil = DateTime.UtcNow.AddSeconds(4); wideUntil = DateTime.UtcNow.AddSeconds(2.6); if (Model.Playing && Motion != "off") swapUntil = DateTime.UtcNow.AddMilliseconds(520); }
             Apply();
@@ -138,6 +138,7 @@ namespace Sidearm
             {
                 case "island": p = new Point(area.X + (area.Width - size.Width) / 2, area.Y + (int)(12 * scale)); break;
                 case "strip": p = new Point(area.X + (area.Width - size.Width) / 2, area.Y + (int)(18 * scale)); break;
+                case "cas": p = new Point(area.Right - size.Width - (int)(28 * scale), area.Y + (int)(64 * scale)); break;
                 case "ear": p = new Point(area.X, area.Y + area.Height / 5); break;
                 case "hud": p = new Point(area.X + (area.Width - size.Width) / 2, area.Y + area.Height / 2 - (int)Math.Round(128 * scale)); break; 
                 case "tab": p = new Point(area.X, area.Y + area.Height / 5); break;
@@ -293,7 +294,7 @@ namespace Sidearm
                 if (left < -200) timer.Stop();
             }
             if (IsPill) PillStep(gone, now);
-            if (Meter != null && (Model.Look == "pulse" || Model.Look == "island" || Model.Look == "strip")) { double v = Model.Playing ? Meter() : 0; if (v >= 0) Model.Level = v > Model.Level ? Model.Level * 0.35 + v * 0.65 : Model.Level * 0.86 + v * 0.14; }
+            if (Meter != null && (Model.Look == "pulse" || Model.Look == "island" || Model.Look == "strip" || Model.Look == "cas" && Model.Pill.Form == "deck")) { double v = Model.Playing ? Meter() : 0; if (v >= 0) Model.Level = v > Model.Level ? Model.Level * 0.35 + v * 0.65 : Model.Level * 0.86 + v * 0.14; }
             Model.ShowHint = Model.Ghost && Model.Hint.Length > 0 && now < hudUntil;
             Model.ShowVol = now < volUntil;
             var key = Key();

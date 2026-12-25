@@ -53,7 +53,7 @@ namespace Sidearm
 
     internal static partial class MiniPaint
     {
-        public static readonly string[] Looks = { "compact", "expanded", "island", "strip", "ear", "hud", "vinyl", "tab", "subs", "pulse" };
+        public static readonly string[] Looks = { "compact", "expanded", "island", "strip", "ear", "hud", "vinyl", "cas", "tab", "subs", "pulse" };
 
         // ───────────── fonts: Sidearm's own, read into memory so the updater can still replace the files ─────────────
 
@@ -182,6 +182,7 @@ namespace Sidearm
                     case "ghost":
                         using (var p = new GraphicsPath()) { p.AddArc(5, 4, 14, 14, 180, 180); p.AddLines(new[] { P(19, 20), P(16, 18), P(14, 20), P(12, 18), P(10, 20), P(8, 18), P(5, 20) }); p.CloseFigure(); g.DrawPath(pen, p); }
                         break;
+                    case "flip": g.FillPolygon(b, new[] { P(12, 4), P(20, 13.5f), P(4, 13.5f) }); g.FillRectangle(b, 4, 16.5f, 16, 3); break;
                     case "up": g.DrawLines(pen, new[] { P(6, 15), P(12, 9), P(18, 15) }); break;
                     case "down": g.DrawLines(pen, new[] { P(6, 9), P(12, 15), P(18, 9) }); break;
                     case "back10": g.DrawArc(pen, 4.5f, 5.5f, 15, 15, 285, 305); g.FillPolygon(b, new[] { P(12.6f, 1.6f), P(12.6f, 9.4f), P(6.8f, 5.5f) }); break;
@@ -429,6 +430,7 @@ namespace Sidearm
                     if (m.Ghost) Ghosted(g, m, size, s);
                     else if (m.Look == "expanded") Expanded(g, m, z, size, s);
                     else if (m.Look == "island") PillLook(g, m, z, size, s);
+                    else if (m.Look == "cas") { Ran = false; CasLook(g, m, z, size, s); }
                     else if (m.Steps) SlimLook(g, m, z, size, s);
                     else Compact(g, m, z, size, s);
                     break;

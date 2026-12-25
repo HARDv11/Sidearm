@@ -24,6 +24,11 @@ namespace Sidearm
         public static readonly string[] EarForms = { "part", "full", "half" }, EarOuts = { "card", "slim", "keys" }, EarSeeks = { "line", "fill", "no" }, EarIdles = { "stay", "dim", "hide" }, EarKeys = { "play", "back10", "next", "prev", "like" };
         public const string StripMain0 = "back10,play,next", StripMore0 = "prev,like,shuffle,repeat,timer,vol"; public const int SlimMore = 7;
         public string Text = "name", Round = "soft", Out = "slim", Idle = "stay"; public bool Time = true, Wind, Peek = true; public int Wide = 25;
+        // the cassette (MiniTape.cs): its shell, label, what the window shows, its keys, and whether it can be heard
+        public static readonly string[] CasForms = { "play", "cas", "deck" }, Shells = { "dark", "tint", "clear", "cream", "red", "mint", "sun" }, Labels = { "cover", "paper", "stripe" }, Wins = { "time", "left", "cnt", "no" }, CasKeys = Keys.Concat(new[] { "flip" }).ToArray();
+        public const string CasMain0 = "prev,back10,play,next,vol,flip"; public const int CasTop = 7;
+        public string Shell = "dark", Label = "cover", Win = "time"; public bool DarkKeys, Sound = true;
+        public string[] Known = Keys; public int MainTop = MainMax;
         public string FirstMain = Main0, FirstMore = More0; public int MoreTop = MoreMax; // what Reset goes back to, and how many the second row holds
         public string Form = "caps", Tone = "cover", Seek = "bg";
         public bool Big, Edge, Line, Next = true;  // the cover to the card's edges; winding along the whole width; the sung line; what's next
@@ -34,14 +39,14 @@ namespace Sidearm
         /// <summary>Only known names, each once, at most max.</summary>
         public static string Clean(string s, string[] known, int max) { return string.Join(",", Parts(s).Select(x => x.Trim()).Where(x => Array.IndexOf(known, x) >= 0).Distinct().Take(max)); }
         /// <summary>Both rows as they may be saved: nothing twice, the pause always there.</summary>
-        public static void Fix(ref string main, ref string more, int top = MoreMax)
+        public static void Fix(ref string main, ref string more, int top = MoreMax, int mainTop = MainMax, string[] known = null)
         {
-            main = Clean(main, Keys, MainMax);
-            var a = Parts(main); var b = Parts(Clean(more, Keys, 99)).Where(x => !a.Contains(x)).Take(top).ToList();
-            if (!a.Contains("play") && !b.Contains("play")) { if (a.Count >= MainMax) a.RemoveAt(a.Count - 1); a.Insert(a.Count / 2, "play"); }
+            main = Clean(main, known ?? Keys, mainTop);
+            var a = Parts(main); var b = Parts(Clean(more, known ?? Keys, 99)).Where(x => !a.Contains(x)).Take(top).ToList();
+            if (!a.Contains("play") && !b.Contains("play")) { if (a.Count >= mainTop) a.RemoveAt(a.Count - 1); a.Insert(a.Count / 2, "play"); }
             main = string.Join(",", a); more = string.Join(",", b);
         }
-        public string Key { get { return Text + Round + Out + Idle + Time + Wind + Peek + Wide + Form + Tone + Seek + Big + Edge + Line + Next + Size + string.Join(",", End) + "/" + string.Join(",", Main) + "/" + string.Join(",", More); } }
+        public string Key { get { return Shell + Label + Win + DarkKeys + Sound + Text + Round + Out + Idle + Time + Wind + Peek + Wide + Form + Tone + Seek + Big + Edge + Line + Next + Size + string.Join(",", End) + "/" + string.Join(",", Main) + "/" + string.Join(",", More); } }
     }
 
     internal sealed partial class MiniModel
@@ -258,7 +263,7 @@ namespace Sidearm
 
         internal static string TipOf(string k)
         {
-            switch (k) { case "prev": return "Previous"; case "next": return "Next"; case "play": return "Play or pause"; case "back10": return "10 seconds back"; case "like": return "Like"; case "shuffle": return "Shuffle"; case "repeat": return "Repeat"; case "timer": return "Sleep timer"; case "vol": return "Volume"; case "link": return "Copy the song's link"; case "ghost": return "Ghost: only the words, clicks go to the game"; default: return "Back to Sidearm"; }
+            switch (k) { case "prev": return "Previous"; case "next": return "Next"; case "play": return "Play or pause"; case "back10": return "10 seconds back"; case "flip": return "The other side: lyrics and the queue"; case "like": return "Like"; case "shuffle": return "Shuffle"; case "repeat": return "Repeat"; case "timer": return "Sleep timer"; case "vol": return "Volume"; case "link": return "Copy the song's link"; case "ghost": return "Ghost: only the words, clicks go to the game"; default: return "Back to Sidearm"; }
         }
         static bool Works(MiniModel m, string k) { return k == "prev" ? m.CanPrev : k == "next" ? m.CanNext : k == "like" || k == "shuffle" || k == "repeat" ? m.Music : k != "back10" || m.Dur > 0; }
         static void KeyIcon(Graphics g, MiniModel m, string k, float cx, float cy, float size, Color c)
@@ -398,23 +403,23 @@ namespace Sidearm
         static void Tabs(Graphics g, MiniModel m, List<MiniZone> z, RectangleF r, float e)
         {
             float y = r.Y, w = (r.Width - 4.6f * e) / 2;
-            using (var pen = new Pen(D(36, W), Math.Max(1, e / 16))) g.DrawLine(pen, r.X, y, r.Right, y);
+            using (var pen = new Pen(D(36, InkA), Math.Max(1, e / 16))) g.DrawLine(pen, r.X, y, r.Right, y);
             for (int i = 0; i < 2; i++)
             {
                 string id = i == 0 ? "words" : "queue"; var t = new RectangleF(r.X + 0.6f * e + i * (w + 0.3f * e), y + 0.35f * e, w, 2.3f * e); bool on = m.Tab == id;
-                if (on || m.Hot == z.Count) using (var p = Round(t, 0.7f * e)) using (var b = new SolidBrush(D(on ? 40 : 20, W))) g.FillPath(b, p);
-                Text(g, Lang.T(i == 0 ? "Lyrics" : "Up next"), 't', 0.95f * e, on ? FontStyle.Bold : FontStyle.Regular, on ? W : Soft1, t, StringAlignment.Center);
+                if (on || m.Hot == z.Count) using (var p = Round(t, 0.7f * e)) using (var b = new SolidBrush(D(on ? 40 : 20, InkA))) g.FillPath(b, p);
+                Text(g, Lang.T(i == 0 ? "Lyrics" : "Up next"), 't', 0.95f * e, on ? FontStyle.Bold : FontStyle.Regular, on ? InkA : InkB, t, StringAlignment.Center);
                 z.Add(new MiniZone { R = t, Op = "tab:" + id, Tip = "" });
             }
             float ux = r.Right - 1.9f * e, uy = y + 1.5f * e;
-            if (m.Hot == z.Count) using (var b = new SolidBrush(D(56, W))) g.FillEllipse(b, ux - 1.2f * e, uy - 1.2f * e, 2.4f * e, 2.4f * e);
-            Icon(g, m.PillUp ? "down" : "up", new RectangleF(ux - 0.7f * e, uy - 0.7f * e, 1.4f * e, 1.4f * e), W);
-            z.Add(new MiniZone { R = new RectangleF(ux - 1.2f * e, uy - 1.2f * e, 2.4f * e, 2.4f * e), Op = "less", Tip = "Fold up" });
+            if (m.Hot == z.Count) using (var b = new SolidBrush(D(56, InkA))) g.FillEllipse(b, ux - 1.2f * e, uy - 1.2f * e, 2.4f * e, 2.4f * e);
+            Icon(g, m.PillUp ? "down" : "up", new RectangleF(ux - 0.7f * e, uy - 0.7f * e, 1.4f * e, 1.4f * e), InkA);
+            z.Add(new MiniZone { R = new RectangleF(ux - 1.2f * e, uy - 1.2f * e, 2.4f * e, 2.4f * e), Op = "less", Tip = m.Look == "cas" ? "Side A" : "Fold up" });
         }
 
         static void Words(Graphics g, MiniModel m, List<MiniZone> z, RectangleF r, float e)
         {
-            if (m.Lines.Count == 0) { Text(g, Lang.T(m.Music ? "No timed lyrics for this song" : "Lyrics come from YouTube Music"), 't', 0.95f * e, FontStyle.Regular, Soft1, new RectangleF(r.X, r.Y, r.Width, 4 * e), StringAlignment.Center); return; }
+            if (m.Lines.Count == 0) { Text(g, Lang.T(m.Music ? "No timed lyrics for this song" : "Lyrics come from YouTube Music"), 't', 0.95f * e, FontStyle.Regular, InkB, new RectangleF(r.X, r.Y, r.Width, 4 * e), StringAlignment.Center); return; }
             float at = m.WordsY < 0 ? Math.Max(0, m.LineAt) : m.WordsY, mid = r.Y + r.Height * 0.42f, step = LineEm * e, was = see;
             for (int i = Math.Max(0, (int)(at - 6)); i < m.Lines.Count; i++)
             {
@@ -422,7 +427,7 @@ namespace Sidearm
                 float edge = Math.Min(1, Math.Min(cy - r.Y, r.Bottom - cy) / (1.6f * step)), near = Math.Max(0, 1 - Math.Abs(i - at)); // softer toward both ends
                 var box = new RectangleF(r.X + 1.1f * e, cy - step / 2, r.Width - 2.2f * e, step); bool hot = m.Hot == z.Count, now = i == m.LineAt;
                 see = was * Math.Max(0, Math.Min(1, edge + 0.15f));
-                Text(g, m.Line(i), 't', 1.1f * e, now ? FontStyle.Bold : FontStyle.Regular, A(now ? 255 : (int)((hot ? 200 : 135) + 60 * near), W), box);
+                Text(g, m.Line(i), 't', 1.1f * e, now ? FontStyle.Bold : FontStyle.Regular, A(now ? 255 : (int)((hot ? 200 : 135) + 60 * near), InkA), box);
                 var hit = RectangleF.Intersect(box, r); if (hit.Height > 4) z.Add(new MiniZone { R = hit, Op = "line:" + i, Tip = "" });
             }
             see = was;
@@ -430,7 +435,7 @@ namespace Sidearm
 
         static void Songs(Graphics g, MiniModel m, List<MiniZone> z, RectangleF r, float e)
         {
-            if (m.Queue.Count == 0) { Text(g, Lang.T(m.Music ? "The queue is empty" : "The queue comes from YouTube Music"), 't', 0.95f * e, FontStyle.Regular, Soft1, new RectangleF(r.X, r.Y, r.Width, 4 * e), StringAlignment.Center); return; }
+            if (m.Queue.Count == 0) { Text(g, Lang.T(m.Music ? "The queue is empty" : "The queue comes from YouTube Music"), 't', 0.95f * e, FontStyle.Regular, InkB, new RectangleF(r.X, r.Y, r.Width, 4 * e), StringAlignment.Center); return; }
             float h = RowEm * e; int held = m.SortFrom;
             for (int pass = 0; pass < 2; pass++)
                 for (int i = 0; i < m.Queue.Count; i++)
@@ -440,15 +445,15 @@ namespace Sidearm
                     float y = r.Y + slot * h - m.ScrollY * e + (i == held ? m.SortY : 0); if (y > r.Bottom || y + h < r.Y) continue;
                     var q = m.Queue[i]; var box = new RectangleF(r.X + 0.6f * e, y + 0.08f * e, r.Width - 1.2f * e, h - 0.16f * e);
                     int hot = m.Hot; bool over = hot == z.Count || hot == z.Count + 1;
-                    if (i == held || q.Now || over && held < 0) using (var p = Round(box, 0.8f * e)) using (var b = new SolidBrush(i == held ? D(250, Color.FromArgb(74, 69, 96)) : D(q.Now ? 40 : 22, W))) g.FillPath(b, p);
-                    for (int d = 0; d < 6; d++) using (var b = new SolidBrush(D(over ? 220 : 140, W))) g.FillEllipse(b, box.X + (0.85f + d % 2 * 0.5f) * e, box.Y + box.Height / 2 + (d / 2 - 1) * 0.5f * e - 0.11f * e, 0.22f * e, 0.22f * e);
+                    if (i == held || q.Now || over && held < 0) using (var p = Round(box, 0.8f * e)) using (var b = new SolidBrush(i == held ? D(250, Lit.IsEmpty ? Color.FromArgb(74, 69, 96) : Color.FromArgb(0xFF, 0xFA, 0xF0)) : D(q.Now ? 40 : 22, InkA))) g.FillPath(b, p);
+                    for (int d = 0; d < 6; d++) using (var b = new SolidBrush(D(over ? 220 : 140, InkA))) g.FillEllipse(b, box.X + (0.85f + d % 2 * 0.5f) * e, box.Y + box.Height / 2 + (d / 2 - 1) * 0.5f * e - 0.11f * e, 0.22f * e, 0.22f * e);
                     var pic = new RectangleF(box.X + 2.4f * e, box.Y + (box.Height - 2.5f * e) / 2, 2.5f * e, 2.5f * e);
                     using (var p = Round(pic, 0.45f * e))
-                        if (q.Pic == null) using (var b = new SolidBrush(D(40, W))) g.FillPath(b, p);
+                        if (q.Pic == null) using (var b = new SolidBrush(D(40, InkA))) g.FillPath(b, p);
                         else using (var b = new TextureBrush(q.Pic, WrapMode.TileFlipXY)) { float k = pic.Height / q.Pic.Height; b.TranslateTransform(pic.X, pic.Y); b.ScaleTransform(k, k); g.FillPath(b, p); }
                     float tx = pic.Right + 0.7f * e, tw = box.Right - (q.Now ? 2.6f : 0.6f) * e - tx;
-                    Text(g, q.Title, 't', 0.95f * e, FontStyle.Bold, W, new RectangleF(tx, box.Y + 0.3f * e, tw, 1.35f * e)); Text(g, q.By, 't', 0.84f * e, FontStyle.Regular, Soft1, new RectangleF(tx, box.Y + 1.6f * e, tw, 1.2f * e));
-                    if (q.Now) Icon(g, m.Playing ? "volume" : "pause", new RectangleF(box.Right - 2 * e, box.Y + box.Height / 2 - 0.6f * e, 1.2f * e, 1.2f * e), m.C3);
+                    Text(g, q.Title, 't', 0.95f * e, FontStyle.Bold, InkA, new RectangleF(tx, box.Y + 0.3f * e, tw, 1.35f * e)); Text(g, q.By, 't', 0.84f * e, FontStyle.Regular, InkB, new RectangleF(tx, box.Y + 1.6f * e, tw, 1.2f * e));
+                    if (q.Now) Icon(g, m.Playing ? "volume" : "pause", new RectangleF(box.Right - 2 * e, box.Y + box.Height / 2 - 0.6f * e, 1.2f * e, 1.2f * e), Lit.IsEmpty ? m.C3 : Lit);
                     var hit = RectangleF.Intersect(box, r); float gx = Math.Min(hit.Right, box.X + 2.2f * e); if (hit.Height < 3) continue;
                     z.Add(new MiniZone { R = RectangleF.FromLTRB(hit.X, hit.Y, gx, hit.Bottom), Op = "qh:" + i, Tip = "Drag to sort" });
                     z.Add(new MiniZone { R = RectangleF.FromLTRB(gx, hit.Y, hit.Right, hit.Bottom), Op = "q:" + i, Tip = "" });
@@ -458,7 +463,7 @@ namespace Sidearm
         // ───────────── editing: the shelf under the card ─────────────
 
         static int Cols(MiniModel m) { return m.Look != "strip" ? 8 : Math.Max(3, Math.Min(8, (int)((Math.Min(25, SlimW(m, 16)) - 0.8f) / 3))); }
-        internal static List<string> OnShelf(MiniModel m) { return PillStyle.Keys.Where(k => !m.Pill.Main.Take(MainMax(m)).Contains(k) && !(HasMore(m) && m.Pill.More.Contains(k))).ToList(); }
+        internal static List<string> OnShelf(MiniModel m) { return m.Pill.Known.Where(k => !(k == "vol" && m.Look == "cas" && m.Pill.Form != "cas") && !m.Pill.Main.Take(MainMax(m)).Contains(k) && !(HasMore(m) && m.Pill.More.Contains(k))).ToList(); }
         static float ShelfH(MiniModel m) { int n = OnShelf(m).Count; return 0.4f + 1.7f + Math.Max(1, (n + Cols(m) - 1) / Cols(m)) * 2.8f + 3.2f; }
 
         static void Shelf(Graphics g, MiniModel m, List<MiniZone> z, RectangleF r, float e)

@@ -24,6 +24,12 @@ class MiniTest {
     if (how == "rim+new" || how == "bg+big") { x.Bub = "1:23 / 3:34"; x.BubAt = new PointF((float)(200 * k), (float)(60 * k)); }
     var win = MiniPaint.PillWindow(x, k); float e = MiniPaint.Em(x, k); x.PillX = (float)((win.Width - MiniPaint.PillAll(x) * e) / 2 / k); x.PillY = (float)(((x.PillUp ? win.Height - (MiniPaint.PillH + MiniPaint.PadEm) * e : MiniPaint.PadEm * e)) / k);
   }
+  static void Cas(MiniModel x, string look, double k, Bitmap cover) {
+    var q = (look + "//////").Split('/'); if (q[1] == "") q = "c/0/play/dark/cover///".Split('/'); string how = q[5]; Pill(x, "p/" + q[1] + "/caps/cover/bg", k, cover); x.Pill = new Settings().Style("cas"); var ps = x.Pill; ps.Form = q[2]; ps.Shell = q[3]; ps.Label = q[4];
+    ps.DarkKeys = how.Contains("dark"); foreach (var w in new[] { "left", "cnt", "no" }) if (how.Contains(w)) ps.Win = w; x.Over = how.Contains("over"); x.VolOpen = how.Contains("vol"); x.Volume = 65; if (how.Contains("long")) x.Title = "Дуже довга назва пісні, яка не вміщується на касеті"; x.Edit = how.Contains("edit"); x.PillUp = how.Contains("up"); x.Tab = how.Contains("queue") ? "queue" : "words"; x.Spin = 20; x.Level = 0.6;
+    if (how.Contains("turn")) { x.PhWas = 0; x.PillK = how.Contains("turn2") ? 0.35f : 0.75f; } if (how.Contains("drop")) x.DropK = 0.4f;
+    var win = MiniPaint.PillWindow(x, k); var c = MiniPaint.SlimClosed(x, k); float e = MiniPaint.Em(x, k); x.PillX = (float)(1.2 * e / k); x.PillY = (float)((x.PillUp ? win.Height - c.Height - 1.2 * e : 1.2 * e) / k);
+  }
   static void Slim(MiniModel x, string look, double k, Bitmap cover) {
     var q = (look + "/////").Split('/'); bool ear = x.Look == "ear"; if (q[1] == "") q = (ear ? "e/0/part/slim//" : "s/0/tape/cover//").Split('/'); string how = q[4]; Pill(x, "p/" + q[1] + "/caps/cover/bg", k, cover); x.Pill = new Settings().Style(x.Look); var ps = x.Pill;
     ps.Form = q[2]; if (ear) ps.Out = q[3]; else ps.Tone = q[3]; if (q[3] == "mica") x.Back = MiniPaint.Blur(cover, new RectangleF(0, 0, 226, 226));
@@ -98,16 +104,19 @@ class MiniTest {
     // the strip and the ear: every form, opened, edited, half way, left alone
     var slims = new[] { "s/0/tape/cover", "s/0/tape/black/new", "s/0/kar/mica", "s/0/row/cover", "s/0/live/black", "s/0/one/cover/wave", "s/0/one/black/line+long", "s/0/one/mica/bg+round", "s/0/two/cover/bg+both", "s/0/edge/cover/wave", "s/0/edge/black/bg+up", "s/2/tape/cover/queue", "s/2/kar/black/up", "s/1/tape/cover/edit", "s/1/one/cover/edit+up", "s/2/live/cover/half", "s/0/live/cover/thin", "s/2/edge/cover/queue",
       "e/0/part/card", "e/0/full/card/two+fill", "e/0/half/card/two+right", "e/0/part/slim", "e/0/half/slim/right", "e/0/full/keys/fill", "e/0/part/slim/peek", "e/0/half/card/peek+right", "e/0/part/card/dim", "e/0/part/slim/hide", "e/1/part/card", "e/1/half/card/right+up", "e/1/part/slim", "e/1/part/slim/right", "e/1/full/keys", "e/2/part/card/queue", "e/2/part/card/right+up", "e/2/part/slim/queue", "e/1/part/card/edit", "e/1/part/slim/edit+right+up", "e/0/part/card/pull", "e/2/part/card/half" };
+    var tapes = new[] { "c/0/play/dark/cover", "c/0/play/tint/paper/dark+left+over", "c/0/cas/cream/stripe/cnt", "c/0/cas/clear/cover/vol", "c/0/cas/red/paper/no+long", "c/0/deck/dark/cover/play", "c/0/deck/sun/stripe/dark", "c/2/play/dark/cover/queue", "c/2/cas/mint/cover/words", "c/2/deck/tint/cover/queue+up", "c/1/play/dark/cover/edit", "c/1/cas/tint/cover/edit+up", "c/2/play/dark/cover/turn2", "c/2/play/dark/cover/turn7", "c/0/play/dark/cover/drop" };
+    var ca = new Settings(); ca.Set("casMain", "next,flip,foo"); Check("the cassette's settings", ca.Set("casShell", "sun") && !ca.Set("casShell", "pink") && ca.casMain.Contains("flip") && ca.casMain.Contains("play") && !ca.casMain.Contains("foo"), ca.casMain);
+    ca.SetRows("cas", "prev,back10,play,next,vol,flip,like,shuffle", "x"); Check("at most seven keys", ca.casMain.Split(',').Length == 7, ca.casMain);
     var strip = new Settings(); strip.Set("stripMain", "next"); Check("the strip's and the ear's settings", !strip.Set("stripForm", "caps") && strip.Set("stripForm", "kar") && !strip.Set("earIdle", "x") && strip.Set("earKeys", "eq,like,play,next") && strip.earKeys == "like,play" && strip.stripMain.Contains("play") | strip.stripMore.Contains("play") && strip.Set("stripWide", 500) && strip.stripWide == 60);
     strip.SetRows("ear", "next,like", "play,prev"); Check("both rows saved at once", strip.earMain == "next,like" && strip.earMore == "play,prev", strip.earMain + "/" + strip.earMore);
     var ge = new MiniModel { Look = "ear", Pill = new Settings().Style("ear") }; var gw = MiniPaint.SlimWindow(ge, 1); var g0 = MiniPaint.PillRect(ge, gw, 1); ge.Ph = ge.PhWas = 1; var g1 = MiniPaint.PillRect(ge, gw, 1); ge.Right = true; var g2 = MiniPaint.PillRect(ge, gw, 1);
     Check("the small ear is small, and stands at its side", g0.X == 0 && g0.Width < 40 && g1.Width < 240 && g1.Height < 80 && g2.Right == gw.Width, g0 + " " + g1 + " " + g2);
-    foreach (var look in MiniPaint.Looks.Concat(new[] { "ghost", "bare", "turning", "volume" }).Concat(records).Concat(pills).Concat(slims))
+    foreach (var look in MiniPaint.Looks.Concat(new[] { "ghost", "bare", "turning", "volume" }).Concat(records).Concat(pills).Concat(slims).Concat(tapes))
       foreach (var k in new[] { 1.0, 1.5 }) {
-        var x = Model(look == "ghost" ? "compact" : look == "bare" ? "expanded" : look.StartsWith("r/") ? "vinyl" : look.StartsWith("p/") ? "island" : look.StartsWith("s/") ? "strip" : look.StartsWith("e/") ? "ear" : look);
+        var x = Model(look == "ghost" ? "compact" : look == "bare" ? "expanded" : look.StartsWith("r/") ? "vinyl" : look.StartsWith("p/") ? "island" : look.StartsWith("s/") ? "strip" : look.StartsWith("e/") ? "ear" : look.StartsWith("c/") ? "cas" : look);
         if (x.Look == "vinyl") { x.Over = true; x.Show = 1; }
         if (look.StartsWith("r/")) { var q = look.Split('/'); string how = q[4]; x.Form = q[1]; x.Wax = q[2]; x.Disc = int.Parse(q[3]); x.Always = how == "always"; x.Flip = how == "flip"; x.Up = how == "up"; x.Turning = how == "turning"; if (how == "rest" || how == "flip" || how.Length == 1) { x.Over = false; x.Show = 0; } if (how == "paused") { x.Playing = false; x.Slide = 1; } if ("lrtb".IndexOf(how[0]) >= 0 && how.Length < 3) x.Dock = how.Substring(0, 1); }
-        x.Ghost = look == "ghost"; x.Volume = 65; if (x.Look == "island") Pill(x, look, k, cover); if (x.Look == "strip" || x.Look == "ear") Slim(x, look, k, cover); if (look == "turning") { x.Turning = true; x.Look = "vinyl"; } if (look == "volume") { x.Look = "compact"; x.ShowVol = x.Over = true; } if (look == "bare") { x.Lines.Clear(); x.Music = false; }
+        x.Ghost = look == "ghost"; x.Volume = 65; if (x.Look == "island") Pill(x, look, k, cover); if (x.Look == "cas") Cas(x, look, k, cover); if (x.Look == "strip" || x.Look == "ear") Slim(x, look, k, cover); if (look == "turning") { x.Turning = true; x.Look = "vinyl"; } if (look == "volume") { x.Look = "compact"; x.ShowVol = x.Over = true; } if (look == "bare") { x.Lines.Clear(); x.Music = false; }
         x.Cover = cover; x.C1 = pal[0]; x.C2 = pal[1]; x.C3 = pal[2];
         var sz = MiniPaint.Want(x, k); List<MiniZone> zones;
         using (var bmp = new Bitmap(sz.Width, sz.Height, PixelFormat.Format32bppPArgb)) {
@@ -122,12 +131,12 @@ class MiniTest {
             Check(look + " leaves a sliver", on && off && at.Width < 20 * k, at);
           } else Check(look + " draws something", seen > 5, seen);
           bool passive = x.Passive;
-          Check(look + (passive ? " has no buttons" : " can be paused"), passive ? zones.Count == 0 : (x.Look == "strip" || x.Look == "ear") && (x.HideK > 0 || x.PillK < 1 || x.Pull >= 0 || zones.Any(z => z.Op == "k:play" || z.Op.StartsWith("k:"))) || x.Look == "island" && (x.Ph == 0 && !x.Pill.End.Contains("play") || x.PillK < 1) || zones.Any(z => z.Op == "k:play" || z.Op == "dot") || !x.Over && !x.Always && x.Look == "vinyl" || zones.Any(z => z.Op == "toggle"));
+          Check(look + (passive ? " has no buttons" : " can be paused"), passive ? zones.Count == 0 : (x.Look == "strip" || x.Look == "ear" || x.Look == "cas") && (x.HideK > 0 || x.PillK < 1 || x.Pull >= 0 || zones.Any(z => z.Op == "k:play" || z.Op.StartsWith("k:"))) || x.Look == "island" && (x.Ph == 0 && !x.Pill.End.Contains("play") || x.PillK < 1) || zones.Any(z => z.Op == "k:play" || z.Op == "dot") || !x.Over && !x.Always && x.Look == "vinyl" || zones.Any(z => z.Op == "toggle"));
           Check(look + " buttons inside", zones.All(z => z.R.X >= -1 && z.R.Y >= -1 && z.R.Right <= sz.Width + 1 && z.R.Bottom <= sz.Height + 1));
           if (shots != null) bmp.Save(Path.Combine(shots, look.Replace('/', '-') + (k > 1 ? "@1.5" : "") + ".png"), ImageFormat.Png);
         }
       }
-    foreach (var look in new[] { "vinyl", "tray", "deck", "disc", "marble", "island", "island~", "card", "queue", "strip", "ear", "subs" })
+    foreach (var look in new[] { "vinyl", "tray", "deck", "disc", "marble", "island", "island~", "card", "queue", "strip", "ear", "cas", "subs" })
     {
         bool rc = Array.IndexOf(MiniPaint.Forms, look) >= 0; var x = Model(rc || look == "marble" ? "vinyl" : look == "card" || look == "queue" ? "island" : look.TrimEnd('~')); if (x.Look == "island") Pill(x, look == "card" ? "p/1/caps/cover/bg" : look == "queue" ? "p/2/caps/cover/bg+queue" : look == "island~" ? "p/1/caps/cover/bg+half" : "p/0/caps/cover/bg", 1.5, cover); if (rc) x.Form = look; if (look == "marble") x.Wax = look; x.C1 = pal[0]; x.C2 = pal[1]; x.C3 = pal[2]; x.Cover = cover; var sz = MiniPaint.Want(x, 1.5); var sw = new System.Diagnostics.Stopwatch();
         using (var bmp = new Bitmap(sz.Width, sz.Height, PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(bmp))
