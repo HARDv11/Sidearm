@@ -133,7 +133,9 @@ function ytmSkin() {
   function togglePage(open) { if (openPage() !== open) press('.toggle-player-page-button'); }
 
   /** The queue as the page holds it: { title, by, len, sel, art, play() }. */
+  var qNow = null; // read once for each tick, which asks for it several times
   function queue() {
+    if (qNow && qNow.length) return qNow;
     var out = [], seen = {}, list = document.querySelectorAll('ytmusic-player-queue ytmusic-player-queue-item');
     for (var i = 0; i < list.length; i++) {
       var q = list[i];
@@ -258,7 +260,7 @@ function ytmSkin() {
     return { id: id, title: q ? q.title : '', artist: q ? q.by : '', album: '', art: bigger(q && q.big || '') || thumb(id), len: q ? secs(q.len) : 0 };
   }
   function readTrack() {
-    if (ad()) { var c = !tk.id || !tk.title ? comingUp() : null; return c ? take(c) : false; }
+    if (ad()) { var c = comingUp(); return c && (c.title || !tk.id) ? take(c) : false; } // the queue already stands at the song the ad is before
     var vd = null, md = null;
     try { vd = player && player.getVideoData ? player.getVideoData() : null; } catch (e) {}
     try { md = navigator.mediaSession && navigator.mediaSession.metadata; } catch (e) {}
@@ -333,9 +335,12 @@ function ytmSkin() {
     function f(n) { var k = (n + h / 30) % 12, v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return ('0' + Math.round(v * 255).toString(16)).slice(-2); }
     return '#' + f(0) + f(8) + f(4);
   }
+  /** The site's own page wears the colors too, but not while a look covers it: there a change would restyle thousands of parts nobody sees. */
+  var pageWears = null;
   function paint() {
-    [host, document.documentElement].forEach(function (n) {
+    [host, shownAs !== 'player' && pageWears !== col ? document.documentElement : null].forEach(function (n) {
       if (!n) return;
+      if (n !== host) pageWears = col;
       var v = { c1: col.c1, c2: col.c2, c3: col.c3, c1a: rgba(col.c1, 0.22), c1b: rgba(col.c1, 0.5), c1c: rgba(col.c1, 0.35), c2a: rgba(col.c2, 0.6), c3a: rgba(col.c3, 0.28) };
       for (var k in v) n.style.setProperty('--sm-' + k, v[k]);
     });
@@ -389,7 +394,7 @@ function ytmSkin() {
         });
       });
     }).catch(function () { if (tk.id === id) done('none', false, []); });
-    function done(state, timed, lines) { lyr = { id: id, state: state, timed: timed, lines: lines.slice(0, 400) }; sendLyrics(); if (view && view.lyrics) view.lyrics(); tick(); }
+    function done(state, timed, lines) { lyr = { id: id, state: state, timed: timed, lines: lines.slice(0, 400) }; sendLyrics(); translate(); if (view && view.lyrics) view.lyrics(); tick(); }
     if (view && view.lyrics) view.lyrics();
   }
   function sendLyrics() {
@@ -423,21 +428,27 @@ function ytmSkin() {
     }).catch(function () { if (rel.id === id) { rel.items = []; if (view && view.related) view.related(); } });
   }
 
-  // translation of the lyrics (the shell asks Google Translate, as for a page)
+  // translation of the lyrics (the shell asks Google Translate, as for a page); once on, it goes on with every next song
   function translate() {
-    if (!tr.on || tr.id === lyr.id || lyr.state !== 'ok' || tr.busy) return;
-    var id = lyr.id, lines = lyr.lines.map(function (x) { return x.s; }), out = [], at = 0;
+    if (!tr.on || tr.id === lyr.id || lyr.state !== 'ok' || lyr.id !== tk.id) return;
+    var id = lyr.id, lines = lyr.lines.map(function (x) { return x.s; }), out = [], at = 0, tries = 0;
     tr.id = id; tr.lines = out;
     (function more() {
-      if (tr.id !== id || at >= lines.length) { tr.busy = 0; return; }
+      var mine = tr.id === id && tr.lines === out; // the song may have changed meanwhile
+      if (!mine || !tr.on || at >= lines.length) { if (mine && at < lines.length) tr.id = ''; return; }
       var from = at, part = lines.slice(at, at + 50);
-      at += 50;
       tr.busy = ++tr.seq;
       tr.got = function (texts) {
-        for (var i = 0; i < part.length; i++) out[from + i] = texts && texts[i] && texts[i] !== part[i] ? texts[i] : '';
         tr.busy = 0;
+        if (!texts) {
+          if (!tries) note(L('No translation came, trying again'));
+          if (++tries < 4) setTimeout(more, 5000 * tries * tries); else if (tr.id === id) tr.id = ''; // the button asks again
+          return;
+        }
+        for (var i = 0; i < part.length; i++) out[from + i] = texts[i] && texts[i] !== part[i] ? texts[i] : '';
+        at += 50; tries = 0;
         if (view && view.lyrics) view.lyrics();
-        if (texts) more();
+        more();
       };
       post({ t: 'ytm-tr', id: tr.busy, texts: part });
     })();
@@ -760,7 +771,7 @@ function ytmSkin() {
     host.classList.toggle('still', motion !== 'full');
     if (backB) backB.hidden = look !== 'off';
     var was = shownAs;
-    shownAs = want;
+    shownAs = want; if (was === 'player' && want !== was) paint();
     // the site's own page waits behind, clear: ours comes up over it by itself, and goes the same way
     clearTimeout(leaving);
     if (want === 'player') { stage.hidden = false; stage.classList.remove('going'); }
@@ -793,7 +804,10 @@ function ytmSkin() {
   }
 
   function tick() {
-    if (dead || !started) return;
+    qNow = null; if (dead || !started) return;
+    try { qNow = queue(); tickNow(); } catch (e) { fail(e); } finally { qNow = null; }
+  }
+  function tickNow() {
     try {
       if (!player || !player.isConnected) player = document.getElementById('movie_player');
       if (!bar || !bar.isConnected) bar = document.querySelector('ytmusic-player-bar');
@@ -813,7 +827,12 @@ function ytmSkin() {
     } catch (e) { fail(e); }
   }
   /** The site changed under us: after a few errors the look steps aside and YouTube Music shows as it is. */
+  var failAt = 0, failSaid = '';
   function fail(e) {
+    if (Date.now() - failAt > 60000) errors = 0; // now and then one slips through: only a row of them counts
+    failAt = Date.now();
+    var said = clip(e && (e.stack || e.message), 200);
+    if (said !== failSaid) { failSaid = said; post({ t: 'ytm-log', text: 'an error in the look: ' + said }); }
     if (++errors < 6 || dead) return;
     dead = true;
     clearInterval(tickTimer); cancelAnimationFrame(raf);

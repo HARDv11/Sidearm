@@ -11,7 +11,7 @@ namespace Sidearm
 {
     /// <summary>
     /// 1.0: the window of the mini-player's editor (ui\mini.html). It stands beside the player and never takes the focus
-    /// by itself, so a game under it keeps running. Made when it's needed and dropped a minute after it closes.
+    /// by itself, so a game under it keeps running. Made when it's needed and dropped as it closes (not at once: "close" comes from the view itself).
     /// </summary>
     internal sealed class MiniPanel : Form
     {
@@ -47,6 +47,7 @@ namespace Sidearm
             core.SetVirtualHostNameToFolderMapping(MainForm.Host, Program.UiDir, CoreWebView2HostResourceAccessKind.DenyCors);
             core.NavigationStarting += (sender, e) => { if (!e.Uri.StartsWith(MainForm.UiOrigin + Page, StringComparison.OrdinalIgnoreCase)) e.Cancel = true; };
             core.NewWindowRequested += (sender, e) => e.Handled = true;
+            core.ProcessFailed += (sender, e) => Log.Info("The mini-player's editor: process failed (" + e.ProcessFailedKind + ")");
             MainForm.TraceDevTools(core, "the mini-player's editor");
             core.WebMessageReceived += (sender, e) =>
             {

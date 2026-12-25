@@ -2122,6 +2122,7 @@ window.SIDEARM_UK = {
 "{1} min": "{1} хв",
 "Play": "Увімкнути",
 "Play next": "Наступною",
-"Out": "Прибрати"
+"Out": "Прибрати",
+"No translation came, trying again": "Переклад не прийшов, пробую ще раз"
 }
 };

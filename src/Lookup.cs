@@ -152,13 +152,14 @@ namespace Sidearm
             catch (Exception) { return null; }
         }
 
-        /// <summary>Google's free endpoint first; if it refuses (429), its Chrome-extension twin, then MyMemory.</summary>
+        /// <summary>Google's Chrome-extension address first, then its older one, the extension's twin and MyMemory.</summary>
         public static async Task<string> Translate(string text, string target)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
             if (text.Length > 600) text = text.Substring(0, 600);
             string q = Uri.EscapeDataString(text);
-            string r = FirstText(await Fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" + target + "&dt=t&q=" + q), true);
+            var one = await Many(new List<string> { text }, target);
+            string r = one != null ? one[0] : FirstText(await Fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" + target + "&dt=t&q=" + q), true);
             if (r == null) r = FirstText(await Fetch("https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=" + target + "&q=" + q), false);
             if (r == null)
             {
@@ -177,14 +178,16 @@ namespace Sidearm
         }
 
         /// <summary>
-        /// In-place page translation: many short texts at once. They travel as one request, one text per line,
-        /// and come back the same way. If Google merges or splits lines, each text is translated on its own.
+        /// In-place page translation and lyrics: many short texts at once, each a part of one request (Many). If that is refused,
+        /// one text per line through the older address; when that one merges or splits lines, each text is translated on its own.
         /// Null when Google won't answer (rate limit or offline).
         /// </summary>
         public static async Task<List<string>> TranslateBatch(List<string> texts, string target)
         {
             if (texts == null || texts.Count == 0) return new List<string>();
             var clean = texts.Select(t => Regex.Replace(t ?? "", @"\s+", " ").Trim()).ToList();
+            var many = await Many(clean, target);
+            if (many != null) return many;
             string joined = string.Join("\n", clean);
             string body = await Fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" + Uri.EscapeDataString(target) + "&dt=t&q=" + Uri.EscapeDataString(joined));
             string all = FirstText(body, true);
@@ -207,6 +210,33 @@ namespace Sidearm
             });
             await Task.WhenAll(jobs);
             return result.ToList();
+        }
+
+        /// <summary>Google's Chrome-extension address: q=…&q=… in, [["переклад","en"],…] out, one for each. The older one answers 429 for days on some lines. Null when it refuses.</summary>
+        static async Task<List<string>> Many(List<string> texts, string target)
+        {
+            var done = texts.ToArray(); var at = Enumerable.Range(0, texts.Count).Where(i => texts[i].Length > 0).ToList(); // empty lines stay empty
+            for (int from = 0; from < at.Count; )
+            {
+                var url = new StringBuilder("https://translate.googleapis.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=" + Uri.EscapeDataString(target)); int n = 0;
+                while (from + n < at.Count)
+                {
+                    string q = "&q=" + Uri.EscapeDataString(texts[at[from + n]]);
+                    if (n > 0 && url.Length + q.Length > 7000) break; // longer addresses are refused
+                    url.Append(q); n++;
+                }
+                object[] got = null;
+                try { got = Arr(json.DeserializeObject(await Fetch(url.ToString()) ?? "")); } catch (Exception) { }
+                if (got == null || got.Length != n) return null;
+                for (int i = 0; i < n; i++)
+                {
+                    var pair = Arr(got[i]); string t = got[i] as string ?? (pair != null && pair.Length > 0 ? pair[0] as string : null);
+                    if (t == null) return null;
+                    done[at[from + i]] = t.Trim();
+                }
+                from += n;
+            }
+            return done.ToList();
         }
 
         /// <summary>gtx: [[["переклад","source",…],…],null,"en"] (segments joined). clients5: ["переклад"] or [["переклад","en"]].</summary>

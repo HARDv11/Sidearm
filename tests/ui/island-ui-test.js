@@ -32,6 +32,13 @@ const results = {}, errors = [];
   results.music = await p.evaluate(() => { const i = document.getElementById('island'); return { shown: !i.hidden, text: i.textContent, eq: !!i.querySelector('.is-eq') }; });
   await p.screenshot({ path: OUT + 'island-pill-' + LANG + '-' + THEME + '.png', clip: { x: 0, y: 0, width: 640, height: 80 } });
 
+  // the strip's buttons stay clear of the capsule at every width, however long the song's name is
+  await msg({ type: 'mem', mb: 1452 }); await msg(Object.assign({}, np, { title: 'A very long name of a song about the rain that never seems to end' })); results.stripClear = [];
+  for (const w of [340, 420, 480, 600, 660, 661, 700, 900, 1400]) { await p.setViewportSize({ width: w, height: 420 }); await msg({ type: 'nowPlaying', on: true, tab: 2, playing: true, title: 'A very long name of a song about the rain, take ' + w, artist: 'x', dur: 214, pos: 1, rate: 1, vol: 60, site: 'music.youtube.com' }); await p.waitForTimeout(450);
+    const bad = await p.evaluate(() => { const c = document.getElementById('island').getBoundingClientRect(); return ['brand', 'mem', 'gear', 'pin', 'holsterBtn'].filter(i => { const n = document.getElementById(i), r = n.getBoundingClientRect(); if (!r.width) return i !== 'mem'; return r.right > innerWidth || r.left < c.right && r.right > c.left || !n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }).concat(document.getElementById('holsterBtn').getBoundingClientRect().right < innerWidth - 8 ? ['not at the edge'] : [], c.width < 40 ? ['no capsule'] : []); });
+    if (bad.length) { results.stripClear.push(w + ': ' + bad); errors.push('strip at ' + w + ': ' + bad); } }
+  await p.setViewportSize({ width: 640, height: 420 }); await msg(np); await p.waitForTimeout(400);
+
   // click opens and keeps it open; the panel is never narrower than the pill; the strip asks for the room (cut)
   await clear();
   await p.click('#island');

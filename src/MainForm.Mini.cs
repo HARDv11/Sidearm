@@ -231,13 +231,14 @@ namespace Sidearm
             try
             {
                 if (lyricBatchDay != DateTime.UtcNow.Date) { lyricBatchDay = DateTime.UtcNow.Date; lyricBatches = 0; }
-                if (++lyricBatches > 600) return; // never endlessly
                 int id = (int)Json.Num(m, "id", 0);
+                if (++lyricBatches > 600) { PostToContent(tab, new { t = "ytm-tr", id = id, texts = (List<string>)null }); return; } // never endlessly
                 object raw; m.TryGetValue("texts", out raw);
                 var texts = new List<string>();
                 foreach (var o in raw is string ? new object[0] : raw as System.Collections.IEnumerable ?? new object[0]) { if (texts.Count >= 50) break; texts.Add(Trim(o as string ?? "", 300)); }
                 if (texts.Count == 0) return;
                 var done = await Lookup.TranslateBatch(texts, S.translateTo);
+                if (done == null) Log.Info("YouTube Music: no translation came for the lyrics");
                 PostToContent(tab, new { t = "ytm-tr", id = id, texts = done });
             }
             catch (Exception ex) { Log.Error("Lyrics translation", ex); }

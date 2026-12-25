@@ -1,4 +1,4 @@
-using System; using System.Reflection; using System.Collections.Generic; using System.Threading.Tasks; using System.IO;
+using System; using System.Reflection; using System.Collections.Generic; using System.Threading.Tasks; using System.IO; using System.Linq;
 class T { 
   static int fails = 0;
   static void Check(string name, bool ok, object got) { Console.WriteLine((ok ? "ok   " : "FAIL ") + name + "  " + got); if (!ok) fails++; }
@@ -52,23 +52,31 @@ class T {
   var lk = asm.GetType("Sidearm.Lookup");
   var fetchField = lk.GetField("Fetch", BF);
   var calls = new List<string>();
-  fetchField.SetValue(null, (Func<string, Task<string>>)(url => { calls.Add(url);
-    var q = Uri.UnescapeDataString(url.Substring(url.IndexOf("&q=") + 3));
-    var lines = q.Split('\n');
-    var sb = new System.Text.StringBuilder("[[");
-    for (int i = 0; i < lines.Length; i++) sb.Append((i > 0 ? "," : "") + "[\"" + lines[i].ToUpper() + (i < lines.Length - 1 ? "\\n" : "") + "\",\"" + lines[i] + "\",null,null,1]");
-    sb.Append("],null,\"en\"]");
-    return Task.FromResult(sb.ToString()); }));
+  Func<string, Task<string>> many = url => { calls.Add(url); // the extension's address: q=…&q=… in, a pair for each out
+    return Task.FromResult("[" + string.Join(",", url.Split('&').Where(p => p.StartsWith("q=")).Select(p => "[\"" + Uri.UnescapeDataString(p.Substring(2)).ToUpper() + "\",\"en\"]")) + "]"); };
+  fetchField.SetValue(null, many);
   var tb = lk.GetMethod("TranslateBatch", BF);
   var res = ((Task<List<string>>)tb.Invoke(null, new object[]{ new List<string>{"Hello world","This is a","bold","  spaced\n text "}, "uk"})).Result;
   Check("batch one request", calls.Count == 1, calls.Count);
   Check("batch result", string.Join("|", res) == "HELLO WORLD|THIS IS A|BOLD|SPACED TEXT", string.Join("|", res));
+  Check("batch uses q for each", calls[0].Contains("/t?"), calls[0]);
+  // the extension's address refuses: the older one, one text per line
+  calls.Clear();
+  fetchField.SetValue(null, (Func<string, Task<string>>)(url => { calls.Add(url); if (url.Contains("/t?")) return Task.FromResult<string>(null); return Task.FromResult("[[[\"ONE\\n\",\"x\"],[\"TWO\",\"y\"]],null,\"en\"]"); }));
+  res = ((Task<List<string>>)tb.Invoke(null, new object[]{ new List<string>{"a","b"}, "uk"})).Result;
+  Check("refused, then the older address", calls.Count == 2 && string.Join("|", res) == "ONE|TWO", calls.Count + string.Join("|", res));
+  // long lyrics go in parts, and empty lines stay where they are
+  calls.Clear(); fetchField.SetValue(null, many);
+  var big = Enumerable.Range(0, 50).Select(i => i % 7 == 3 ? "" : "Слова рядка номер " + i + " і ще трохи слів").ToList();
+  res = ((Task<List<string>>)tb.Invoke(null, new object[]{ big, "uk"})).Result;
+  Check("long lyrics in parts", calls.Count > 1 && calls.All(u => u.Length <= 7000) && res.SequenceEqual(big.Select(x => x.ToUpper())), calls.Count + " " + calls.Max(u => u.Length));
   // a reply that merges lines falls back to one by one
   calls.Clear();
   fetchField.SetValue(null, (Func<string, Task<string>>)(url => { calls.Add(url);
+    if (url.Contains("/t?")) return Task.FromResult<string>(null);
     return Task.FromResult(url.Contains("%0A") ? "[[[\"MERGED ALL\",\"x\",null,null,1]],null,\"en\"]" : "[[[\"ONE\",\"x\",null,null,1]],null,\"en\"]"); }));
   res = ((Task<List<string>>)tb.Invoke(null, new object[]{ new List<string>{"a","b","c"}, "uk"})).Result;
-  Check("fallback one by one", res.Count == 3 && res[0] == "ONE" && calls.Count == 4, calls.Count + " calls, " + string.Join("|", res));
+  Check("fallback one by one", res.Count == 3 && res[0] == "ONE" && calls.Count == 8, calls.Count + " calls, " + string.Join("|", res));
   fetchField.SetValue(null, (Func<string, Task<string>>)(url => Task.FromResult<string>(null)));
   res = ((Task<List<string>>)tb.Invoke(null, new object[]{ new List<string>{"a"}, "uk"})).Result;
   Check("offline gives null", res == null, res == null ? "null" : "list");

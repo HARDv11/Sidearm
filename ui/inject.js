@@ -649,14 +649,18 @@
   // Filter lists can't stop these (they come from the same servers as the video), so with Sidearm's own blocker
   // the page script deals with them in the player instead. uBlock Origin Lite handles them itself, so this is off then.
 
+  // A song at YouTube Music comes with two ads in front, a few seconds each time even when skipped: there they are
+  // taken out of the player's answer before it reads it. Should songs stop starting because of that, it's given up.
+
   if (CFG.ytAds && /(^|\.)youtube\.com$/.test(location.hostname)) (function () {
-    var mutedByUs = false, skipped = 0, told = false;
-    setInterval(function () {
-      if (document.hidden) return;
+    var mutedByUs = false, since = 0, watched = null;
+    function step() {
       var player = document.querySelector('.html5-video-player');
       if (!player) return;
+      if (player !== watched) { watched = player; new MutationObserver(step).observe(player, { attributes: true, attributeFilter: ['class'] }); }
       var video = player.querySelector('video');
       if (player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting')) {
+        if (!since) since = Date.now();
         if (video) {
           if (!video.muted) { video.muted = true; mutedByUs = true; }
           if (isFinite(video.duration) && video.duration > 0 && video.currentTime < video.duration - 0.2) {
@@ -664,13 +668,51 @@
           }
         }
         var skip = player.querySelector('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button, button[id^="skip-button"]');
-        if (skip) { skip.click(); skipped++; }
-        if (!told) { told = true; post({ t: 'yt-ad' }); }
-      } else if (mutedByUs && video) {
-        mutedByUs = false;
-        video.muted = false; // your own mute (Alt+M) is the tab's, not the video's, so it stays as it was
+        if (skip) skip.click();
+      } else {
+        if (since) { post({ t: 'yt-ad', ms: Date.now() - since }); since = 0; }
+        if (mutedByUs && video) {
+          mutedByUs = false;
+          video.muted = false; // your own mute (Alt+M) is the tab's, not the video's, so it stays as it was
+        }
       }
-    }, 400);
+    }
+    setInterval(step, 400); // also while Sidearm is away: the music goes on then, and so would the ads
+    ['loadedmetadata', 'durationchange', 'playing'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.tagName === 'VIDEO') step(); }, true); }); // the second ad, at once
+
+    if (location.hostname !== 'music.youtube.com' || window !== top) return;
+    var KEYS = ['adPlacements', 'adSlots', 'playerAds', 'adBreakHeartbeatParams'], OFF = 'sidearm.keepads', stuck = 0, checking = 0, told = false;
+    function off() { try { return !!sessionStorage.getItem(OFF); } catch (e) { return false; } }
+    function without(o) { var n = 0; KEYS.forEach(function (k) { if (o && k in o) { delete o[k]; n++; } }); return n; }
+    /** Twice in a row a song that should play has no sound to play after 10 s: leave the answers alone until the tab is new. */
+    function check() {
+      clearTimeout(checking);
+      checking = setTimeout(function () {
+        var v = document.querySelector('.html5-video-player video');
+        if (!v || v.paused || v.readyState >= 3 || navigator.onLine === false) { stuck = 0; return; }
+        if (++stuck < 2) { check(); return; }
+        try { sessionStorage.setItem(OFF, '1'); } catch (e) {}
+        post({ t: 'yt-ad', gaveUp: true });
+      }, 10000);
+    }
+    window.fetch = new Proxy(window.fetch, { apply: function (real, self, args) {
+      var asked = Reflect.apply(real, self, args), url = '';
+      try { url = new URL(args[0] && args[0].url || args[0], location.href).pathname; } catch (e) {}
+      if (url !== '/youtubei/v1/player' || off()) return asked;
+      return asked.then(function (res) {
+        if (!res.ok) return res;
+        return res.clone().text().then(function (text) {
+          if (!/"(adPlacements|adSlots|playerAds)"/.test(text)) return res;
+          var o = JSON.parse(text);
+          if (!(without(o) + without(o.playerResponse))) return res;
+          var clean = new Response(JSON.stringify(o), { status: res.status, statusText: res.statusText, headers: res.headers });
+          Object.defineProperty(clean, 'url', { value: res.url });
+          if (!told) { told = true; post({ t: 'yt-ad', taken: true }); }
+          check();
+          return clean;
+        }).catch(function () { return res; });
+      });
+    } });
   })();
 
   // ───────────── translation in place: the words change, the page stays the real site ─────────────
@@ -1731,7 +1773,7 @@
   function mediaReport(now) {
     clearTimeout(mediaTimer);
     mediaTimer = setTimeout(function () {
-      if (inAd()) { mediaTimer = setTimeout(function () { mediaReport(true); }, 1000); return; }
+      if (inAd()) { mediaTimer = setTimeout(function () { mediaReport(true); }, 250); return; }
       var st = mediaState();
       if (!st) { if (mediaLast) { mediaLast = ''; post({ t: 'media', gone: true }); } return; }
       // position moves by itself (the shell counts it on); only a jump (seeked) or a change of track or state is news

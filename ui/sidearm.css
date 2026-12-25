@@ -1029,8 +1029,18 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 #strip.has-island #timers { display: none; }
 .island-slot {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 32; /* over its own panel */
-  display: flex; justify-content: center; max-width: clamp(150px, calc(100% - 430px), 46%); min-width: 0; pointer-events: none;
+  display: flex; justify-content: center; max-width: min(calc(100% - 472px), 46%); min-width: 0; pointer-events: none;
 }
+/* The tagline gives way to the capsule (fitTicker), the buttons on the right stay at their edge: without this they slid
+   to the left with it and under the capsule, the pin first (Knight, 26 Dec). A narrow strip drops the RAM, then the name. */
+#strip > .icon, #strip > .brand, #strip > .readout { flex: none; }
+#strip.has-island #mem { margin-left: auto; }
+@media (max-width: 660px) {
+  #strip.has-island #mem { display: none; }
+  #strip.has-island #gear { margin-left: auto; }
+  .island-slot { max-width: calc(100% - 284px); }
+}
+@media (max-width: 430px) { #strip.has-island .brand span { display: none; } }
 .island {
   pointer-events: auto; position: relative; overflow: hidden;
   display: flex; align-items: center; justify-content: center; max-width: 100%; min-width: 0;

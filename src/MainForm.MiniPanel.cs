@@ -17,7 +17,7 @@ namespace Sidearm
     internal sealed partial class MainForm
     {
         MiniPanel panel; Task panelInit; string panelSaid = "", panelTab = "mini"; int panelHigh, panelPics; bool panelOnly; MediaInfo panelSong;
-        readonly System.Windows.Forms.Timer panelDrop = new System.Windows.Forms.Timer { Interval = 60000 }; bool panelHooked;
+        readonly System.Windows.Forms.Timer panelDrop = new System.Windows.Forms.Timer { Interval = 300 }; bool panelHooked;
         /// <summary>The settings the editor may read and change.</summary>
         static readonly Regex PanelKeys = new Regex("^(ytmLook|(sh|kino|aim|deck|mini|pill|strip|ear|cas|subs|cmp|mark|arc|pulse)[A-Z][A-Za-z0-9]*)$");
         bool PanelOpen { get { return panel != null && panel.Visible; } }
@@ -33,7 +33,8 @@ namespace Sidearm
                 await EnsureInitialized();
                 if (env == null) { if (mini != null) ShowMiniMenu(); return; }
                 if (!panelHooked) { panelHooked = true; panelDrop.Tick += (s, e) => { panelDrop.Stop(); DropPanel(); }; }
-                panelDrop.Stop(); panelTab = tab;
+                panelDrop.Stop(); DropPanel(); panelTab = tab; // always a new one: kept hidden and shown again, it came up dead twice (Knight's log, 26 Dec)
+                if (Log.Verbose) Log.Trace("The editor opens: " + tab);
                 if (panel == null || panel.IsDisposed)
                 {
                     var p = panel = new MiniPanel(PageColor); panelSaid = "";

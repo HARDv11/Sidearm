@@ -9,11 +9,12 @@ const win = {}; new Function('window', fs.readFileSync(path.join(UI, 'lang', 'uk
 const errors = [], res = {};
 const ok = (what, c, got) => { res[what] = !!c; if (!c) errors.push(what + (got !== undefined ? ': ' + JSON.stringify(got) : '')); };
 
-function script(look0) {
+function script(look0, more) {
   const look = look0.split('/')[0], form = look0.split('/')[1]; // shell/shelf = the shell look's form
   let shapes = fs.readFileSync(path.join(UI, 'shapes.js'), 'utf8'); shapes = shapes.slice(0, shapes.indexOf('/*EXPORT*/'));
   const conf = { key: 'K', lookup: false, theme: 'dark', accent: '#d4a24c', onAccent: '#17120a', gestures: {}, myGestures: [], joy: { on: false }, selColor: '', ravenTitle: 'Raven',
     dict: LANG === 'uk' ? win.SIDEARM_UK.page : null, fontBase: 'https://music.youtube.com/fonts/', ytmLook: look, ytmShell: Object.assign({ form: form || 'cover', hide: false }, look === 'shell' ? {} : { [look]: form ? { form } : {} }), motion: 'full', miniOn: false };
+  Object.assign(conf, more);
   return fs.readFileSync(path.join(UI, 'inject.js'), 'utf8')
     .replace('function L(s) {', 'function L(s) { if (CFG.dict && !CFG.dict[s]) (window.__missing = window.__missing || {})[s] = 1;')
     .replace('/*SIDEARM_CFG*/{}', () => JSON.stringify(conf)).replace('/*SIDEARM_SHAPES*/', () => shapes).replace('/*SIDEARM_YTM*/', () => fs.readFileSync(path.join(UI, 'ytm.js'), 'utf8').replace('/*SIDEARM_YTM_ROOMS*/', () => fs.readFileSync(path.join(UI, 'ytm-rooms.js'), 'utf8')).replace('/*SIDEARM_YTM_SHELL*/', () => fs.readFileSync(path.join(UI, 'ytm-shell.js'), 'utf8')));
@@ -49,6 +50,7 @@ window.where = () => ({ at, t: now(), vol, paused });
 </script></body></html>`;
 const WORDS = ['Місто ще спить під водою', 'Ніч тримає ліхтарі над рікою', 'і хтось іде мостом назустріч нам', 'Не гаси, не гаси це світло', 'хай горить, поки ми йдемо додому крізь туман', '', 'Кораблі з паперу пливуть', 'Вулиця тиха', 'і ранок стоїть на порозі'];
 function api(url, body) {
+  if (url.includes('/player')) return { videoDetails: { videoId: 's1' }, adPlacements: [1], adSlots: [2], playerAds: [3], playerResponse: { adPlacements: [1], streamingData: 1 } };
   if (url.includes('get_search_suggestions')) return { c: ['mori calliope', 'mori calliope lofi', 'mori calliope end of a life'].map(x => ({ searchSuggestionRenderer: { suggestion: { runs: [{ text: x }] } } })) };
   if (url.includes('/next')) return { a: { browseId: body.videoId === 's2' ? 'MPLYt_v' : 'MPLYt_x' }, b: { browseId: 'MPTR_x' } };
   if (body.browseId === 'MPLYt_v') return { x: { timedLyricsData: WORDS.map(s => ({ lyricLine: s })) } }; // a video's: no times
@@ -59,7 +61,7 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
-  async function open(look, w, h, ad) {
+  async function open(look, w, h, ad, more) {
     const p = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage();
     p.on('pageerror', e => errors.push(look + ': ' + e.message));
     await p.route('**/*', r => {
@@ -69,7 +71,7 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
       if (u.includes('/fonts/')) { const f = path.join(UI, 'fonts', path.basename(new URL(u).pathname)); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); }
       return r.fulfill({ contentType: 'text/html', body: ad ? page.replace('id="movie_player"', 'id="movie_player" class="ad-showing"') : page });
     });
-    await p.addInitScript(stub); await p.addInitScript(script(look));
+    await p.addInitScript(stub); await p.addInitScript(script(look, more));
     await p.goto('https://music.youtube.com/');
     await p.waitForTimeout(1500); await p.waitForFunction(() => !/Looking for the words|Шукаю слова/.test(__root.textContent), null, { timeout: 9000 }).catch(() => 0);
     return p;
@@ -126,6 +128,21 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
   // opened with an ad before anything has played: the queue's song shows, not an empty shell with the ad's clock
   const p0 = await open('shell', 520, 820, 'ad'); const t0 = await p0.evaluate(() => __root.querySelector('.sh').textContent); await p0.screenshot({ path: path.join(SHOTS, 'ytm-ad-first.png') });
   ok('an ad first: the song is there already', /Ранковий туман/.test(t0) && t0.includes('0:00') && t0.includes('-3:34'), t0.slice(0, 200)); await p0.context().close();
+  // ads: taken out of the player's answer; one that comes anyway is muted and wound to its end, both with the look on the song to come
+  { const a = await open('shell', 520, 820, '', { ytAds: true });
+    const r = await a.evaluate(async () => { const x = await fetch('/youtubei/v1/player?prettyPrint=false', { method: 'POST', body: '{}' }), o = await x.json(), n = await (await fetch('/youtubei/v1/next', { method: 'POST', body: '{}' })).json(); return { keys: Object.keys(o).join() + '/' + Object.keys(o.playerResponse), url: x.url, st: x.status, next: !!n.b }; });
+    ok('no ads in the answer, the rest as it was', r.keys === 'videoDetails,playerResponse/streamingData' && /\/player\?/.test(r.url) && r.st === 200 && r.next, r); ok('and the log hears of it', (await posted(a, 'yt-ad')).some(m => m.taken));
+    const m = await a.evaluate(async () => { const mp = document.getElementById('movie_player'), v = document.querySelector('video'), wait = ms => new Promise(f => setTimeout(f, ms)); mp.classList.add('html5-video-player'); await wait(500);
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); // Sidearm is away
+      mp.classList.add('ad-showing'); mp.getVideoData = () => ({ video_id: 'ad', title: 'Buy socks', author: 'x' }); await wait(30); const at = { muted: v.muted, end: v.duration - v.currentTime };
+      delete document.hidden; document.querySelector('ytmusic-player-bar .next-button').click(); await wait(700); at.song = __root.textContent.includes('Дощ на Подолі'); at.ad = __root.textContent.includes('Buy socks');
+      mp.getVideoData = () => ({ video_id: 's2', title: 'x', author: 'y' }); mp.classList.remove('ad-showing'); await wait(30); at.back = !v.muted; return at; });
+    ok('an ad is muted and skipped at once, also while Sidearm is away', m.muted && m.end < 1 && m.back, m); ok('the song to come shows during its ad', m.song && !m.ad, m); ok('how long it took is told', (await posted(a, 'yt-ad')).some(x => x.ms > 0)); await a.context().close(); }
+  // the shelf: songs YouTube Music adds meanwhile don't rebuild the covers that stay
+  { const a = await open('shell/shelf', 900, 700);
+    const r = await a.evaluate(async () => { const all = () => [...__root.querySelectorAll('.cv')], was = all(); was.forEach(c => { c.mark = c.id; }); SONGS.unshift(['new0', 'Нова', 'Гурт', '3:00']); SONGS.push(['new1', 'Ще одна', 'Гурт', '3:00']); at++; fill(); await new Promise(f => setTimeout(f, 700));
+      const now = all(), front = now.slice().sort((x, y) => y.style.zIndex - x.style.zIndex)[0]; return { was: was.length, kept: was.filter(c => c.isConnected && c.mark === c.id).length, now: now.length, front: front.id, twice: now.length - new Set(now.map(c => c.id)).size }; });
+    ok('the shelf keeps its covers when songs are added', r.was > 2 && r.kept === r.was && r.now > r.was && r.front === 's1' && !r.twice, r); await a.context().close(); }
   // the menu, another look, the shell hears about it
   const lk = LANG === 'uk' ? 'Вигляд' : 'Looks';
   await p.evaluate(l => __root.querySelector('.tools [title="' + l + '"]').click(), lk); await p.waitForTimeout(100);
@@ -138,6 +155,11 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
   await p.evaluate(l => [...__root.querySelectorAll('.drawer .chip')].filter(b => b.textContent === l)[0].click(), LANG === 'uk' ? 'Перекласти' : 'Translate'); await p.waitForTimeout(200);
   const trq = (await posted(p, 'ytm-tr'))[0]; ok('asks for a translation', trq && trq.texts.length === 9, trq);
   if (trq) { await p.evaluate(m => __shell({ t: 'ytm-tr', id: m.id, texts: m.texts.map(x => 'EN ' + x) }), trq); await p.evaluate(() => __root.querySelectorAll('.drawer .tab')[0].click()); await p.waitForTimeout(900); ok('shows it', await p.evaluate(() => __root.querySelectorAll('.drawer [data-tr^="EN "], .drawer .ly small').length > 5 && /^EN /.test((__root.querySelector('.z-su') || { dataset: {} }).dataset.tr))); await p.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-translated.png`) }); }
+  { const t = await open('shell', 900, 700), T = LANG === 'uk' ? 'Перекласти' : 'Translate'; await t.evaluate(l => [...__root.querySelectorAll('.chip')].filter(b => b.textContent === l)[0].click(), T); await t.waitForTimeout(200);
+    const one = (await posted(t, 'ytm-tr'))[0]; await t.evaluate(m => __shell({ t: 'ytm-tr', id: m.id, texts: null }), one); await t.waitForTimeout(100); ok('a refusal is said', await t.evaluate(() => { const n = __root.querySelector('.note'); return !!n && !n.hidden; })); await see(t);
+    await t.waitForTimeout(5300); ok('and asked again', (await posted(t, 'ytm-tr')).length === 2);
+    await t.evaluate(() => __shell({ t: 'media-cmd', a: 'next' })); await t.waitForTimeout(1500); const n = (await posted(t, 'ytm-tr')).pop(); ok('the next song is translated by itself', (await posted(t, 'ytm-tr')).length === 3 && n.id === 3, n); // while the last answer never came
+    await t.context().close(); }
   // the next song, then the other pages with the dock
   await p.evaluate(() => __shell({ t: 'media-cmd', a: 'next' })); await p.waitForTimeout(1200);
   ok('the next song', (await text(p)).includes('Дощ на Подолі')); const l2 = (await posted(p, 'ytm-lyrics')).pop(); ok('its lyrics to the mini-player', l2 && l2.id === 's2', l2);

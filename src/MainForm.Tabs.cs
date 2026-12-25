@@ -689,7 +689,13 @@ namespace Sidearm
             if (t == "media") { OnMediaMessage(tab, m); return; } // 1.0: background tabs are the ones that play music
             if (t == "mini") { if (IsYtm(tab)) SetMini(Json.Bool(m, "on")); return; }
             if (t.StartsWith("ytm-", StringComparison.Ordinal)) { OnYtmMessage(tab, t, m); return; } // 1.0: ui/ytm.js
-            if (t == "yt-ad") { if (!ytAdLogged) { ytAdLogged = true; Log.Info("YouTube: an ad came up; muted and skipped it"); } return; }
+            if (t == "yt-ad")
+            {
+                if (Json.Bool(m, "gaveUp")) Log.Info("YouTube Music: songs didn't start without their ads; the ads are skipped instead");
+                else if (Json.Bool(m, "taken")) Log.Info("YouTube Music: ads are taken out before a song starts");
+                else { string ms = " (" + (int)Json.Num(m, "ms", 0) + " ms)"; if (ytAdLogged) Log.Trace("YouTube: ads skipped" + ms); else { ytAdLogged = true; Log.Info("YouTube: an ad came up; muted and skipped it" + ms); } }
+                return;
+            }
             if (t == "reader-size")
             {
                 double size = Json.Num(m, "size", 0);
