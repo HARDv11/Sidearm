@@ -58,7 +58,7 @@ namespace Sidearm
             if (!System.Text.RegularExpressions.Regex.IsMatch(ink, "^#[0-9a-fA-F]{6}\\z")) ink = "";
         }
 
-        string IconName { get { return iconPick != "" ? iconPick : skin == "medieval" ? "dagger" : ""; } }
+        string IconName { get { return iconPick != "" ? iconPick : skin == "medieval" ? "dagger" : "cross"; } } // since 1.0 the crosshair is everyone's; the round scope is a choice
         Color IconColor { get { return iconInk != "" ? ColorTranslator.FromHtml(iconInk) : ThemeIcon.Lift(AccentColor); } }
 
         /// <summary>Changes the window's and the tray's icon if another one is due: the pick, the theme or the accent changed.</summary>

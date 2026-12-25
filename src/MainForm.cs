@@ -105,12 +105,12 @@ namespace Sidearm
             string ico = Path.Combine(Program.AppDir, "sidearm.ico");
             string pg = Path.Combine(Program.AppDir, "proving-ground.ico"); // the test copy: an amber tile, easy to tell apart
             string own = Path.Combine(Program.UiDir, "icons", IconName + ".ico"); // 1.0: the theme's own icon, or the one picked in the Workshop
-            if (Program.ProvingGround && File.Exists(pg)) ico = pg;
-            if (IconName == "reticle") ico = Path.Combine(Program.AppDir, "sidearm.ico");
-            else if (IconName != "" && File.Exists(own)) ico = own; // on the test copy too, or nobody could try it
+            bool amber = Program.ProvingGround && iconPick == "" && iconInk == "" && skin == "" && File.Exists(pg); // a pick or a theme shows on the test copy too, or nobody could try it
+            if (amber) ico = pg;
+            else if (File.Exists(own)) ico = own;
             try
             {
-                if (IconName == "cross") // drawn, because its color changes
+                if (IconName == "cross" && !amber) // drawn, because its color changes
                 {
                     byte[] drawn = ThemeIcon.CrosshairIco(IconColor);
                     Icon = new Icon(new MemoryStream(drawn), SystemInformation.IconSize);

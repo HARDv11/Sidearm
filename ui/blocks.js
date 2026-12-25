@@ -846,7 +846,7 @@
      ornaments are themes/<name>.css (look.js loads it, and the rest of the program wears it too). fx = what may drift over
      the backdrop. Alpha is today's look, day and night, so it changes nothing. */
   B.themes = {
-    alpha: { name: 'Alpha', icon: 'reticle', about: 'Sidearm as it is today. Day and night follow Settings → General → Theme', backs: [['grid', 'Grid'], ['glow', 'Glow'], ['dots', 'Dots'], ['plain', 'Plain color'], ['topo', 'Contours'], ['stars', 'Stars'], ['hex', 'Honeycomb'], ['lines', 'Diagonals']], styles: {}, opts: {} },
+    alpha: { name: 'Alpha', icon: 'cross', about: 'Sidearm as it is today. Day and night follow Settings → General → Theme', backs: [['grid', 'Grid'], ['glow', 'Glow'], ['dots', 'Dots'], ['plain', 'Plain color'], ['topo', 'Contours'], ['stars', 'Stars'], ['hex', 'Honeycomb'], ['lines', 'Diagonals']], styles: {}, opts: {} },
     medieval: { name: 'Medieval', icon: 'dagger', about: 'Parchment, wax and stone under a summer sky. Always day, and the whole program wears it', fx: 'Falling leaves', backs: [['hills', 'Hills'], ['vellum', 'Parchment'], ['wall', 'Stone wall'], ['lozenge', 'Lozenges'], ['plain', 'Plain color']],
       styles: { clock: 'tower', pins: 'shields', raven: 'sealed', timers: 'candles', notes: 'scroll' }, opts: { clock: { nums: 'roman', frame: 'tower' }, emblem: { mark: 'dagger' } } }
   };
@@ -857,7 +857,7 @@
   // a color of its own for one block; look.js makes it readable by day and by night, the same as your main color
   /* The program's icon (window, taskbar, tray). A theme brings its own; any of them can be picked. The files are in icons/,
      the crosshair is drawn, so it takes any color. src/MainForm.Theme.cs has the same list. */
-  B.icons = [['reticle', 'Round scope'], ['cross', 'Angular crosshair'], ['dagger', 'Dagger'], ['dagger-blue', 'Blue dagger']];
+  B.icons = [['cross', 'Angular crosshair'], ['reticle', 'Round scope'], ['dagger', 'Dagger'], ['dagger-blue', 'Blue dagger']];
   B.cross = CROSS;
   B.accents = ['#d4a24c', '#d94a3d', '#e07a3f', '#7fc48a', '#38d6c9', '#8fd0ff', '#9a7cf0', '#e06aa8', '#b9bdb6'];
   B.tint = function (node, color) {
