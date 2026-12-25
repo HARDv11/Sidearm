@@ -2,7 +2,7 @@
 
 Newest first. Every version name is in the log's `starting` line, so log entries can be matched to builds. Milestones 1–4 of the original plan map to 0.1, 0.3, 0.4 and 0.5.
 
-### 0.9.9 · Recon — unreleased
+### 0.9.9 · Recon — 2026-12-25
 
 **Fixed**
 
