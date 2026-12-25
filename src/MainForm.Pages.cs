@@ -629,6 +629,7 @@ namespace Sidearm
                     PushYtm();
                     break;
                 case "shForm": case "shBack": case "shShape": case "shSide": case "shCenter": case "shInk": case "shPaper": case "shDisc": case "shVinyl": case "shSeek": case "shHide": case "shSize": case "shKeys":
+                case "kinoForm": case "kinoScr": case "kinoSub": case "kinoVelvet": case "kinoGap": case "kinoLight": case "aimForm": case "aimSee": case "aimRet": case "aimRcol": case "aimRad": case "aimGls": case "aimGap": case "aimSub": case "aimSway": case "aimAwn": case "deckForm": case "deckBody": case "deckBoom": case "deckTable": case "deckShell": case "deckLab": case "deckVfd": case "deckSub": case "deckGap":
                     RefreshInjection(); PushYtm();
                     break;
                 case "miniLook": case "miniSubs": case "miniPulse": case "miniArc":

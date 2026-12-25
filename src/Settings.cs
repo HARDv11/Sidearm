@@ -52,6 +52,31 @@ namespace Sidearm
         public string islandAnimCopied { get; set; }
         public string islandAnimTimer { get; set; }
         public string ytmLook { get; set; }        // 1.0: YouTube Music: shell, scope, cinema, radio or off (the site as it is)
+        public string kinoForm { get; set; }       // 1.0: the cinema (ui/ytm-rooms.js): its form, what the screen shows, the sung line under it, the seats' and curtain's color, what happens between songs, lamps on a pause
+        public string kinoScr { get; set; }
+        public bool kinoSub { get; set; }
+        public string kinoVelvet { get; set; }
+        public string kinoGap { get; set; }
+        public bool kinoLight { get; set; }
+        public string aimForm { get; set; }        // 1.0: the scope: its form, how much the glass shows, the reticle and its color, the radar's color, the glass, what a new song looks like, the sung line, the sway, the gallery's awning
+        public string aimSee { get; set; }
+        public string aimRet { get; set; }
+        public string aimRcol { get; set; }
+        public string aimRad { get; set; }
+        public string aimGls { get; set; }
+        public string aimGap { get; set; }
+        public bool aimSub { get; set; }
+        public bool aimSway { get; set; }
+        public string aimAwn { get; set; }
+        public string deckForm { get; set; }       // 1.0: the cassette: its form, the deck's and the boombox's body, the table, the tape's shell and label, the display's color, the sung line, what happens between songs
+        public string deckBody { get; set; }
+        public string deckBoom { get; set; }
+        public string deckTable { get; set; }
+        public string deckShell { get; set; }
+        public string deckLab { get; set; }
+        public string deckVfd { get; set; }
+        public bool deckSub { get; set; }
+        public string deckGap { get; set; }
         public string shForm { get; set; }         // 1.0: the shell look (ui/ytm-shell.js): its form, background, the cover's shape, what's beside it, the poster's ink, the gatefold's paper, record and vinyl, the line to seek by, the buttons in their order
         public string shBack { get; set; }
         public string shShape { get; set; }
@@ -280,6 +305,9 @@ namespace Sidearm
             theme = "dark";
             motion = "auto"; sounds = true; soundVolume = 60; island = true; islandAnim = "morph";
             shForm = "cover"; shBack = "cover"; shShape = "round"; shSide = "words"; shInk = "dark"; shPaper = "cream"; shDisc = "peek"; shVinyl = "tint"; shSeek = "line"; shHide = true; shSize = 100; shKeys = ShKeys0;
+            kinoForm = "hall"; kinoScr = "film"; kinoSub = true; kinoVelvet = "wine"; kinoGap = "curtain"; kinoLight = true;
+            aimForm = "scope"; aimSee = "field"; aimRet = "mil"; aimRcol = "red"; aimRad = "green"; aimGls = "day"; aimGap = "shot"; aimSub = true; aimSway = true; aimAwn = "red";
+            deckForm = "deck"; deckBody = "black"; deckBoom = "silver"; deckTable = "wood"; deckShell = "clear"; deckLab = "art"; deckVfd = "teal"; deckSub = true; deckGap = "eject";
             ytmLook = "shell"; miniLook = "compact"; miniPlaces = ""; miniPin = true;
             miniForm = "sleeve"; miniWax = "tint"; miniShow = "hover"; miniSide = "auto"; miniDisc = 187; miniEdge = true;
             pillForm = "caps"; pillTone = "cover"; pillSeek = "bg"; pillEnd = PillStyle.End0; pillMain = PillStyle.Main0; pillMore = PillStyle.More0; pillNext = true; pillSize = 100; back10Hotkey = "";
@@ -652,7 +680,7 @@ namespace Sidearm
         }
 
         // settings that hold one of a few words: the first is the default
-        static readonly object[] Picks = { "shForm", new[] { "cover", "words", "shelf", "poster", "gate" }, "shBack", new[] { "cover", "live", "one", "black" }, "shShape", new[] { "round", "sharp", "disc" }, "shSide", new[] { "words", "queue", "both", "none" }, "shInk", new[] { "dark", "two" }, "shPaper", PillStyle.Papers, "shDisc", new[] { "peek", "lie" }, "shVinyl", new[] { "tint", "black" }, "shSeek", new[] { "line", "wave", "fat" },
+        static readonly object[] Picks = { "kinoForm", new[] { "hall", "plan", "drive" }, "kinoScr", new[] { "film", "whole", "words" }, "kinoVelvet", new[] { "wine", "blue", "tint" }, "kinoGap", new[] { "curtain", "count", "no" }, "aimForm", new[] { "scope", "tir", "radar" }, "aimSee", new[] { "field", "full" }, "aimRet", new[] { "mil", "cross", "dot", "chev" }, "aimRcol", new[] { "red", "green", "amber", "tint" }, "aimRad", new[] { "green", "amber", "red", "tint" }, "aimGls", new[] { "day", "nv", "th" }, "aimGap", new[] { "shot", "aim" }, "aimAwn", new[] { "red", "blue", "tint" }, "deckForm", new[] { "deck", "boom", "card" }, "deckBody", new[] { "black", "silver", "cream" }, "deckBoom", new[] { "silver", "red", "tint" }, "deckTable", new[] { "wood", "dark", "denim" }, "deckShell", new[] { "clear", "solid", "black" }, "deckLab", new[] { "art", "paper" }, "deckVfd", new[] { "teal", "amber", "red" }, "deckGap", new[] { "eject", "no" }, "shForm", new[] { "cover", "words", "shelf", "poster", "gate" }, "shBack", new[] { "cover", "live", "one", "black" }, "shShape", new[] { "round", "sharp", "disc" }, "shSide", new[] { "words", "queue", "both", "none" }, "shInk", new[] { "dark", "two" }, "shPaper", PillStyle.Papers, "shDisc", new[] { "peek", "lie" }, "shVinyl", new[] { "tint", "black" }, "shSeek", new[] { "line", "wave", "fat" },
             "arcForm", PillStyle.ArcForms, "arcTone", PillStyle.ArcTones, "arcSeek", PillStyle.ArcSeeks, "arcRest", PillStyle.ArcRests, "arcRim", PillStyle.Rims, "arcRight", PillStyle.Rights, "arcCap", PillStyle.Caps, "pulseForm", PillStyle.PulseForms, "pulseBar", PillStyle.Bars, "pulseWire", PillStyle.Wires, "pulseOrb", PillStyle.Orbs, "pulseInk", PillStyle.PulseInks, "pulseEdge", PillStyle.Edges, "pulseWhen", PillStyle.Whens, "pulseDial", PillStyle.Dials, "pulseCase", PillStyle.Cases, "pulseTone", PillStyle.Tones,
             "markForm", PillStyle.MarkForms, "markTone", PillStyle.Tones, "markPeek", PillStyle.Peeks, "markPaper", PillStyle.NotePapers, "markSay", PillStyle.Says, "cmpForm", PillStyle.CmpForms, "cmpTone", PillStyle.Tones, "cmpPaper", PillStyle.Papers, "cmpBody", PillStyle.Bodies, "cmpRing", PillStyle.RingDoes, "subsForm", PillStyle.SubForms, "subsTone", PillStyle.SubTones, "subsInk", PillStyle.Inks, "subsFont", PillStyle.Fonts, "subsAlign", PillStyle.Aligns, "subsGap", PillStyle.Gaps, "subsHit", PillStyle.Hits, "casForm", PillStyle.CasForms, "casShell", PillStyle.Shells, "casLabel", PillStyle.Labels, "casWin", PillStyle.Wins,
             "stripForm", PillStyle.StripForms, "stripTone", PillStyle.Tones, "stripSeek", PillStyle.StripSeeks, "stripText", PillStyle.StripTexts, "stripRound", PillStyle.Rounds,

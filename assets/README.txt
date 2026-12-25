@@ -29,8 +29,14 @@ UPDATING
 NEW IN 1.0
   YouTube Music         music.youtube.com gets Sidearm's own player: cover, lyrics that follow the song, the queue
                         you can sort by dragging, the video. The looks button in the top corner: Shell, Scope, Cinema,
-                        Cassette deck, or the site as it is (also in Settings -> Music). The shell comes in five
+                        Cassette, or the site as it is (also in Settings -> Music). The shell comes in five
                         forms: the cover, the lyrics, a shelf of covers, a poster and a gatefold record
+  The scope             the coming songs are targets: optics whose ring winds the song, a shooting gallery, or a
+                        radar. Drag a target to change the queue, click it to play
+  The cinema            the queue sits in the hall as records; move one to another seat and the order changes,
+                        drop it on the screen to play it. A curtain, lights, a seat plan, a drive-in
+  The cassette look     a deck with meters, a boombox, or a tape with a handwritten card; turn a reel to wind,
+                        the coming songs are tapes to sort
   Mini-player           the music over your game: swipe the island down, or tray icon -> Mini-player. Drag it
                         anywhere, the wheel is the volume, right-click for its editor: ten looks
                         with pictures, their forms, colors and buttons, changed live (subtitles, the pulse and the
@@ -53,6 +59,9 @@ NEW IN 1.0
                         over for the lyrics and the queue
   The subtitles         a flowing column, karaoke, one word at a time, film credits or a single line; click them
                         for the buttons and the queue, or leave every click to the game
+  The arc               around the cover in a corner, at an edge or anywhere, or around the crosshair: then
+                        hold Alt+Q for its wheel of buttons, and every click goes to the game
+  The pulse             moves with the sound: levels, a living line, a living cover, a glowing edge, needles
   10 seconds back       a key of your own that works in a game: Settings -> Music
 
 NEW IN 0.9.8

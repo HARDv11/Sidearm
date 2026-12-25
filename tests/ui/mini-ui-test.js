@@ -33,7 +33,7 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
   // every choice in it, for the shell to check
   const all = await p.evaluate(() => {
     const out = {}, rows = {}, each = x => { [].concat(x.look || [], x.does || [], ...(x.keys || []).map(g => g.extra || [])).forEach(o => { if (o.opts) out[o.k] = o.opts.map(v => v[0]); if (o.yes) out[o.k] = [o.yes, o.no]; if (o.kind === 'flag' && !o.yes) out[o.k] = [true, false]; }); (x.keys || []).forEach(g => g.rows.forEach(r => { rows[r.k] = { known: g.known, max: r.max || 0 }; })); };
-    Object.values(MINI.looks).forEach(each); each(MINI.shell); out.ytmLook = MINI.ytm.opts.map(v => v[0]); out.miniLook = Object.keys(MINI.looks); return { options: out, rows };
+    Object.values(MINI.looks).forEach(each); each(MINI.shell); MINI.rooms.forEach(each); out.ytmLook = MINI.ytm.opts.map(v => v[0]); out.miniLook = Object.keys(MINI.looks); return { options: out, rows };
   });
   if (process.argv.includes('--write')) { Object.assign(fix, all); fs.writeFileSync(FIX, JSON.stringify(fix, null, 1) + '\n'); }
   ok('mini-editor.json is up to date (--write)', JSON.stringify(all.options) === JSON.stringify(fix.options) && JSON.stringify(all.rows) === JSON.stringify(fix.rows));
@@ -79,9 +79,15 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
   // the shell's tab
   await p.click('[data-tab=ytm]'); await rest(); ok('the other tab', posted.some(m => m.t === 'tab' && m.v === 'ytm'));
   for (const f of all.options.shForm) { await p.click('#o-shForm-' + f); ok('the shell as ' + f, S.shForm === f); await shot('ytm-' + f); }
+  for (const [look, key] of [['scope', 'aimForm'], ['cinema', 'kinoForm'], ['radio', 'deckForm']]) {
+    await p.click('#o-ytmLook-' + look); await rest();
+    for (const f of all.options[key]) { await p.click('#o-' + key + '-' + f); ok(look + ' as ' + f, S[key] === f); await shot('ytm-' + look + '-' + f); }
+    await p.click('#d-first'); ok(look + ' as it was at first', S[key] === fix.defaults[key]); ok(look + ' has the shell\u2019s buttons', await p.locator('#c-keys').count() === 1);
+  }
+  await p.click('#o-ytmLook-shell');
   await p.click('#c-keys'); await shot('ytm-keys'); await p.click('#undo');
   await p.keyboard.press('Escape'); await rest(); ok('Esc closes it', posted.some(m => m.t === 'close'));
-  if (LANG === 'uk') { const left = await p.evaluate(() => { const T = SidearmI18n.T, out = new Set(), see = s => { if (s && /[a-z]{2}/i.test(s) && T(s) === s && !/^(YouTube Music|Bitter|Jost)$/.test(s)) out.add(s); }; const each = x => { see(x.t); [].concat(x.look || [], x.does || [], ...(x.keys || []).map(g => g.extra || [])).forEach(o => { see(o.t); see(o.hint); (o.opts || []).forEach(v => see(v[1])); }); if (x.fixed) see(x.fixed[1]); (x.keys || []).forEach(g => g.rows.forEach(r => see(r.t))); }; Object.values(MINI.looks).forEach(each); each(MINI.shell); each({ look: [MINI.ytm] }); Object.values(MINI.names).forEach(see); MINI.words.forEach(see); return [...out]; }); ok('everything has Ukrainian', !left.length, left); }
+  if (LANG === 'uk') { const left = await p.evaluate(() => { const T = SidearmI18n.T, out = new Set(), see = s => { if (s && /[a-z]{2}/i.test(s) && T(s) === s && !/^(YouTube Music|Bitter|Jost)$/.test(s)) out.add(s); }; const each = x => { see(x.t); [].concat(x.look || [], x.does || [], ...(x.keys || []).map(g => g.extra || [])).forEach(o => { see(o.t); see(o.hint); (o.opts || []).forEach(v => see(v[1])); }); if (x.fixed) see(x.fixed[1]); (x.keys || []).forEach(g => g.rows.forEach(r => see(r.t))); }; Object.values(MINI.looks).forEach(each); each(MINI.shell); MINI.rooms.forEach(each); MINI.rooms.forEach(each); each({ look: [MINI.ytm] }); Object.values(MINI.names).forEach(see); MINI.words.forEach(see); return [...out]; }); ok('everything has Ukrainian', !left.length, left); }
   if (process.env.ASKED) fs.writeFileSync(process.env.ASKED, JSON.stringify(Object.values(asked)));
   await browser.close(); server.close();
   console.log(Object.keys(res).length + ' checks'); console.log(errors.length ? 'ERRORS\n' + errors.join('\n') : 'errors: none'); process.exit(errors.length ? 1 : 0);

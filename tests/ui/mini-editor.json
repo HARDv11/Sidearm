@@ -1,6 +1,31 @@
 {
  "defaults": {
   "ytmLook": "shell",
+  "kinoForm": "hall",
+  "kinoScr": "film",
+  "kinoSub": true,
+  "kinoVelvet": "wine",
+  "kinoGap": "curtain",
+  "kinoLight": true,
+  "aimForm": "scope",
+  "aimSee": "field",
+  "aimRet": "mil",
+  "aimRcol": "red",
+  "aimRad": "green",
+  "aimGls": "day",
+  "aimGap": "shot",
+  "aimSub": true,
+  "aimSway": true,
+  "aimAwn": "red",
+  "deckForm": "deck",
+  "deckBody": "black",
+  "deckBoom": "silver",
+  "deckTable": "wood",
+  "deckShell": "clear",
+  "deckLab": "art",
+  "deckVfd": "teal",
+  "deckSub": true,
+  "deckGap": "eject",
   "shForm": "cover",
   "shBack": "cover",
   "shShape": "round",
@@ -548,6 +573,125 @@
   "shHide": [
    true,
    false
+  ],
+  "aimForm": [
+   "scope",
+   "tir",
+   "radar"
+  ],
+  "aimSee": [
+   "field",
+   "full"
+  ],
+  "aimRet": [
+   "mil",
+   "cross",
+   "dot",
+   "chev"
+  ],
+  "aimRcol": [
+   "red",
+   "green",
+   "amber",
+   "tint"
+  ],
+  "aimGls": [
+   "day",
+   "nv",
+   "th"
+  ],
+  "aimRad": [
+   "green",
+   "amber",
+   "red",
+   "tint"
+  ],
+  "aimAwn": [
+   "red",
+   "blue",
+   "tint"
+  ],
+  "aimGap": [
+   "shot",
+   "aim"
+  ],
+  "aimSway": [
+   true,
+   false
+  ],
+  "aimSub": [
+   true,
+   false
+  ],
+  "kinoForm": [
+   "hall",
+   "plan",
+   "drive"
+  ],
+  "kinoScr": [
+   "film",
+   "whole",
+   "words"
+  ],
+  "kinoSub": [
+   true,
+   false
+  ],
+  "kinoVelvet": [
+   "wine",
+   "blue",
+   "tint"
+  ],
+  "kinoGap": [
+   "curtain",
+   "count",
+   "no"
+  ],
+  "kinoLight": [
+   true,
+   false
+  ],
+  "deckForm": [
+   "deck",
+   "boom",
+   "card"
+  ],
+  "deckBody": [
+   "black",
+   "silver",
+   "cream"
+  ],
+  "deckBoom": [
+   "silver",
+   "red",
+   "tint"
+  ],
+  "deckTable": [
+   "wood",
+   "dark",
+   "denim"
+  ],
+  "deckShell": [
+   "clear",
+   "solid",
+   "black"
+  ],
+  "deckLab": [
+   "art",
+   "paper"
+  ],
+  "deckVfd": [
+   "teal",
+   "amber",
+   "red"
+  ],
+  "deckSub": [
+   true,
+   false
+  ],
+  "deckGap": [
+   "eject",
+   "no"
   ],
   "ytmLook": [
    "shell",

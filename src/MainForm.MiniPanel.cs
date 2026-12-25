@@ -19,7 +19,7 @@ namespace Sidearm
         MiniPanel panel; Task panelInit; string panelSaid = "", panelTab = "mini"; int panelHigh, panelPics; bool panelOnly; MediaInfo panelSong;
         readonly System.Windows.Forms.Timer panelDrop = new System.Windows.Forms.Timer { Interval = 60000 }; bool panelHooked;
         /// <summary>The settings the editor may read and change.</summary>
-        static readonly Regex PanelKeys = new Regex("^(ytmLook|(sh|mini|pill|strip|ear|cas|subs|cmp|mark|arc|pulse)[A-Z][A-Za-z0-9]*)$");
+        static readonly Regex PanelKeys = new Regex("^(ytmLook|(sh|kino|aim|deck|mini|pill|strip|ear|cas|subs|cmp|mark|arc|pulse)[A-Z][A-Za-z0-9]*)$");
         bool PanelOpen { get { return panel != null && panel.Visible; } }
         /// <summary>What to dress while nothing plays, so the editor has something to show.</summary>
         MediaInfo PanelSong { get { return PanelOpen && panelTab == "mini" ? panelSong : null; } }

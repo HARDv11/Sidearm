@@ -47,7 +47,7 @@ namespace Sidearm
         }
 
         /// <summary>The shell look as it's set (ui/ytm-shell.js).</summary>
-        object ShellCfg() { return new { form = S.shForm, back = S.shBack, shape = S.shShape, side = S.shSide, center = S.shCenter, ink = S.shInk, paper = S.shPaper, disc = S.shDisc, vinyl = S.shVinyl, seek = S.shSeek, hide = S.shHide, size = S.shSize, keys = S.shKeys }; }
+        object ShellCfg() { return new { form = S.shForm, back = S.shBack, shape = S.shShape, side = S.shSide, center = S.shCenter, ink = S.shInk, paper = S.shPaper, disc = S.shDisc, vinyl = S.shVinyl, seek = S.shSeek, hide = S.shHide, size = S.shSize, keys = S.shKeys, cinema = new { form = S.kinoForm, scr = S.kinoScr, sub = S.kinoSub, velvet = S.kinoVelvet, gap = S.kinoGap, light = S.kinoLight }, scope = new { form = S.aimForm, see = S.aimSee, ret = S.aimRet, rcol = S.aimRcol, rad = S.aimRad, gls = S.aimGls, gap = S.aimGap, sub = S.aimSub, sway = S.aimSway, awn = S.aimAwn }, radio = new { form = S.deckForm, body = S.deckBody, boom = S.deckBoom, table = S.deckTable, shell = S.deckShell, lab = S.deckLab, vfd = S.deckVfd, sub = S.deckSub, gap = S.deckGap } }; }
 
         object YtmConfig() { return new { t = "ytm", look = S.ytmLook, shell = ShellCfg(), sleep = musicSleepMin, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas" || S.miniLook == "subs" || S.miniLook == "compact" || S.miniLook == "tab" || S.miniLook == "hud" || S.miniLook == "pulse") }; }
 
@@ -75,7 +75,7 @@ namespace Sidearm
                     if (v == "off") Toast("Plain YouTube Music. The looks are in Settings \u2192 Music", "Settings", "settings");
                     break;
                 case "ytm-shell": // picked on the page: which form, and the order of its buttons
-                    string sk = Json.Str(m, "k") == "form" ? "shForm" : Json.Str(m, "k") == "keys" ? "shKeys" : null;
+                    string of = Json.Str(m, "of"), sk = Json.Str(m, "k") == "form" ? (of == "cinema" ? "kinoForm" : of == "scope" ? "aimForm" : of == "radio" ? "deckForm" : "shForm") : Json.Str(m, "k") == "keys" ? "shKeys" : null;
                     if (sk == null || !S.Set(sk, Trim(Json.Str(m, "v") ?? "", 120))) return;
                     SaveSettingsSoon(); ApplySetting(sk); PushSettingsSnapshot();
                     break;
