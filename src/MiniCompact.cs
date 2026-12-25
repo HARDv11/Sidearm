@@ -72,9 +72,9 @@ namespace Sidearm
             switch (m.Pill.Form) { case "cube": return CubeE - 0.6f; case "show": return 14 - 3.2f; case "tick": return ExtH - 3.2f; case "tile": return m.Pill.H - TileHead(m) - 2.8f - 3.1f; }
             return 0;
         }
-        internal static bool CmpWords(MiniModel m) { return m.Look == "compact" && (m.Pill.Form == "cube" ? FaceOf(m.Cube) == 2 : m.Tab == "words" && (m.Pill.Form == "tile" ? TilePages(m) : m.Ph == 2)); }
+        internal static bool CmpWords(MiniModel m) { return MarkWords(m) || m.Look == "compact" && (m.Pill.Form == "cube" ? FaceOf(m.Cube) == 2 : m.Tab == "words" && (m.Pill.Form == "tile" ? TilePages(m) : m.Ph == 2)); }
         /// <summary>It shows covers of the queue.</summary>
-        internal static bool CmpQueue(MiniModel m) { return m.Look == "compact" && (m.Pill.Form == "tile" ? TilePages(m) && m.Tab == "queue" : m.Pill.Form == "whl" ? m.Pick >= 0 : m.Pill.Form != "tick" || m.Ph == 2); }
+        internal static bool CmpQueue(MiniModel m) { return MarkQueue(m) || m.Look == "compact" && (m.Pill.Form == "tile" ? TilePages(m) && m.Tab == "queue" : m.Pill.Form == "whl" ? m.Pick >= 0 : m.Pill.Form != "tick" || m.Ph == 2); }
 
         static void CmpTabs(Graphics g, MiniModel m, List<MiniZone> z, RectangleF r, float e, bool less)
         {

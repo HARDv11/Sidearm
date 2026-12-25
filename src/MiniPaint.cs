@@ -91,7 +91,6 @@ namespace Sidearm
             float w, h;
             if (m.Look == "hud") { w = 460; h = 306; }
             else if (m.Look == "vinyl") return Lay(m, scale).Win;
-            else if (m.Look == "tab") { w = 76; h = 386; }
             else if (m.Look == "subs") return SubsWindow(m, scale);
             else if (m.Look == "pulse") return new Size(Math.Max(200, m.Wide), (int)Math.Round(56 * scale));
             else if (m.Ghost) { w = 440; h = 132; }
@@ -422,13 +421,13 @@ namespace Sidearm
             {
                 case "hud": Hud(g, m, size, s); break;
                 case "vinyl": Vinyl(g, m, z, size, s); break;
-                case "tab": SideTab(g, m, z, size, s); break;
                 case "subs": SubsLook(g, m, z, size, s); break;
                 case "pulse": Pulse(g, m, size); break;
                 default:
                     if (m.Ghost) Ghosted(g, m, size, s);
                     else if (m.Look == "island") PillLook(g, m, z, size, s);
                     else if (m.Look == "cas") { Ran = false; CasLook(g, m, z, size, s); }
+                    else if (m.Look == "tab") MarkLook(g, m, z, size, s);
                     else if (m.Look == "compact") CmpLook(g, m, z, size, s);
                     else SlimLook(g, m, z, size, s);
                     break;
@@ -514,26 +513,6 @@ namespace Sidearm
         }
 
         /// <summary>A bookmark on the screen's left edge, like Raven's.</summary>
-        static void SideTab(Graphics g, MiniModel m, List<MiniZone> z, Size size, float s)
-        {
-            var r = new RectangleF(-18 * s, s, size.Width + 17 * s, size.Height - 2 * s);
-            using (var p = Round(r, 17 * s)) Glass(g, m, p, r, s);
-            var c = new RectangleF(7 * s, 9 * s, 60 * s, 60 * s);
-            Cover(g, m, c, 11 * s);
-            z.Add(new MiniZone { R = c, Op = "back", Tip = "Back to Sidearm" });
-            float top = 82 * s, h = 196 * s;
-            var bar = new RectangleF(64 * s, top, 4 * s, h);
-            using (var p = Round(bar, 2 * s)) using (var b = new SolidBrush(Color.FromArgb(56, W))) g.FillPath(b, p);
-            if (m.Frac > 0.02) using (var p = Round(new RectangleF(bar.X, top, bar.Width, (float)(h * m.Frac)), 2 * s)) using (var b = new SolidBrush(m.C1)) g.FillPath(b, p);
-            z.Add(new MiniZone { R = new RectangleF(58 * s, top, 16 * s, h), Op = "seek", Tip = "" });
-            var st = g.Save();
-            g.TranslateTransform(9 * s, top + h); g.RotateTransform(-90);
-            Text(g, m.Title, 't', 17.5f * s, FontStyle.Bold, W, new RectangleF(0, 0, h, 25 * s), StringAlignment.Center);
-            Text(g, m.Artist, 't', 14.5f * s, FontStyle.Regular, Soft1, new RectangleF(0, 26 * s, h, 20 * s), StringAlignment.Center);
-            g.Restore(st);
-            Button(g, m, z, "toggle", m.Playing ? "pause" : "play", "Play or pause", 37 * s, 311 * s, 46 * s, 21 * s, true, W);
-            Button(g, m, z, "next", "next", "Next", 37 * s, 357 * s, 38 * s, 20 * s, false, m.CanNext ? W : Off);
-        }
 
         static Bitmap glow; static int glowKey;
         /// <summary>The screen's bottom edge breathes with the sound: one soft picture, stretched and dimmed by the level.</summary>

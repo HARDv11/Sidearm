@@ -45,7 +45,7 @@ namespace Sidearm
             else if (miniByHolster) { miniByHolster = false; SetMini(false); }
         }
 
-        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas" || S.miniLook == "subs" || S.miniLook == "compact") }; }
+        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas" || S.miniLook == "subs" || S.miniLook == "compact" || S.miniLook == "tab") }; }
 
         /// <summary>Every open YouTube Music tab: the look, and whether the mini-player needs its lyrics and loudness.</summary>
         void PushYtm() { foreach (var t in EveryTab.Where(IsYtm).ToList()) if (t.View != null) PostToContent(t, YtmConfig()); }
@@ -294,7 +294,7 @@ namespace Sidearm
                     mini.PillChanged += what =>
                     {
                         var p = mini.Model.Pill;
-                        string look = mini.Model.Look; if (what == "size") S.Set((look == "island" ? "pill" : look == "compact" ? "cmp" : look) + "Size", p.Size); else if (what == "tile") { S.Set("cmpW", Math.Round(p.W, 1)); S.Set("cmpH", Math.Round(p.H, 1)); } else if (what == "wide") S.Set("stripWide", p.Wide); else S.SetRows(look, string.Join(",", p.Main), string.Join(",", p.More));
+                        string look = mini.Model.Look; if (what == "size") S.Set((look == "island" ? "pill" : look == "compact" ? "cmp" : look == "tab" ? "mark" : look) + "Size", p.Size); else if (what == "tile") { S.Set("cmpW", Math.Round(p.W, 1)); S.Set("cmpH", Math.Round(p.H, 1)); } else if (what == "wide") S.Set("stripWide", p.Wide); else S.SetRows(look, string.Join(",", p.Main), string.Join(",", p.More));
                         SaveSettingsSoon(); PushSettingsSnapshot();
                     };
                     mini.SetLook(S.miniLook, false); born = true;
@@ -461,7 +461,7 @@ namespace Sidearm
             PushYtm();
         }
 
-        static readonly string[,] MiniNames = { { "compact", "Compact" }, { "island", "Pill" }, { "strip", "Strip" }, { "ear", "Ear at the side" }, { "cas", "Cassette" }, { "hud", "Arc around the crosshair" }, { "vinyl", "Record" }, { "tab", "Side tab" }, { "subs", "Subtitles" }, { "pulse", "Pulse along the edge" } };
+        static readonly string[,] MiniNames = { { "compact", "Compact" }, { "island", "Pill" }, { "strip", "Strip" }, { "ear", "Ear at the side" }, { "cas", "Cassette" }, { "hud", "Arc around the crosshair" }, { "vinyl", "Record" }, { "tab", "Bookmark at the side" }, { "subs", "Subtitles" }, { "pulse", "Pulse along the edge" } };
 
         void ShowMiniMenu()
         {
@@ -529,6 +529,15 @@ namespace Sidearm
                     MiniPick(menu.Items, "cmpBody", S.cmpBody, "Body color", new[] { "tint", "The cover's color", "white", "White", "black", "Black body", "clear", "See-through" });
                     MiniPick(menu.Items, "cmpRing", S.cmpRing, "The ring", new[] { "seek", "Winds the song", "vol", "Changes the volume" });
                 }
+            }
+            if (S.miniLook == "tab")
+            {
+                menu.Items.Add(new ToolStripSeparator());
+                MiniPick(menu.Items, "markForm", S.markForm, "Bookmark", new[] { "spine", "A record's spine", "shelf", "A shelf of tapes", "rib", "Ribbon", "note", "Sticky notes", "line", "Runner along the edge" });
+                if (S.markForm != "shelf" && S.markForm != "note") MiniPick(menu.Items, "markTone", S.markTone, "Background", new[] { "cover", "The cover", "black", "Black", "mica", "Frosted glass" });
+                if (S.markForm == "shelf") MiniSwitch2(menu.Items, "markPeek", "The tapes' names are always out", S.markPeek == "all", "all", "tips");
+                if (S.markForm == "note") MiniPick(menu.Items, "markPaper", S.markPaper, "Color of the notes", new[] { "mix", "Of all colors", "tint", "The cover's color" });
+                if (S.markForm == "line") MiniPick(menu.Items, "markSay", S.markSay, "Beside the runner", new[] { "ten", "10 seconds back", "line", "The sung line", "no", "Nothing" });
             }
             if (S.miniLook == "strip")
             {

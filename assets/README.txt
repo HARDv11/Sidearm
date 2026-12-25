@@ -38,6 +38,8 @@ NEW IN 1.0
                         (Windows shows nothing over exclusive full screen)
   The compact player    five forms: a tile of any size, a showcase of covers, a cube turned by hand, a ticket
                         with a stub to tear off, a click wheel
+  The bookmark          at the side of the screen: a record's spine, a shelf of tapes that is the queue,
+                        a ribbon that grows with the song, sticky notes, or a cover running along the edge
   The pill              one of the mini-player's looks: pull it sideways to wind, click it for the buttons, pull it
                         down for the lyrics and the queue; hold it to choose its buttons. Frosted glass shows the
                         game behind it (the pill then stays out of screenshots and recordings)
