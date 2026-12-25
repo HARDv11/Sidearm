@@ -24,7 +24,7 @@ class H {
 
     MethodInfo skin = form.GetMethod("SkinOf", BF);
     Func<string, string> K = x => (string)skin.Invoke(null, new[] { clean.Invoke(null, new[] { parse.Invoke(null, new object[] { x }) }) });
-    Ok(K("{\"rows\":[],\"look\":{\"theme\":\"medieval\"}}") == "medieval" && K("{\"rows\":[],\"look\":{\"theme\":\"alpha\"}}") == "" && K("{\"rows\":[],\"look\":{\"theme\":\"../x\"}}") == "" && K("{\"rows\":[]}") == "" && K("null") == "", "the theme the whole program wears");
+    Ok(K("{\"rows\":[],\"look\":{\"theme\":\"medieval\"}}") == "medieval" && K("{\"rows\":[],\"look\":{\"theme\":\"military\"}}") == "military" && K("{\"rows\":[],\"look\":{\"theme\":\"alpha\"}}") == "" && K("{\"rows\":[],\"look\":{\"theme\":\"../x\"}}") == "" && K("{\"rows\":[]}") == "" && K("null") == "", "the theme the whole program wears");
 
     MethodInfo icon = form.GetMethod("IconOf", BF);
     Func<string, string> I = x => { var a = new object[] { clean.Invoke(null, new[] { parse.Invoke(null, new object[] { x }) }), null, null }; icon.Invoke(null, a); return a[1] + "|" + a[2]; };

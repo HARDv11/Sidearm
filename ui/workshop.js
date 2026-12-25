@@ -365,7 +365,6 @@
         if (window.SidearmLook) window.SidearmLook.fetchSkin(id);
         r.appendChild(card(t.name, pic, k.theme === id, function () { apply(set()); }, set));
       });
-      ['Military'].forEach(function (n) { var c = el('div', 'ws-card soon'), p = el('span', 'ws-pic page'); p.appendChild(el('em', null, 'Coming')); c.appendChild(p); c.appendChild(el('span', 'ws-cap', n)); r.appendChild(c); });
       var t = B.themes[k.theme] || B.themes.alpha, n = el('div', 'ws-note'); n.appendChild(el('b', null, t.name)); n.appendChild(el('span', null, t.about)); r.appendChild(n); // about the one that's on
       pane.appendChild(r); pane.appendChild(icons(t));
     },

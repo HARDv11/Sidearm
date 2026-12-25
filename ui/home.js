@@ -20,7 +20,7 @@
     var k = l.look, theme = B.themes[k.theme] || B.themes.alpha, body = document.body;
     if (window.SidearmLook) window.SidearmLook.wear(k.theme);
     var back = theme.backs.some(function (b) { return b[0] === k.back; }) ? k.back : theme.backs[0][0];
-    body.dataset.back = back; home.dataset.frame = k.frame; home.dataset.gap = k.gap;
+    body.dataset.back = back; body.classList.toggle('scan', theme.air === 'scan' && k.fx); home.dataset.frame = k.frame; home.dataset.gap = k.gap;
     var set = function (n, v) { if (v) home.style.setProperty(n, v); else home.style.removeProperty(n); };
     set('--r', k.round >= 0 ? k.round + 'px' : '');
     set('--font-label', font(k.head)); set('--font-text', font(k.text)); set('--font-read', font(k.text)); set('--font-digits', font(k.digits));
@@ -119,6 +119,11 @@
     if (!t || !t.fx || !l.look.fx || !moves() || document.hidden || air) return;
     lastGust = Date.now(); air = document.createElement('div'); air.className = 'fx'; air.setAttribute('aria-hidden', 'true');
     var w = innerWidth, h = innerHeight, left = 0, own = air;
+    if (t.air === 'scan') { // one bright line goes down the glass once
+      var line = document.createElement('i'); line.className = 'scanline'; air.appendChild(line); document.body.appendChild(air);
+      line.animate([{ transform: 'translateY(-160px)' }, { transform: 'translateY(' + (h + 20) + 'px)' }], { duration: 1500 + h, easing: 'linear', fill: 'both' }).onfinish = function () { if (air === own) still(); };
+      return;
+    }
     for (var i = 0; i < Math.min(12, 6 + Math.round(w / 260)); i++) {
       var n = document.createElement('i'), s = 13 + Math.random() * 13, x = Math.random() * w * 1.15 - w * .3, dx = w * (.12 + Math.random() * .3), spin = Math.random() < .5 ? -1 : 1, keys = [];
       n.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 21C4 11 9 4 21 3C21 14 15 20 6 18.500z" fill="currentColor"/><path d="M3 21C8 15 12 11 18 6M9.500 14.200L9 9.500M13 10.800L17.500 11.500" fill="none" stroke="#3a2414" stroke-opacity=".45"/></svg>';

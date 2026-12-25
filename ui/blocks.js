@@ -23,7 +23,7 @@
   function two(n) { return (n < 10 ? '0' : '') + n; }
   function hm(ms) { var d = new Date(ms); return d.toDateString() === new Date().toDateString() ? two(d.getHours()) + ':' + two(d.getMinutes()) : two(d.getDate()) + '.' + two(d.getMonth() + 1); }
   function clock(s) { s = Math.max(0, Math.round(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + two(m) : m) + ':' + two(s % 60); }
-  function dateLine(d) { var s = d.toLocaleDateString(uk() ? 'uk-UA' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function dateLine(d) { var s = d.toLocaleDateString(uk() ? 'uk-UA' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/\u02bc/g, '\u2019'); return s.charAt(0).toUpperCase() + s.slice(1); }
   function hash(s) { var h = 7; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
   function lively() { return (document.documentElement.dataset.motion || 'full') === 'full'; }
   function flag(cls, on) { return on ? ' ' + cls : ''; }
@@ -83,12 +83,23 @@
   function tower(nums) {
     var rows = '', x, y, i;
     for (i = 0; i < 8; i++) { y = 88 + i * 21; rows += 'M38 ' + y + 'H162'; for (x = i % 2 ? 52 : 66; x < 160; x += 28) if (y > 200 || Math.abs(x - 100) > 54) rows += 'M' + x + ' ' + y + 'v21'; }
-    return '<svg viewBox="16 -6 168 270" class="ck-dial ck-tower" aria-hidden="true"><path d="M100 14V-4" class="pole"/><path d="M100.500 -4C108 -7 112 0 121 -3L117 2 121 7C112 10 108 3 100.500 6z" class="flag"/>' +
+    return '<svg viewBox="16 -6 168 270" class="ck-dial ck-tower" aria-hidden="true"><path d="M100 14V-4" class="pole"/><path d="M100.5 -4C108 -7 112 0 121 -3L117 2 121 7C112 10 108 3 100.5 6z" class="flag"/>' +
       '<path d="M100 10C107 38 134 60 168 74H32C66 60 93 38 100 10z" class="roof"/><path d="M87 40Q100 45 113 40M71 54Q100 62 129 54M52 66Q100 76 148 66" class="tiles"/>' +
       '<path d="M38 84H162V254H38z" class="wall"/><path d="' + rows + '" class="mortar"/><path d="M38 84H50V254H38z" class="lit"/><path d="M146 84H162V254H146z" class="dusk"/>' +
       '<path d="M28 74H172V84H28z" class="ledge"/><path d="M34 84h9v6h-9zM52 84h9v6h-9zM70 84h9v6h-9zM121 84h9v6h-9zM139 84h9v6h-9zM157 84h9v6h-9z" class="ledge"/><path d="M28 252H172V262H28z" class="ledge"/>' +
-      '<svg x="43" y="93" width="114" height="114" viewBox="0 0 200 200"><circle cx="100" cy="100" r="98" class="stone2"/><circle cx="100" cy="100" r="91" class="rim2"/><g transform="translate(5 5) scale(.95)"><g class="tk">' + ticks(nums) + '</g><g data-hand="h"><path d="M100 114L93.500 100 100 46 106.500 100z" class="ph"/></g><g data-hand="m"><path d="M100 118L95.500 100 100 20 104.500 100z" class="ph"/></g><g data-hand="s"><path d="M100 122V18" class="sh"/></g><circle cx="100" cy="100" r="6" class="pin0"/></g></svg>' +
-      '<svg x="78" y="213" width="44" height="35" viewBox="0 0 44 35"><path d="M2 35V20A20 18 0 0 1 42 20V35z" class="sky"/><g data-sky><circle cx="22" cy="14" r="6" class="sun"/><path d="M24.500 8.500A6 6 0 1 0 28 17A5 5 0 0 1 24.500 8.500z" class="moon"/></g><path d="M1.500 35V20A20.500 18.500 0 0 1 42.500 20V35M22 1.500V35M2 24H42" class="frame"/></svg></svg>';
+      '<svg x="43" y="93" width="114" height="114" viewBox="0 0 200 200"><circle cx="100" cy="100" r="98" class="stone2"/><circle cx="100" cy="100" r="91" class="rim2"/><g transform="translate(5 5) scale(.95)"><g class="tk">' + ticks(nums) + '</g><g data-hand="h"><path d="M100 114L93.5 100 100 46 106.5 100z" class="ph"/></g><g data-hand="m"><path d="M100 118L95.5 100 100 20 104.5 100z" class="ph"/></g><g data-hand="s"><path d="M100 122V18" class="sh"/></g><circle cx="100" cy="100" r="6" class="pin0"/></g></svg>' +
+      '<svg x="78" y="213" width="44" height="35" viewBox="0 0 44 35"><path d="M2 35V20A20 18 0 0 1 42 20V35z" class="sky"/><g data-sky><circle cx="22" cy="14" r="6" class="sun"/><path d="M24.5 8.5A6 6 0 1 0 28 17A5 5 0 0 1 24.5 8.5z" class="moon"/></g><path d="M1.5 35V20A20.5 18.5 0 0 1 42.5 20V35M22 1.5V35M2 24H42" class="frame"/></svg></svg>';
+  }
+  /** A field watch on its strap: twelve large numerals, the other twelve hours inside them, the day in a window. */
+  function watch() {
+    var strap = function (y) { return '<path d="M64 ' + y + 'H136V' + (y + 62) + 'H64z" class="strap"/><path d="M80 ' + y + 'V' + (y + 62) + 'M120 ' + y + 'V' + (y + 62) + '" class="seam"/><path d="M95 ' + y + 'H105V' + (y + 62) + 'H95z" class="stripe"/>'; };
+    return '<svg viewBox="12 0 176 256" class="ck-dial ck-watch" aria-hidden="true">' + strap(0) + strap(194) +
+      '<path d="M54 46H146L156 72H44zM54 210H146L156 184H44z" class="lug"/><path d="M178 118H187V138H178z" class="crown"/><circle cx="100" cy="128" r="82" class="case"/>' +
+      '<svg x="22" y="50" width="156" height="156" viewBox="0 0 200 200"><circle cx="100" cy="100" r="99" class="bezel"/><g class="bz">' + round(60, 0, function (i) { return i ? '<path d="M100 ' + (i % 5 ? 6 : 4) + 'V' + (i % 5 ? 10 : 14) + '" transform="rotate(' + i * 6 + ' 100 100)"/>' : ''; }) + '</g><path d="M100 15L92 3H108z" class="mark0"/>' +
+      '<circle cx="100" cy="100" r="82" class="plate"/><g class="tk">' + round(60, 0, function (i) { return '<path d="M100 21V' + (i % 5 ? 25 : 29) + '" class="' + (i % 5 ? 'm' : 'h') + '" transform="rotate(' + i * 6 + ' 100 100)"/>'; }) + '</g>' +
+      round(12, 60, function (i, x, y) { return i === 3 ? '' : '<text x="' + x + '" y="' + y + '" class="num">' + (i || 12) + '</text>'; }) + round(12, 40, function (i, x, y) { return '<text x="' + x + '" y="' + y + '" class="num in">' + (i ? i + 12 : 24) + '</text>'; }) +
+      '<path d="M148 90H172V110H148z" class="win"/><text x="160" y="100.5" class="day" data-day></text>' +
+      '<g data-hand="h"><path d="M97 100V84L94 78 100 50 106 78 103 84V100z" class="lume"/></g><g data-hand="m"><path d="M97.5 100V78L95.5 72 100 24 104.5 72 102.5 78V100z" class="lume"/></g><g data-hand="s"><path d="M100 124V22" class="sh"/><circle cx="100" cy="40" r="3.5" class="dot"/></g><circle cx="100" cy="100" r="5" class="pin0"/></svg></svg>';
   }
   var DAY = '<svg viewBox="0 0 200 200" class="ck-ring" aria-hidden="true"><circle cx="100" cy="100" r="88" class="track"/><circle cx="100" cy="100" r="88" class="arc" pathLength="1440" transform="rotate(-90 100 100)"/>' +
     '<g class="marks"><path d="M100 2V8M198 100H192M100 198V192M2 100H8"/></g><g data-hand="d"><circle cx="100" cy="12" r="7" class="knob"/></g></svg>';
@@ -129,22 +140,22 @@
   }
   B.add('clock', {
     name: 'Clock', about: 'The time and the date', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2.5"/>',
-    styles: [['digits', 'Digits'], ['dial', 'Hands'], ['ring', 'Day ring'], ['flip', 'Station board'], ['orbit', 'Orbit'], ['band', 'Day band'], ['words', 'In words'], ['tower', 'Clock tower']],
-    opts: [['date', 'Date', true], ['seconds', 'Seconds', false, null, ['digits', 'dial', 'ring', 'flip', 'orbit', 'band', 'tower']], ['h12', '12 hours', false, null, ['digits', 'dial', 'ring', 'flip', 'orbit', 'band', 'tower']],
+    styles: [['digits', 'Digits'], ['dial', 'Hands'], ['ring', 'Day ring'], ['flip', 'Station board'], ['orbit', 'Orbit'], ['band', 'Day band'], ['words', 'In words'], ['tower', 'Clock tower'], ['watch', 'Field watch']],
+    opts: [['date', 'Date', true], ['seconds', 'Seconds', false, null, ['digits', 'dial', 'ring', 'flip', 'orbit', 'band', 'tower', 'watch']], ['h12', '12 hours', false, null, ['digits', 'dial', 'ring', 'flip', 'orbit', 'band', 'tower']],
       ['nums', 'Numerals', 'none', [['none', 'None'], ['arabic', '1 2 3'], ['roman', 'I II III']], ['dial', 'tower']], ['frame', 'Frame', 'thin', [['thin', 'Slim'], ['tower', 'Tower'], ['porthole', 'Porthole']], ['dial']],
-      ['digits', 'Digits too', false, null, ['dial', 'tower']], ['time', 'Digits too', true, null, ['orbit']]],
+      ['digits', 'Digits too', false, null, ['dial', 'tower', 'watch']], ['time', 'Digits too', true, null, ['orbit']]],
     make: function (box, ctx) {
-      var style, opt, time, sec, date, hands = {}, arc, half, up, moon, mark, share, flips, sky, me = {
+      var style, opt, time, sec, date, hands = {}, arc, half, up, moon, mark, share, flips, sky, dayNo, me = {
         wants: 'min',
         draw: function (st, o) {
           style = st; opt = o; me.wants = o.seconds && st !== 'words' ? 'sec' : 'min';
-          box.className = 'blk b-clock is-' + st + flag('framed', st === 'dial' && o.frame !== 'thin'); box.textContent = ''; hands = {}; arc = up = moon = mark = share = flips = sky = null;
+          box.className = 'blk b-clock is-' + st + flag('framed', st === 'dial' && o.frame !== 'thin'); box.textContent = ''; hands = {}; arc = up = moon = mark = share = flips = sky = dayNo = null;
           time = raw('time', 'ck-time'); sec = raw('small', 'ck-sec'); half = raw('small', 'ck-half'); date = raw('div', 'ck-date');
-          var round = st === 'dial' || st === 'ring' || st === 'orbit' || st === 'tower', t = el('div', 'ck-t');
+          var round = st === 'dial' || st === 'ring' || st === 'orbit' || st === 'tower' || st === 'watch', t = el('div', 'ck-t');
           if (round) {
-            var face = art(st === 'dial' ? dial(o.nums === 'none' ? '' : o.nums, o.frame) : st === 'ring' ? DAY : st === 'tower' ? tower(o.nums === 'none' ? '' : o.nums) : ORBIT, 'ck-face');
+            var face = art(st === 'dial' ? dial(o.nums === 'none' ? '' : o.nums, o.frame) : st === 'ring' ? DAY : st === 'tower' ? tower(o.nums === 'none' ? '' : o.nums) : st === 'watch' ? watch() : ORBIT, 'ck-face');
             face.querySelectorAll('[data-hand]').forEach(function (g) { hands[g.dataset.hand] = g; });
-            arc = face.querySelector('.arc'); up = face.querySelector('[data-up]'); moon = face.querySelector('[data-moon]'); sky = face.querySelector('[data-sky]');
+            arc = face.querySelector('.arc'); up = face.querySelector('[data-up]'); moon = face.querySelector('[data-moon]'); sky = face.querySelector('[data-sky]'); dayNo = face.querySelector('[data-day]');
             if (hands.s && !o.seconds) hands.s.remove();
             box.appendChild(face);
           }
@@ -153,7 +164,7 @@
             var board = el('div', 'ck-board'); flips.forEach(function (f) { board.appendChild(f); });
             if (o.h12) board.appendChild(half);
             t.appendChild(board);
-          } else if (st === 'digits' || st === 'ring' || st === 'band' || (st === 'dial' || st === 'tower') && o.digits || st === 'orbit' && o.time) {
+          } else if (st === 'digits' || st === 'ring' || st === 'band' || (st === 'dial' || st === 'tower' || st === 'watch') && o.digits || st === 'orbit' && o.time) {
             var line = el('div', 'ck-line'); line.appendChild(time); if (o.seconds) line.appendChild(sec); if (o.h12) line.appendChild(half);
             (st === 'ring' ? box.querySelector('.ck-face') : t).appendChild(line);
           } else if (st === 'words') t.appendChild(time);
@@ -170,7 +181,7 @@
           var d = ctx.mini ? new Date(2026, 11, 25, 21, 47, 8) : new Date(), h = d.getHours(), m = d.getMinutes(), s = d.getSeconds(), hh = opt.h12 ? String(h % 12 || 12) : two(h);
           time.textContent = style === 'words' ? inWords(h, m) : hh + ':' + two(m);
           sec.textContent = two(s); half.textContent = h < 12 ? 'AM' : 'PM';
-          date.textContent = dateLine(d);
+          date.textContent = dateLine(d); if (dayNo) dayNo.textContent = d.getDate();
           if (flips) { flips[0].say(hh); flips[1].say(two(m)); if (flips[2]) flips[2].say(two(s)); }
           var turn = function (g, a) { if (g) g.setAttribute('transform', 'rotate(' + a.toFixed(2) + ' 100 100)'); };
           turn(hands.h, (h % 12) * 30 + m / 2); turn(hands.m, m * 6 + (opt.seconds ? s / 10 : 0)); turn(hands.s, s * 6);
@@ -238,10 +249,17 @@
     var h = hash(key), t = TINCTURES[h % TINCTURES.length], id = 'sh' + ++shields, d = 'M32 2C40 6 52 7 61 5V36C61 54 49 65 32 72C15 65 3 54 3 36V5C12 7 24 6 32 2z';
     return '<svg viewBox="0 0 64 74" aria-hidden="true"><clipPath id="' + id + '"><path d="' + d + '"/></clipPath><path d="' + d + '" fill="' + t[0] + '"/><g clip-path="url(#' + id + ')"><path d="' + FIELDS[(h >>> 7) % FIELDS.length] + '" fill="' + t[1] + '"/><path d="M0 0H32V74H0z" fill="#fff" opacity=".1"/></g><path d="' + d + '" class="edge"/></svg>';
   }
+  // an ammunition box for every site: its paint comes from the address, as the shields' colors do
+  var PAINTS = [['#4d5a38', '#3a4529'], ['#6d6442', '#544c30'], ['#3c4b42', '#2b3730'], ['#5a4a38', '#443729'], ['#4a5252', '#363d3d']];
+  function crate(key) {
+    var c = PAINTS[hash(key) % PAINTS.length];
+    return '<svg viewBox="0 0 76 64" aria-hidden="true"><path d="M26 9V3H50V9" class="grip"/><path d="M5 17H71V60a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="' + c[0] + '"/><path d="M2 9H74V19H2z" fill="' + c[1] + '"/><path d="M2 9H74V11.5H2z" fill="#fff" opacity=".16"/>' +
+      '<path d="M10 24H66V57H10z" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="1.5"/><path d="M11.5 25.5H67.5V58.5H11.5z" fill="none" stroke="#fff" stroke-opacity=".08"/><path d="M5 52L71 34V60a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#000" opacity=".1"/><path d="M33 14H43V27H33z" class="latch"/><path d="M36 18H40V23H36z" fill="#000" opacity=".4"/></svg>';
+  }
   B.add('pins', {
     name: 'Pinned sites', about: 'Up to 12 sites, one click away', icon: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
-    styles: [['icons', 'Icons'], ['chips', 'Chips'], ['list', 'List'], ['tiles', 'Tiles'], ['covers', 'Covers'], ['circles', 'Circles'], ['dock', 'Dock'], ['dial', 'Compass'], ['shields', 'Shields']],
-    opts: [['names', 'Names', true, null, ['icons', 'tiles', 'covers', 'circles', 'dial', 'shields']], ['mark', 'Mark', 'icon', [['icon', 'Site icon'], ['letter', 'Letter'], ['key', 'With keys 1–9']]]],
+    styles: [['icons', 'Icons'], ['chips', 'Chips'], ['list', 'List'], ['tiles', 'Tiles'], ['covers', 'Covers'], ['circles', 'Circles'], ['dock', 'Dock'], ['dial', 'Compass'], ['shields', 'Shields'], ['crates', 'Ammo boxes']],
+    opts: [['names', 'Names', true, null, ['icons', 'tiles', 'covers', 'circles', 'dial', 'shields', 'crates']], ['mark', 'Mark', 'icon', [['icon', 'Site icon'], ['letter', 'Letter'], ['key', 'With keys 1–9']]]],
     on: ['pins'],
     shows: function (d) { return !!d.pins; },
     make: function (box, ctx) {
@@ -251,13 +269,13 @@
       function draw() {
         if (box.querySelector('.pin-form input:focus')) return; // you're typing an address
         var all = list(), n = all.length;
-        box.className = 'blk b-pins pins is-' + style + flag('card', style === 'list' || style === 'dock') + flag('no-names', opt.names === false && /^(icons|tiles|covers|circles|dial|shields)$/.test(style));
+        box.className = 'blk b-pins pins is-' + style + flag('card', style === 'list' || style === 'dock') + flag('no-names', opt.names === false && /^(icons|tiles|covers|circles|dial|shields|crates)$/.test(style));
         box.textContent = ''; box.style.setProperty('--n', Math.max(1, n)); box.style.setProperty('--most', (n < 6 ? 158 : n < 9 ? 190 : 222) + 'px');
         if (style === 'dial') { box.appendChild(art(COMPASS, 'pn-rose')); say = box.appendChild(raw('span', 'pn-say')); }
         all.forEach(function (p, i) {
           var a = el('a', 'pin');
           a.href = p.url; a.title = p.title + '\n' + host(p.url); a.draggable = !ctx.mini;
-          var ico = el('span', 'ico'); if (style === 'shields') ico.appendChild(art(shield(host(p.url)), 'pn-shield'));
+          var ico = el('span', 'ico'); if (style === 'shields') ico.appendChild(art(shield(host(p.url)), 'pn-shield')); if (style === 'crates') ico.appendChild(art(crate(host(p.url)), 'pn-crate'));
           a.style.setProperty('--h', hash(host(p.url)) % 360); a.style.setProperty('--k', i);
           ico.appendChild(raw('b', null, (p.title || host(p.url)).trim().charAt(0).toUpperCase()));
           if (p.icon && opt.mark !== 'letter') {
@@ -347,7 +365,7 @@
   var RADAR = '<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="66"/><circle cx="100" cy="100" r="36"/><path d="M100 4V196M4 100H196"/><path d="M100 100L100 4A96 96 0 0 1 172 36z" class="sweep"/><circle cx="100" cy="100" r="3" class="me"/></svg>';
   B.add('raven', {
     name: 'Raven', about: 'Who wrote to you', icon: '<g transform="translate(2.5 2) scale(.385)"><path d="' + WING + '" fill="currentColor" stroke="none"/></g>',
-    styles: [['list', 'Letters'], ['faces', 'Faces'], ['stack', 'A stack of letters'], ['radar', 'Radar'], ['ticker', 'One line'], ['sealed', 'Sealed letter']],
+    styles: [['list', 'Letters'], ['faces', 'Faces'], ['stack', 'A stack of letters'], ['radar', 'Radar'], ['ticker', 'One line'], ['sealed', 'Sealed letter'], ['radio', 'Field radio']],
     opts: [['count', 'Letters', '5', [['1', '1'], ['3', '3'], ['5', '5']], ['list', 'stack']]],
     on: ['raven'],
     shows: function (d) { var r = d.raven; return !!(r && r.on && (r.list.length || r.requests)); },
@@ -380,7 +398,7 @@
         }
       }
       /** Wax with a friend's initial, in a color of theirs. */
-      function seal(f, big) { var s = art('<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2C29 1 31 5 35 6S43 9 43 14S47 20 46 25S43 32 41 36S35 43 30 43S21 47 17 45S9 42 7 37S1 29 3 24S3 14 8 11S18 3 24 2z"/><circle cx="24" cy="24" r="15.500"/></svg>', 'rv-seal' + (big ? ' big' : '')); s.dataset.wax = hash(f.key) % 4; s.appendChild(raw('b', null, (f.name || '?').trim().charAt(0).toUpperCase())); return s; }
+      function seal(f, big) { var s = art('<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2C29 1 31 5 35 6S43 9 43 14S47 20 46 25S43 32 41 36S35 43 30 43S21 47 17 45S9 42 7 37S1 29 3 24S3 14 8 11S18 3 24 2z"/><circle cx="24" cy="24" r="15.5"/></svg>', 'rv-seal' + (big ? ' big' : '')); s.dataset.wax = hash(f.key) % 4; s.appendChild(raw('b', null, (f.name || '?').trim().charAt(0).toUpperCase())); return s; }
       function sealed(list) { // the letter opens the chat, the other seals bring their letters up
         var f = list[top %= list.length], l = button('rv-sheet', null, null, open(f.key)), t = el('span', 'rv-from');
         t.appendChild(avatar(f.av, 34)); t.appendChild(raw('strong', null, f.name)); t.appendChild(raw('span', 'rvh-at', hm(f.at)));
@@ -392,6 +410,18 @@
           b.title = x.name; b.setAttribute('aria-label', x.name); b.setAttribute('aria-pressed', i === top ? 'true' : 'false'); b.appendChild(seal(x)); if (x.unread > 1) b.appendChild(raw('i', 'rv-n', x.unread > 9 ? '9+' : x.unread)); row.appendChild(b);
         });
         box.appendChild(row);
+      }
+      /** A field radio: a channel for every friend, the last letter on the screen. The screen opens the chat. */
+      function radio(list) {
+        var f = list[top %= list.length], l = button('rd-lcd', null, null, open(f.key)), t = el('span', 'rd-top'), row = el('div', 'rd-row'), knob = art('<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" class="k0"/><circle cx="24" cy="24" r="16" class="k1"/><path d="M24 5V18" class="k2"/></svg>', 'rd-knob'), chs = el('div', 'rd-chs');
+        t.appendChild(raw('b', null, 'CH ' + (top + 1))); t.appendChild(raw('strong', null, f.name)); t.appendChild(raw('span', 'rvh-at', hm(f.at)));
+        l.appendChild(t); l.appendChild(words(f)); box.appendChild(l);
+        knob.style.rotate = (list.length > 1 ? -60 + 120 * top / (list.length - 1) : 0).toFixed(0) + 'deg'; row.appendChild(knob);
+        list.forEach(function (x, i) {
+          var b = button('rd-ch', null, null, function () { top = i; me.draw(me.style, me.opt); if (lively()) box.querySelector('.rd-lcd').animate([{ opacity: .35 }, { opacity: 1 }, { opacity: .6 }, { opacity: 1 }], { duration: 170 }); });
+          b.appendChild(el('i', x.unread ? 'led on' : 'led')); b.appendChild(raw('span', null, x.name)); b.setAttribute('aria-pressed', i === top ? 'true' : 'false'); chs.appendChild(b);
+        });
+        row.appendChild(chs); row.appendChild(el('i', 'rd-grill')); box.appendChild(row);
       }
       /** The closer to the middle, the more recent the letter: from a few minutes to a couple of days. */
       function radar(list) {
@@ -425,6 +455,7 @@
         if (style === 'list') list.forEach(function (f) { box.appendChild(row(f)); });
         else if (style === 'stack') stack(list);
         else if (style === 'sealed') sealed(list);
+        else if (style === 'radio') radio(list);
         else {
           if (style === 'radar') radar(list);
           else { var faces = box.appendChild(el('div', 'rv-faces')); list.forEach(function (f) { faces.appendChild(face(f, 48)); }); }
@@ -477,8 +508,8 @@
   B.folders = folders; B.unfold = unfold; B.noteLine = noteLine; B.noteText = noteText;
   B.add('notes', {
     name: 'Notes', about: 'One sheet that saves itself', icon: '<path d="M5 4h14v11l-5 5H5z"/><path d="M8.5 9h7M8.5 13h4M14 20v-5h5"/>',
-    styles: [['box', 'Plain sheet'], ['ruled', 'Ruled paper'], ['folders', 'Folders'], ['tasks', 'Tasks'], ['sticky', 'Sticky note'], ['line', 'One line'], ['scroll', 'Scroll']],
-    opts: [['paper', 'Paper', 'yellow', [['yellow', 'Yellow'], ['pink', 'Pink'], ['green', 'Green'], ['blue', 'Blue']], ['sticky']], ['hand', 'Handwriting', true, null, ['sticky', 'scroll']]],
+    styles: [['box', 'Plain sheet'], ['ruled', 'Ruled paper'], ['folders', 'Folders'], ['tasks', 'Tasks'], ['sticky', 'Sticky note'], ['line', 'One line'], ['scroll', 'Scroll'], ['pad', 'Field notebook']],
+    opts: [['paper', 'Paper', 'yellow', [['yellow', 'Yellow'], ['pink', 'Pink'], ['green', 'Green'], ['blue', 'Blue']], ['sticky']], ['hand', 'Handwriting', true, null, ['sticky', 'scroll', 'pad']]],
     on: ['notes', 'drawings', 'layout'],
     shows: function (d) { return d.notes != null; },
     make: function (box, ctx) {
@@ -580,7 +611,7 @@
       }
       return { draw: function (st, opt) {
         if (st !== style) { flushNow(); style = st; }
-        box.className = 'blk b-notes notes card is-' + st + (st === 'sticky' ? ' paper-' + opt.paper : '') + flag('hand', opt.hand && (st === 'sticky' || st === 'scroll'));
+        box.className = 'blk b-notes notes card is-' + st + (st === 'sticky' ? ' paper-' + opt.paper : '') + flag('hand', opt.hand && (st === 'sticky' || st === 'scroll' || st === 'pad'));
         area.hidden = st === 'tasks' || st === 'line'; own.hidden = !area.hidden; tabs.hidden = st !== 'folders'; h.hidden = st === 'line';
         under.hidden = !!ctx.data.ownDrawings || ctx.mini || st === 'line'; // the drawings stand on the page by themselves
         if (!under.hidden) { if (!paint) paint = drawings(under, ctx); paint(); }
@@ -680,9 +711,13 @@
   });
 
   // ───────────── timers ─────────────
+  // a magazine: eight rounds, one leaves for every eighth of the time, and the spring comes up from below
+  var MAG = '<svg viewBox="0 0 72 112" aria-hidden="true"><path d="M13 8H57L61 100H9z" class="body"/><path d="M13 8H18L15 100H9z" class="lit"/><path d="M19 13H53L55.5 94H16.5z" class="gap"/><path d="M24 92L48 87 24 82 48 77 24 72 48 67 24 62 48 57 24 52 48 47 24 42 48 37 24 32 48 27 24 22" class="coil"/><g class="stack">' +
+    [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { var y = 14.5 + i * 9.6; return '<g class="rnd"><path d="M20 ' + y + 'h2.5v8.5h-2.5z" class="rim"/><path d="M22.5 ' + y + 'H40v8.5H22.5z" class="brass"/><path d="M22.5 ' + (y + 1.4) + 'H40v1.6H22.5z" class="hi"/><path d="M40 ' + (y + .4) + 'h3.5c5 .4 8 2.2 8.6 3.9c-.6 1.7-3.6 3.5-8.6 3.9H40z" class="tip"/></g>'; }).join('') +
+    '</g><path d="M19 91H53V95H19z" class="foll"/><path d="M6 99H64V107a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" class="base"/><path d="M11 5L18 9H52L59 5V11H11z" class="lips"/></svg>';
   B.add('timers', {
     name: 'Timers', about: 'What is running, and three to start with one click', icon: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6"/>',
-    styles: [['list', 'List'], ['rings', 'Rings'], ['cards', 'Cards'], ['next', 'The nearest, large'], ['line', 'One line'], ['candles', 'Candles']],
+    styles: [['list', 'List'], ['rings', 'Rings'], ['cards', 'Cards'], ['next', 'The nearest, large'], ['line', 'One line'], ['candles', 'Candles'], ['mags', 'Magazines']],
     opts: [['show', 'Shows', 'left', [['left', 'Time left'], ['end', 'When it ends']]], ['quick', 'Quick start', true]],
     on: ['timers'],
     shows: function (d) { return !!d.timers; },
@@ -696,16 +731,17 @@
           if (style !== 'line') box.appendChild(head('Timers'));
           var l = el('div', 'tm-list');
           list.forEach(function (t, i) {
-            var big = style === 'next' && !i, row = el('div', 'tm' + (big ? ' first' : '')), v = raw('b', 'tm-v'), name = t.label ? raw('span', 'tm-n', t.label) : el('span', 'tm-n', 'Timer'), arc = null, fill = null, wax = null;
+            var big = style === 'next' && !i, row = el('div', 'tm' + (big ? ' first' : '')), v = raw('b', 'tm-v'), name = t.label ? raw('span', 'tm-n', t.label) : el('span', 'tm-n', 'Timer'), arc = null, fill = null, wax = null, mag = null;
             if (style === 'rings') {
               var r = art('<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="35" class="track"/><circle cx="40" cy="40" r="35" class="arc" pathLength="100" transform="rotate(-90 40 40)"/></svg>', 'tm-ring');
               arc = r.querySelector('.arc'); r.appendChild(v); row.appendChild(r); row.appendChild(name);
             } else if (style === 'candles') { // it burns down as the time goes
               var c = art('<i class="cd-body"><i class="cd-flame"></i><i class="cd-wax"></i></i><i class="cd-dish"></i>', 'cd'); wax = c.firstChild; row.appendChild(c); row.appendChild(v); row.appendChild(name);
+            } else if (style === 'mags') { mag = art(MAG, 'mg'); row.appendChild(mag); row.appendChild(v); row.appendChild(name);
             } else { row.appendChild(name); row.appendChild(v); }
             if (style === 'cards' || big) { var b = el('span', 'tm-bar'); fill = b.appendChild(el('i')); row.appendChild(b); }
             row.appendChild(button('x', '\u00d7', 'Stop this timer', function () { ctx.post({ t: 'home-timer', op: 'cancel', id: t.id }); }));
-            l.appendChild(row); live.push({ t: t, v: v, arc: arc, fill: fill, wax: wax });
+            l.appendChild(row); live.push({ t: t, v: v, arc: arc, fill: fill, wax: wax, mag: mag });
           });
           if (list.length) box.appendChild(l);
           if (list.length < 3 && opt.quick || !list.length) {
@@ -721,6 +757,7 @@
             x.v.textContent = ends ? two(d.getHours()) + ':' + two(d.getMinutes()) : clock(s);
             if (x.arc) x.arc.setAttribute('stroke-dasharray', (part * 100).toFixed(1) + ' 200');
             if (x.wax) { x.wax.style.transform = 'translateY(' + ((1 - part) * 62).toFixed(1) + 'px)'; x.wax.style.setProperty('--fl', lively() ? (.9 + Math.random() * .2).toFixed(2) : 1); }
+            if (x.mag) { var n = Math.ceil(part * 8 - .001); x.mag.querySelectorAll('.rnd').forEach(function (r, i) { r.classList.toggle('out', i >= n); }); x.mag.querySelector('.foll').style.transform = 'translateY(' + ((n - 8) * 9.6).toFixed(1) + 'px)'; }
             if (x.fill) x.fill.style.transform = 'scaleX(' + part.toFixed(4) + ')';
           });
         }
@@ -847,18 +884,20 @@
      the backdrop. Alpha is today's look, day and night, so it changes nothing. */
   B.themes = {
     alpha: { name: 'Alpha', icon: 'cross', about: 'Sidearm as it is today. Day and night follow Settings → General → Theme', backs: [['grid', 'Grid'], ['glow', 'Glow'], ['dots', 'Dots'], ['plain', 'Plain color'], ['topo', 'Contours'], ['stars', 'Stars'], ['hex', 'Honeycomb'], ['lines', 'Diagonals']], styles: {}, opts: {} },
-    medieval: { name: 'Medieval', icon: 'dagger', about: 'Parchment, wax and stone under a summer sky. Always day, and the whole program wears it', fx: 'Falling leaves', backs: [['hills', 'Hills'], ['vellum', 'Parchment'], ['wall', 'Stone wall'], ['lozenge', 'Lozenges'], ['plain', 'Plain color']],
-      styles: { clock: 'tower', pins: 'shields', raven: 'sealed', timers: 'candles', notes: 'scroll' }, opts: { clock: { nums: 'roman', frame: 'tower' }, emblem: { mark: 'dagger' } } }
+    medieval: { name: 'Medieval', icon: 'dagger', about: 'Parchment, wax and stone under a summer sky. Always day, and the whole program wears it', fx: 'Falling leaves', air: 'leaves', backs: [['hills', 'Hills'], ['vellum', 'Parchment'], ['wall', 'Stone wall'], ['lozenge', 'Lozenges'], ['plain', 'Plain color']],
+      styles: { clock: 'tower', pins: 'shields', raven: 'sealed', timers: 'candles', notes: 'scroll' }, opts: { clock: { nums: 'roman', frame: 'tower' }, emblem: { mark: 'dagger' } } },
+    military: { name: 'Military', icon: 'cross', about: 'A night forest through binoculars, canvas, stencil and steel. Always night, and the whole program wears it', fx: 'Scan lines', air: 'scan', backs: [['forest', 'Night forest'], ['camo', 'Camouflage'], ['webbing', 'Webbing'], ['topo', 'Contours'], ['plain', 'Plain color']],
+      styles: { clock: 'watch', pins: 'crates', raven: 'radio', timers: 'mags', notes: 'pad' }, opts: { clock: { seconds: true }, emblem: { mark: 'cross' } } }
   };
   B.fonts = [['', 'From the theme', ''], ['jost', 'Jost', '"SA Jost", "SA Bitter", sans-serif'], ['bitter', 'Bitter', '"SA Bitter", serif'], ['sourcerer', 'Sourcerer', '"SA Sourcerer", Georgia, serif'],
     ['segoe', 'Segoe UI', '"Segoe UI", system-ui, sans-serif'], ['mono', 'Cascadia', '"Cascadia Mono", "Cascadia Code", Consolas, monospace'],
     ['cormorant', 'Cormorant', '"SA Cormorant", Georgia, serif'], ['alegreya', 'Alegreya', '"SA Alegreya", Georgia, serif'], ['playfair', 'Playfair', '"SA Playfair", Georgia, serif'],
-    ['oswald', 'Oswald', '"SA Oswald", "Arial Narrow", sans-serif'], ['exo', 'Exo 2', '"SA Exo", "Segoe UI", sans-serif'], ['jetbrains', 'JetBrains Mono', '"SA JetBrains", Consolas, monospace'], ['caveat', 'Caveat', '"SA Caveat", cursive']];
-  // a color of its own for one block; look.js makes it readable by day and by night, the same as your main color
+    ['oswald', 'Oswald', '"SA Oswald", "Arial Narrow", sans-serif'], ['fira', 'Fira Condensed', '"SA Fira", "Arial Narrow", sans-serif'], ['exo', 'Exo 2', '"SA Exo", "Segoe UI", sans-serif'], ['jetbrains', 'JetBrains Mono', '"SA JetBrains", Consolas, monospace'], ['caveat', 'Caveat', '"SA Caveat", cursive']];
   /* The program's icon (window, taskbar, tray). A theme brings its own; any of them can be picked. The files are in icons/,
      the crosshair is drawn, so it takes any color. src/MainForm.Theme.cs has the same list. */
   B.icons = [['cross', 'Angular crosshair'], ['reticle', 'Round scope'], ['dagger', 'Dagger'], ['dagger-blue', 'Blue dagger']];
   B.cross = CROSS;
+  // a color of its own for one block; look.js makes it readable by day and by night, the same as your main color
   B.accents = ['#d4a24c', '#d94a3d', '#e07a3f', '#7fc48a', '#38d6c9', '#8fd0ff', '#9a7cf0', '#e06aa8', '#b9bdb6'];
   B.tint = function (node, color) {
     var ok = typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && window.SidearmLook, v = ok ? window.SidearmLook.compute({ accent: color }, document.documentElement.dataset.theme) : {};

@@ -17,12 +17,12 @@ namespace Sidearm
         // ───────────────────────── theme ─────────────────────────
 
         /// <summary>
-        /// 1.0: the Workshop's theme ("medieval"), or "" for Alpha, today's look. It is chosen on the start page and lives in
+        /// 1.0: the Workshop's theme ("medieval", "military"), or "" for Alpha, today's look. It is chosen on the start page and lives in
         /// data\home.json; the strip, the settings, Raven, the cards over pages, the window's frame and its icon follow it.
         /// Colors for the pages: ui\themes\(name).css and PALS in ui\inject.js. Here: what Windows draws.
         /// </summary>
         string skin = "";
-        static readonly string[] Skins = { "medieval" };
+        static readonly string[] Skins = { "medieval", "military" };
 
         /// <summary>The theme a layout asks for: one we know, else "".</summary>
         static string SkinOf(System.Collections.Generic.Dictionary<string, object> layout)
@@ -71,14 +71,14 @@ namespace Sidearm
             if (tray != null && smallIcon != null) tray.Icon = smallIcon;
         }
 
-        Color Pick(int dark, int light, int medieval)
+        Color Pick(int dark, int light, int medieval, int military)
         {
-            int c = skin == "medieval" ? medieval : IsLight ? light : dark;
+            int c = skin == "medieval" ? medieval : skin == "military" ? military : IsLight ? light : dark;
             return Color.FromArgb((c >> 16) & 255, (c >> 8) & 255, c & 255);
         }
 
-        /// <summary>Day or night as the user set it; a theme has its own (Medieval is always day).</summary>
-        bool IsLight { get { return skin == "medieval" || OwnLight; } }
+        /// <summary>Day or night as the user set it; a theme has its own (Medieval is always day, Military always night).</summary>
+        bool IsLight { get { return skin == "medieval" || skin == "" && OwnLight; } }
         string OwnTheme { get { return OwnLight ? "light" : "dark"; } }
 
         bool OwnLight
@@ -116,8 +116,8 @@ namespace Sidearm
 
         /// <summary>1.0: the sound settings into <see cref="Sounds"/>.</summary>
         void ApplySounds() { Sounds.On = S.sounds; Sounds.Volume = S.soundVolume; }
-        Color FrameColor { get { return Tinted(Pick(0x111416, 0xEBE8E0, 0xE8D7AE)); } }
-        Color FrameLine { get { return Pick(0x2B3133, 0xC4BDAE, 0xA88A55); } }
+        Color FrameColor { get { return Tinted(Pick(0x111416, 0xEBE8E0, 0xE8D7AE, 0x161D17)); } }
+        Color FrameLine { get { return Pick(0x2B3133, 0xC4BDAE, 0xA88A55, 0x46543F); } }
         /// <summary>The accent: your color from Settings → Look, else the theme's brass.</summary>
         Color AccentColor
         {
@@ -125,10 +125,10 @@ namespace Sidearm
             {
                 if (!string.IsNullOrEmpty(S.accent) && S.accent.Length == 7)
                     try { return ColorTranslator.FromHtml(S.accent); } catch (Exception) { }
-                return Pick(0xD4A24C, 0xA26C14, 0x7A1F1F);
+                return Pick(0xD4A24C, 0xA26C14, 0x7A1F1F, 0xE2574E);
             }
         }
-        Color PageColor { get { return Pick(0x0D0F10, 0xF4F2EC, 0xEFE2C2); } }
+        Color PageColor { get { return Pick(0x0D0F10, 0xF4F2EC, 0xEFE2C2, 0x0F1511); } }
 
         bool themeHooked;
 

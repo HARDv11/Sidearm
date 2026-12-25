@@ -1,6 +1,6 @@
 // 1.0: the start page and its Workshop (home.js, blocks.js, workshop.js): what the shell gets, dragging with a mouse and
 // a finger, the seam, undo, the sheet, and that nothing sticks out in any block's style.
-//   node tests/ui/home-ui-test.js en|uk [light] [medieval]      (ui/ served on :8765)
+//   node tests/ui/home-ui-test.js en|uk [light] [medieval|military]      (ui/ served on :8765)
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const BASE = 'http://127.0.0.1:8765/';
@@ -191,6 +191,14 @@ const ok = (c, what) => { if (c) good++; else bad.push(what); };
   const leaf = () => t.evaluate(() => document.querySelectorAll('.fx > *').length), dress = fx => t.evaluate(fx => { const l = SidearmLayout.preset('classic'); l.look.theme = 'medieval'; l.look.fx = fx; SidearmHome.commit(l); }, fx);
   await dress(false); await t.waitForTimeout(400); ok(await leaf() === 0, 'leaves switched off: none');
   await t.evaluate(() => { document.documentElement.dataset.motion = 'calm'; }); await dress(true); await t.waitForTimeout(400); ok(await leaf() === 0, 'calm motion: none either');
+
+  await t.evaluate(() => { document.documentElement.dataset.motion = 'full'; });
+  const night = fx => t.evaluate(fx => { const l = SidearmLayout.preset('classic'); l.look.theme = 'military'; l.look.fx = fx; SidearmHome.commit(l); }, fx), lines = () => t.evaluate(() => document.body.classList.contains('scan') + ',' + document.querySelectorAll('.fx .scanline').length);
+  await night(true); await t.waitForTimeout(400); ok(/^military,dark,military,#0f1511/.test(await worn()), 'Military: always night, got ' + await worn()); await shot(t, 'military');
+  ok(await t.locator('.home .pn-crate').count() > 0 && await t.locator('.home .rd-lcd').count() > 0, 'crates and the field radio come with it');
+  ok(await lines() === 'true,1', 'scan lines, and one that goes down once, got ' + await lines());
+  await night(false); await t.waitForTimeout(400); ok(await lines() === 'false,0', 'scan lines switched off, got ' + await lines());
+  await t.evaluate(() => { document.documentElement.dataset.motion = 'calm'; }); await night(true); await t.waitForTimeout(400); ok(await lines() === 'true,0', 'calm motion: the lines stand still, got ' + await lines());
 
   // ── a finger, a phone-sized window ──
   const f = await page({ w: 390, h: 780, touch: true }), cdp = await f.context().newCDPSession(f);

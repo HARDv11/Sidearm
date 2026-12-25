@@ -67,11 +67,11 @@ namespace Sidearm
             int requests = raven.Friends.Count(f => f.status == "request");
             bool listOpen = ravenWin != null && ravenWin.Visible && ravenWin.Mode != "chat" && ravenWin.Mode != "peek";
             list.Add(new RavenTabs.Item { Key = "*", Unread = requests, Open = listOpen, Tip = Lang.T(RavenTitle + ": all chats") });
-            ravenTabs.Back = Pick(0x171B1D, 0xF6F5F1, 0xF8EFD6);
-            ravenTabs.Line = Pick(0x343C3F, 0xC4BDAE, 0xA88A55);
-            ravenTabs.Ink = Pick(0xC9CCC5, 0x3B3B3B, 0x54361E);
+            ravenTabs.Back = Pick(0x171B1D, 0xF6F5F1, 0xF8EFD6, 0x1C251D);
+            ravenTabs.Line = Pick(0x343C3F, 0xC4BDAE, 0xA88A55, 0x46543F);
+            ravenTabs.Ink = Pick(0xC9CCC5, 0x3B3B3B, 0x54361E, 0xD3DAC4);
             ravenTabs.Accent = AccentColor;
-            ravenTabs.Badge = Pick(0x8A5A12, 0x4D6727, 0x7A1F1F);
+            ravenTabs.Badge = Pick(0x8A5A12, 0x4D6727, 0x7A1F1F, 0xA8322C);
             ravenTabs.SetItems(list);
             PositionRaven();
             if (!ravenTabs.Visible) ravenTabs.Show();

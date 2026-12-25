@@ -38,7 +38,8 @@
   var PALS = {
     dark: { bg: '#15191b', fg: '#e2e4de', ln: '#343c3f', ln2: '#262c2f', dim: '#979e98', fnt: '#687069', acc: '#d4a24c', ink: '#17120a', rs: '#1f2427', sk2: '#2b3134', tx2: '#b9beb7', tip: 'rgba(23,27,29,.96)', tipInk: '#c9ccc6', ring: 'rgba(21,25,27,.78)', veil: 'rgba(8,10,11,.94)', sep: '#2b3134' },
     light: { bg: '#fbfaf6', fg: '#1d2023', ln: '#c4bdae', ln2: '#e0dbcf', dim: '#5b605c', fnt: '#878a83', acc: '#a26c14', ink: '#fff8ea', rs: '#ebe8e0', sk2: '#dcd7cb', tx2: '#3f4440', tip: 'rgba(251,250,246,.97)', tipInk: '#1d2023', ring: 'rgba(251,250,246,.82)', veil: 'rgba(236,233,225,.96)', sep: '#d8d2c4' },
-    medieval: { bg: '#f8efd6', fg: '#3a2414', ln: '#a88a55', ln2: '#d6c08c', dim: '#6b4a2a', fnt: '#7d5f38', acc: '#7a1f1f', ink: '#fbefd6', rs: '#ecdcb2', sk2: '#dcc795', tx2: '#54361e', tip: 'rgba(248,239,214,.97)', tipInk: '#3a2414', ring: 'rgba(248,239,214,.85)', veil: 'rgba(232,215,174,.96)', sep: '#cdb47c' }
+    medieval: { bg: '#f8efd6', fg: '#3a2414', ln: '#a88a55', ln2: '#d6c08c', dim: '#6b4a2a', fnt: '#7d5f38', acc: '#7a1f1f', ink: '#fbefd6', rs: '#ecdcb2', sk2: '#dcc795', tx2: '#54361e', tip: 'rgba(248,239,214,.97)', tipInk: '#3a2414', ring: 'rgba(248,239,214,.85)', veil: 'rgba(232,215,174,.96)', sep: '#cdb47c' },
+    military: { bg: '#1c251d', fg: '#e3e8d8', ln: '#46543f', ln2: '#2f3b2e', dim: '#a5b097', fnt: '#7f8b74', acc: '#e2574e', ink: '#1a0605', rs: '#26322a', sk2: '#344034', tx2: '#c3ccb2', tip: 'rgba(28,37,29,.97)', tipInk: '#d3dac4', ring: 'rgba(28,37,29,.8)', veil: 'rgba(12,17,13,.95)', sep: '#344034' }
   };
   function PAL() { return PALS[CFG.skin] || PALS[CFG.theme] || PALS.dark; }
   // look-up switched off for this site only (shield panel): Alt then offers to turn it back on instead of doing nothing

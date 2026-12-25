@@ -39,7 +39,7 @@
   color-scheme: light;
 }
 
-@scope (:root[data-skin="medieval"], .skin-medieval) to (.skin-alpha) {
+@scope (:root[data-skin="medieval"], .skin-medieval) to (.skin-alpha, .skin-military) {
   /* ───────────── the start page ───────────── */
   :scope .home {
     --r: 4px; --font-digits: var(--font-title);

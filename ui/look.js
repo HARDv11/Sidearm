@@ -7,7 +7,7 @@
   /* A theme from the Workshop that repaints the whole program: which of the two bases it stands on and its own strip
      color for the tint. Its colors, fonts and ornaments are themes/<name>.css. "alpha" is no theme at all: day and night
      as they always were. */
-  var SKINS = { medieval: { base: 'light', chrome: '#e8d7ae' } };
+  var SKINS = { medieval: { base: 'light', chrome: '#e8d7ae' }, military: { base: 'dark', chrome: '#161d17' } };
   var BASE = { dark: { chrome: '#111416', rgb: '212,162,76' }, light: { chrome: '#ebe8e0', rgb: '162,108,20' } };
   var PROPS = ['--accent', '--accent-rgb', '--accent-soft', '--on-accent', '--chrome-fill', '--grain-op'];
 
