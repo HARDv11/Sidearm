@@ -58,8 +58,6 @@ namespace Sidearm
             var b = new Rectangle(x, y, win.Width, win.Height); if (b != Bounds) Bounds = b;
         }
 
-        /// <summary>A right click here changes the buttons; anywhere else it opens the menu.</summary>
-        bool CmpCard(Point p) { int h = Hit(p); return Model.Edit || h >= 0 && zones[h].Op.StartsWith("k:", StringComparison.Ordinal) && CmpEdits; }
         bool CmpEdits { get { return Model.Pill.Form != "whl" && !(Model.Pill.Form == "tile" && MiniPaint.TileOf(Model) == "dot"); } }
         void CmpEdit(bool on)
         {

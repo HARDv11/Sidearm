@@ -9,7 +9,7 @@ namespace Sidearm
     /// <summary>
     /// 1.0: the music over the game. A small see-through window drawn by the shell (MiniPaint), no web view: it costs a
     /// few megabytes and never takes the focus. Works over borderless and windowed games. Drag it anywhere, the wheel
-    /// is the volume, right-click for the looks. It redraws only when what it shows has changed.
+    /// is the volume, right-click for the editor. It redraws only when what it shows has changed.
     /// </summary>
     internal sealed partial class MiniPlayer : LayeredForm
     {
@@ -461,7 +461,7 @@ namespace Sidearm
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            if (e.Button == MouseButtons.Right) { if (IsPill && (IsMark ? Model.Ph == 1 && MarkEdits : IsCmp ? CmpCard(e.Location) : Model.Ph == 1 || Model.Ph == 2 && Model.Look != "island")) Edit(!Model.Edit); else Fire("menu", 0); return; }
+            if (e.Button == MouseButtons.Right) { if (Model.Edit) Edit(false); Fire("menu", 0); return; }
             if (e.Button != MouseButtons.Left) return;
             if (IsPill) { PillRelease(e); return; }
             string was = down; down = null;

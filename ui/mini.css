@@ -1,0 +1,78 @@
+/* 1.0: the mini-player's editor (ui/mini.html). Colors and fonts are sidearm.css's. */
+body.me { margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--page); color: var(--text); font: 14px/1.35 var(--font-text); user-select: none; }
+.me button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.me button:focus-visible, .me input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.me svg { display: block; width: 20px; height: 20px; fill: currentColor; }
+.me svg.ln { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+#top { flex: none; display: flex; align-items: center; gap: 4px; padding: 10px 10px 8px 14px; cursor: move; }
+.me-tabs { flex: 1; display: flex; gap: 14px; }
+.me-tabs button { padding: 6px 0; font-weight: 700; font-size: 15px; color: var(--dim); border-bottom: 2px solid transparent; }
+.me-tabs button:hover { color: var(--text); }
+.me-tabs button[aria-selected=true] { color: var(--text); border-color: var(--accent); }
+.me-ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; }
+.me-ic:hover:not(:disabled) { background: var(--raise); }
+.me-ic:disabled { opacity: .3; cursor: default; }
+
+/* the wheel scrolls it; a fade says there's more, instead of a scroll bar */
+#body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 2px 14px 14px; }
+#body::-webkit-scrollbar { display: none; }
+#body.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), transparent); mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
+
+.me h3 { margin: 16px 0 7px; font: 600 13px var(--font-text); color: var(--dim); display: flex; justify-content: space-between; gap: 10px; }
+.me h3 output { color: var(--text); font-variant-numeric: tabular-nums; }
+.me p { margin: 6px 0 0; color: var(--dim); font-size: 13px; }
+
+.me-tiles { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 6px 4px; }
+.me .me-tile { display: grid; gap: 5px; justify-items: stretch; text-align: center; font-size: 11px; letter-spacing: -.3px; min-width: 0; line-height: 1.2; padding: 4px 0 6px; border-radius: 10px; border: 2px solid transparent; color: var(--dim); align-content: start; }
+.me-tile:hover { background: var(--raise); color: var(--text); }
+.me-tile[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+/* the pictures stand over a bit of dusk, as the player stands over a game */
+.me-tile .me-pic { margin: 0 4px; }
+.me-pic { height: var(--h, 44px); border-radius: 6px; overflow: hidden; background: linear-gradient(#3a4a68, #8d6673 62%, #3d3140 63%); display: grid; place-items: center; }
+.me-pic img { display: block; width: 100%; height: 100%; object-fit: contain; animation: me-in var(--t-med) var(--ease-out); }
+.me-pic svg { width: 100%; height: 100%; }
+@keyframes me-in { from { opacity: 0; } }
+
+.me-cut { display: flex; margin: 14px 0 0; background: var(--panel); border-radius: 10px; padding: 3px; }
+.me-cut button { flex: 1; min-height: 34px; border-radius: 8px; color: var(--dim); font-weight: 600; }
+.me-cut button:hover { color: var(--text); }
+.me-cut button[aria-selected=true] { background: var(--raise); color: var(--text); }
+
+.me-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.me-chips button { min-height: 34px; padding: 5px 12px; border-radius: 17px; background: var(--panel); color: var(--dim); font-size: 13px; line-height: 1.2; text-align: left; border: 1px solid var(--line-2); }
+.me-chips button:hover { color: var(--text); background: var(--raise); }
+.me-chips button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+.me .me-sw { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 6px 0; text-align: left; }
+.me-sw + .me-sw { border-top: 1px solid var(--line); }
+.me-sw span { flex: 1; }
+.me-sw small { display: block; color: var(--dim); font-size: 12px; }
+.me-sw i { flex: none; width: 38px; height: 22px; border-radius: 11px; background: var(--line-2); position: relative; transition: background var(--t-med); }
+.me-sw i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--text); transition: transform var(--t-med) var(--ease-out); }
+.me-sw[aria-checked=true] i { background: var(--accent); }
+.me-sw[aria-checked=true] i::after { transform: translateX(16px); background: var(--on-accent); }
+
+.me input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; background: none; cursor: pointer; }
+.me input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--at, 50%), var(--line-2) var(--at, 50%)); }
+.me input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--text); border: 3px solid var(--page); box-shadow: 0 0 0 1px var(--line-2); }
+
+/* the buttons: rows to drag them in, and the shelf with the spare ones */
+.me-row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 52px; padding: 5px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line-2); touch-action: none; }
+.me-row.face { display: grid; grid-template-columns: repeat(var(--n), 44px); width: max-content; }
+.me-row.shelf { background: none; border-style: dashed; }
+.me-row.to { border-color: var(--accent); background: var(--accent-soft); }
+.me .me-key { width: 42px; height: 40px; border-radius: 10px; background: var(--raise); display: grid; place-items: center; cursor: grab; position: relative; touch-action: none; }
+.me-key:hover { background: var(--line-2); }
+.me-key.gone { opacity: .25; }
+.me-key.swap { outline: 2px solid var(--accent); }
+.me-key.in::before { content: ""; position: absolute; left: -5px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--accent); }
+.me-key.after::before { left: auto; right: -5px; }
+.shelf .me-key { background: none; color: var(--dim); }
+.me-key b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 8.5px var(--font-text); padding-top: 1px; }
+.me #held { position: fixed; z-index: 9; pointer-events: none; background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 20px #0008; transform: scale(1.12); }
+#say { min-height: 19px; }
+
+.me-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.me-foot button { flex: 1 1 45%; min-height: 38px; padding: 6px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line-2); font-weight: 600; font-size: 13px; }
+.me-foot button:hover { background: var(--raise); }

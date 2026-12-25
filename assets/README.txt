@@ -32,7 +32,8 @@ NEW IN 1.0
                         Cassette deck, or the site as it is (also in Settings -> Music). The shell comes in five
                         forms: the cover, the lyrics, a shelf of covers, a poster and a gatefold record
   Mini-player           the music over your game: swipe the island down, or tray icon -> Mini-player. Drag it
-                        anywhere, the wheel is the volume, right-click for ten looks (subtitles, the pulse and the
+                        anywhere, the wheel is the volume, right-click for its editor: ten looks
+                        with pictures, their forms, colors and buttons, changed live (subtitles, the pulse and the
                         arc can come along with any of them), it stays over other windows, the record
                         (four forms, five kinds of vinyl, any size) turns by hand to wind the song and
                         hides half behind the edge of the screen, ghost mode leaves only the words. For games in a window or borderless

@@ -1,0 +1,681 @@
+{
+ "defaults": {
+  "ytmLook": "shell",
+  "shForm": "cover",
+  "shBack": "cover",
+  "shShape": "round",
+  "shSide": "words",
+  "shCenter": false,
+  "shInk": "dark",
+  "shPaper": "cream",
+  "shDisc": "peek",
+  "shVinyl": "tint",
+  "shSeek": "line",
+  "shHide": true,
+  "shSize": 100,
+  "shKeys": "shuffle,prev,back10,play,next,like",
+  "miniLook": "compact",
+  "miniForm": "sleeve",
+  "miniWax": "tint",
+  "miniShow": "hover",
+  "miniSide": "auto",
+  "miniDisc": 187,
+  "miniEdge": true,
+  "pillForm": "caps",
+  "pillTone": "cover",
+  "pillSeek": "bg",
+  "pillEnd": "back10,eq",
+  "pillMain": "prev,back10,play,next",
+  "pillMore": "like,shuffle,repeat,timer,vol",
+  "pillBig": false,
+  "pillEdge": false,
+  "pillLine": false,
+  "pillNext": true,
+  "pillSize": 100,
+  "stripForm": "tape",
+  "stripTone": "cover",
+  "stripSeek": "wave",
+  "stripText": "name",
+  "stripRound": "soft",
+  "stripTime": true,
+  "stripThin": false,
+  "stripMain": "back10,play,next",
+  "stripMore": "prev,like,shuffle,repeat,timer,vol",
+  "stripWide": 25,
+  "stripSize": 100,
+  "earForm": "part",
+  "earOut": "slim",
+  "earTone": "cover",
+  "earSeek": "line",
+  "earIdle": "stay",
+  "earWind": false,
+  "earPeek": true,
+  "earKeys": "play",
+  "earMain": "prev,back10,play,next",
+  "earMore": "like,shuffle,repeat,timer,vol",
+  "earSize": 100,
+  "casForm": "play",
+  "casShell": "dark",
+  "casLabel": "cover",
+  "casWin": "time",
+  "casDarkKeys": false,
+  "casSound": true,
+  "casMain": "prev,back10,play,next,vol,flip",
+  "casSize": 100,
+  "subsForm": "col",
+  "subsTone": "sh",
+  "subsInk": "white",
+  "subsFont": "bitter",
+  "subsAlign": "center",
+  "subsRows": 5,
+  "subsFill": true,
+  "subsTr": false,
+  "subsGap": "dots",
+  "subsHit": "me",
+  "subsMain": "prev,back10,play,next,list",
+  "subsSize": 100,
+  "cmpForm": "tile",
+  "cmpTone": "cover",
+  "cmpPaper": "cream",
+  "cmpBody": "tint",
+  "cmpRing": "seek",
+  "cmpFace": 6,
+  "cmpTurn": true,
+  "cmpMain": "prev,back10,play,next",
+  "cmpCube": "prev,play,next,back10,like,shuffle,repeat,timer,home,link,ghost",
+  "cmpW": 23,
+  "cmpH": 8.6,
+  "cmpSize": 100,
+  "markForm": "spine",
+  "markTone": "cover",
+  "markPeek": "tips",
+  "markPaper": "mix",
+  "markSay": "ten",
+  "markMain": "prev,back10,play,next",
+  "markNotes": "play,back10,next,w,q",
+  "markSize": 100,
+  "miniPin": true,
+  "miniSubs": false,
+  "miniPulse": false,
+  "miniArc": false,
+  "miniAuto": false
+ },
+ "options": {
+  "cmpForm": [
+   "tile",
+   "show",
+   "cube",
+   "tick",
+   "whl"
+  ],
+  "cmpTone": [
+   "cover",
+   "black",
+   "mica"
+  ],
+  "cmpPaper": [
+   "cream",
+   "tint",
+   "dark"
+  ],
+  "cmpBody": [
+   "tint",
+   "white",
+   "black",
+   "clear"
+  ],
+  "cmpTurn": [
+   true,
+   false
+  ],
+  "cmpRing": [
+   "seek",
+   "vol"
+  ],
+  "cmpFace": [
+   "4",
+   "6",
+   "9"
+  ],
+  "pillForm": [
+   "caps",
+   "line",
+   "two"
+  ],
+  "pillTone": [
+   "cover",
+   "black",
+   "mica"
+  ],
+  "pillSeek": [
+   "bg",
+   "line",
+   "rim",
+   "no"
+  ],
+  "pillBig": [
+   true,
+   false
+  ],
+  "pillEdge": [
+   true,
+   false
+  ],
+  "pillLine": [
+   true,
+   false
+  ],
+  "pillNext": [
+   true,
+   false
+  ],
+  "stripForm": [
+   "tape",
+   "kar",
+   "row",
+   "live",
+   "one",
+   "two",
+   "edge"
+  ],
+  "stripTone": [
+   "cover",
+   "black",
+   "mica"
+  ],
+  "stripSeek": [
+   "bg",
+   "line",
+   "wave"
+  ],
+  "stripText": [
+   "name",
+   "line",
+   "both"
+  ],
+  "stripRound": [
+   "round",
+   "soft",
+   "no"
+  ],
+  "stripTime": [
+   true,
+   false
+  ],
+  "stripThin": [
+   true,
+   false
+  ],
+  "earForm": [
+   "part",
+   "full",
+   "half"
+  ],
+  "earOut": [
+   "card",
+   "slim",
+   "keys"
+  ],
+  "earTone": [
+   "cover",
+   "black",
+   "mica"
+  ],
+  "earSeek": [
+   "line",
+   "fill",
+   "no"
+  ],
+  "earIdle": [
+   "stay",
+   "dim",
+   "hide"
+  ],
+  "earWind": [
+   true,
+   false
+  ],
+  "earPeek": [
+   true,
+   false
+  ],
+  "casForm": [
+   "play",
+   "cas",
+   "deck"
+  ],
+  "casShell": [
+   "dark",
+   "tint",
+   "clear",
+   "cream",
+   "red",
+   "mint",
+   "sun"
+  ],
+  "casLabel": [
+   "cover",
+   "paper",
+   "stripe"
+  ],
+  "casWin": [
+   "time",
+   "left",
+   "cnt",
+   "no"
+  ],
+  "casDarkKeys": [
+   true,
+   false
+  ],
+  "casSound": [
+   true,
+   false
+  ],
+  "miniForm": [
+   "sleeve",
+   "tray",
+   "deck",
+   "disc"
+  ],
+  "miniWax": [
+   "tint",
+   "clear",
+   "marble",
+   "holo",
+   "black"
+  ],
+  "miniShow": [
+   "hover",
+   "always"
+  ],
+  "miniSide": [
+   "auto",
+   "left",
+   "right"
+  ],
+  "miniEdge": [
+   true,
+   false
+  ],
+  "markForm": [
+   "spine",
+   "shelf",
+   "rib",
+   "note",
+   "line"
+  ],
+  "markTone": [
+   "cover",
+   "black",
+   "mica"
+  ],
+  "markPeek": [
+   "all",
+   "tips"
+  ],
+  "markPaper": [
+   "mix",
+   "tint"
+  ],
+  "markSay": [
+   "ten",
+   "line",
+   "no"
+  ],
+  "subsForm": [
+   "col",
+   "kar",
+   "word",
+   "tit",
+   "one"
+  ],
+  "subsTone": [
+   "sh",
+   "dark",
+   "mica",
+   "neon"
+  ],
+  "subsInk": [
+   "white",
+   "cover"
+  ],
+  "subsFont": [
+   "bitter",
+   "jost"
+  ],
+  "subsAlign": [
+   "start",
+   "center",
+   "end"
+  ],
+  "subsRows": [
+   "3",
+   "5",
+   "7"
+  ],
+  "subsGap": [
+   "dots",
+   "name",
+   "no"
+  ],
+  "subsFill": [
+   true,
+   false
+  ],
+  "subsTr": [
+   true,
+   false
+  ],
+  "subsHit": [
+   "game",
+   "me"
+  ],
+  "shForm": [
+   "cover",
+   "words",
+   "shelf",
+   "poster",
+   "gate"
+  ],
+  "shBack": [
+   "cover",
+   "live",
+   "one",
+   "black"
+  ],
+  "shShape": [
+   "round",
+   "sharp",
+   "disc"
+  ],
+  "shSide": [
+   "words",
+   "queue",
+   "both",
+   "none"
+  ],
+  "shCenter": [
+   true,
+   false
+  ],
+  "shInk": [
+   "dark",
+   "two"
+  ],
+  "shPaper": [
+   "cream",
+   "tint",
+   "dark"
+  ],
+  "shDisc": [
+   "peek",
+   "lie"
+  ],
+  "shVinyl": [
+   "tint",
+   "black"
+  ],
+  "shSeek": [
+   "line",
+   "wave",
+   "fat"
+  ],
+  "shHide": [
+   true,
+   false
+  ],
+  "ytmLook": [
+   "shell",
+   "scope",
+   "cinema",
+   "radio",
+   "off"
+  ],
+  "miniLook": [
+   "compact",
+   "island",
+   "strip",
+   "ear",
+   "cas",
+   "vinyl",
+   "tab",
+   "subs",
+   "hud",
+   "pulse"
+  ]
+ },
+ "rows": {
+  "cmpMain": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "link",
+    "ghost",
+    "home"
+   ],
+   "max": 5
+  },
+  "cmpCube": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "link",
+    "ghost",
+    "home"
+   ],
+   "max": 0
+  },
+  "pillEnd": {
+   "known": [
+    "back10",
+    "play",
+    "next",
+    "eq",
+    "time"
+   ],
+   "max": 2
+  },
+  "pillMain": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "vol",
+    "link",
+    "ghost",
+    "home"
+   ],
+   "max": 5
+  },
+  "pillMore": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "vol",
+    "link",
+    "ghost",
+    "home"
+   ],
+   "max": 6
+  },
+  "stripMain": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "vol",
+    "link",
+    "ghost",
+    "home"
+   ],
+   "max": 5
+  },
+  "stripMore": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "vol",
+    "link",
+    "ghost",
+    "home"
+   ],
+   "max": 7
+  },
+  "earKeys": {
+   "known": [
+    "play",
+    "back10",
+    "next",
+    "prev",
+    "like"
+   ],
+   "max": 2
+  },
+  "earMain": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "vol",
+    "link",
+    "ghost",
+    "home"
+   ],
+   "max": 5
+  },
+  "earMore": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "vol",
+    "link",
+    "ghost",
+    "home"
+   ],
+   "max": 7
+  },
+  "casMain": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "vol",
+    "link",
+    "ghost",
+    "home",
+    "flip"
+   ],
+   "max": 7
+  },
+  "markMain": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "link",
+    "ghost",
+    "home"
+   ],
+   "max": 5
+  },
+  "markNotes": {
+   "known": [
+    "play",
+    "back10",
+    "next",
+    "prev",
+    "like",
+    "w",
+    "q"
+   ],
+   "max": 7
+  },
+  "subsMain": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "list",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "link",
+    "home"
+   ],
+   "max": 7
+  },
+  "shKeys": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "link",
+    "ghost"
+   ],
+   "max": 7
+  }
+ }
+}

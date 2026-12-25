@@ -655,6 +655,9 @@ namespace Sidearm
 
         internal PillStyle Pill() { return new PillStyle { Form = pillForm, Tone = pillTone, Seek = pillSeek, Big = pillBig, Edge = pillEdge, Line = pillLine, Next = pillNext, Size = pillSize, End = PillStyle.Parts(pillEnd), Main = PillStyle.Parts(pillMain), More = PillStyle.Parts(pillMore) }; }
 
+        /// <summary>To try something on without keeping it.</summary>
+        internal Settings Copy() { return (Settings)MemberwiseClone(); }
+
         /// <summary>Sets one setting by name from a value that came from JSON (the settings page).</summary>
         public bool Set(string name, object value)
         {

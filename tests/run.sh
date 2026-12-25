@@ -79,6 +79,8 @@ if [ "$1" = "ui" ]; then
   node tests/ui/island-ui-test.js uk light | grep '"errors"'
   node tests/ui/ytm-ui-test.js en | grep '"errors"'
   node tests/ui/ytm-ui-test.js uk | grep '"errors"'
+  node tests/ui/mini-ui-test.js en | tail -1
+  node tests/ui/mini-ui-test.js uk | tail -1
   node tests/ui/map-joy-test.js | grep '"errors"'
   kill "$(cat "$W/http.pid")" 2>/dev/null || true
 fi

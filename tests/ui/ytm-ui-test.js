@@ -129,7 +129,7 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
   const lk = LANG === 'uk' ? 'Вигляд' : 'Looks';
   await p.evaluate(l => __root.querySelector('.tools [title="' + l + '"]').click(), lk); await p.waitForTimeout(100);
   await p.screenshot({ path: path.join(SHOTS, `ytm-${LANG}-menu.png`) });
-  ok('five looks in the menu', await p.evaluate(() => __root.querySelectorAll('.menu>button').length + '/' + __root.querySelectorAll('.menu .forms button').length) === '5/6');
+  ok('five looks in the menu', await p.evaluate(() => __root.querySelectorAll('.menu>button').length + '/' + __root.querySelectorAll('.menu .forms button').length) === '6/6');
   await p.evaluate(() => __root.querySelectorAll('.menu>button')[2].click()); await p.waitForTimeout(400);
   ok('the shell saves the pick', ((await posted(p, 'ytm-look'))[0] || {}).v === 'cinema'); await see(p);
   // translation

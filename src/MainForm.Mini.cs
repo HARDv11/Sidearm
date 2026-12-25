@@ -41,6 +41,7 @@ namespace Sidearm
         void MiniFollowsHolster(bool holstered)
         {
             var x = NowPlaying;
+            if (holstered && panelTab == "ytm") ClosePanel();
             if (holstered) { if (S.miniAuto && !miniOn && x != null && x.Playing) { SetMini(true); miniByHolster = true; } }
             else if (miniByHolster) { miniByHolster = false; SetMini(false); }
         }
@@ -80,7 +81,7 @@ namespace Sidearm
                     break;
                 case "ytm-do": // the shell's buttons the page can't do itself
                     string ask = Json.Str(m, "v"), song = Json.Str(m, "id") ?? "";
-                    if (ask == "timer") NextSleep(); else if (ask == "link" && song.Length > 0 && song.Length < 40) CopyMusicLink("https://music.youtube.com/watch?v=" + Uri.EscapeDataString(song));
+                    if (ask == "timer") NextSleep(); else if (ask == "edit") BeginInvoke(new Action(() => OpenMiniPanel("ytm"))); else if (ask == "link" && song.Length > 0 && song.Length < 40) CopyMusicLink("https://music.youtube.com/watch?v=" + Uri.EscapeDataString(song));
                     break;
                 case "ytm-lyrics": x.LyricsId = Json.Str(m, "id") ?? ""; x.Offset = Clamp(Json.Num(m, "off", 0), -10, 10); x.Lines = ReadLines(m); UpdateMini(); break;
                 case "ytm-state":
@@ -259,7 +260,7 @@ namespace Sidearm
             miniOn = on; miniByHolster = false;
             if (on)
             {
-                if (NowPlaying == null) Toast("The mini-player comes up as soon as something plays", null, null);
+                if (NowPlaying == null && !PanelOpen) Toast("The mini-player comes up as soon as something plays", null, null);
                 Log.Info("Mini-player on: " + S.miniLook);
             }
             else
@@ -278,6 +279,7 @@ namespace Sidearm
                     if (img != null) img.Dispose();
                 }
                 if (!Visible) RegisterGhostHotkey(AnyFloatShown());
+                if (panelTab == "mini") ClosePanel();
             }
             if (trayMini != null) trayMini.Checked = on;
             PushYtm();
@@ -294,7 +296,7 @@ namespace Sidearm
             if (!miniOn || quitting) return;
             try
             {
-                var x = NowPlaying;
+                var x = NowPlaying ?? PanelSong; bool sample = x != null && x == panelSong;
                 if (x == null) { if (mini != null && mini.Visible) { foreach (var w in Minis()) w.Hide(); if (!Visible) RegisterGhostHotkey(AnyFloatShown()); } return; }
                 if (miniMeter == null) miniMeter = new AudioMeter(WebViewPids);
                 bool born = false;
@@ -333,15 +335,17 @@ namespace Sidearm
                 foreach (var w in Minis())
                 {
                     w.Motion = MotionLevel; w.Model.Hint = S.ghostHotkey;
-                    w.Model.Lines = same ? y.Lines : new List<KeyValuePair<double, string>>();
+                    w.Model.Lines = same ? y.Lines : sample ? MiniPaint.SampleLines() : new List<KeyValuePair<double, string>>();
                     w.Model.Offset = same ? y.Offset : 0; w.Model.Trans = same && S.subsTr && y.Trans != null && y.TransFor == y.LyricsId && y.Trans.Count == y.Lines.Count ? y.Trans : null;
                     w.Model.Like = y != null && y.Like; w.Model.Repeat = y != null ? y.Repeat : "NONE"; w.Model.Next = y != null ? y.Next : "";
                     w.Model.Sleep = musicSleepMin;
                     if (w == mini) { var q = y != null ? y.Queue : null; if (q != w.Model.Queue && !(q == null && w.Model.Queue.Count == 0)) ShowQueue(y); }
-                    w.SetSong(x, music);
+                    w.SetSong(x, music || sample);
                     if (!w.Visible) { w.Show(); if (w == mini && !Visible) RegisterGhostHotkey(AnyFloatShown()); }
                 }
-                if (born && GhostSubs) SetMiniGhost(true, false);
+                if (born && GhostSubs && !PanelOpen) SetMiniGhost(true, false);
+                if (PanelOpen && panelTab == "mini") mini.MenuOpen = true;
+                PushPanel();
             }
             catch (Exception ex) { Log.Error("Mini-player", ex); }
         }
@@ -405,6 +409,7 @@ namespace Sidearm
             foreach (var w in Minis()) { w.Model.Cover = pic; w.Model.C1 = cols[0]; w.Model.C2 = cols[1]; w.Model.C3 = cols[2]; }
             foreach (var w in Minis()) w.Apply();
             if (old != null) old.Dispose();
+            PushPanel();
         }
 
         void CopyMusicLink(string link) { try { Clipboard.SetText(link); Toast("Link copied", null, null); } catch (Exception) { } }
@@ -428,7 +433,7 @@ namespace Sidearm
                     string link = ly != null && ly.Id.Length > 0 ? "https://music.youtube.com/watch?v=" + Uri.EscapeDataString(ly.Id) : ForClipboard(lt.Url);
                     CopyMusicLink(link);
                     break;
-                case "menu": BeginInvoke(new Action(ShowMiniMenu)); break;
+                case "menu": BeginInvoke(new Action(() => OpenMiniPanel("mini"))); break;
                 case "back": if (x != null) BackToMusic(x.TabId); break;
                 case "volume":
                     if (x == null || x.Volume < 0) return;
@@ -477,148 +482,19 @@ namespace Sidearm
 
         static readonly string[,] MiniNames = { { "compact", "Compact" }, { "island", "Pill" }, { "strip", "Strip" }, { "ear", "Ear at the side" }, { "cas", "Cassette" }, { "hud", "Arc around the crosshair" }, { "vinyl", "Record" }, { "tab", "Bookmark at the side" }, { "subs", "Subtitles" }, { "pulse", "Pulse along the edge" } };
 
+        /// <summary>Only when the editor (MainForm.MiniPanel.cs) can't be made: the looks and the ways out.</summary>
         void ShowMiniMenu()
         {
-            if (mini == null) return;
             var menu = MenuSkin.Menu(mini.Model.C1, Native.Scale(mini.Handle));
             mini.MenuOpen = true;
             FillMiniLooks(menu.Items);
-            if (S.miniLook == "vinyl")
-            {
-                menu.Items.Add(new ToolStripSeparator());
-                MiniPick(menu.Items, "miniForm", S.miniForm, "Form", new[] { "sleeve", "In a sleeve", "tray", "In a tray", "deck", "On a turntable", "disc", "Just the disc" });
-                MiniPick(menu.Items, "miniWax", S.miniWax, "Vinyl", new[] { "tint", "The cover's color", "clear", "See-through", "marble", "Marbled", "holo", "Holographic", "black", "Black vinyl" });
-                MiniPick(menu.Items, "miniShow", S.miniShow, "Name and buttons", new[] { "hover", "Under the pointer", "always", "Always" });
-                if (S.miniForm == "sleeve") MiniPick(menu.Items, "miniSide", S.miniSide, "The disc looks out", new[] { "auto", "By itself, to the middle of the screen", "left", "To the left", "right", "To the right" });
-                MiniSwitch(menu.Items, "miniEdge", "Hide behind a side of the screen", S.miniEdge, null);
-            }
-            if (S.miniLook == "island")
-            {
-                menu.Items.Add(new ToolStripSeparator());
-                MiniPick(menu.Items, "pillForm", S.pillForm, "Pill", new[] { "caps", "Capsule", "line", "With the sung line", "two", "Two drops" });
-                MiniPick(menu.Items, "pillTone", S.pillTone, "Background", new[] { "cover", "The cover", "black", "Black", "mica", "Frosted glass" });
-                MiniPick(menu.Items, "pillSeek", S.pillSeek, "Winding on the closed pill", new[] { "bg", "As its filling", "line", "As a line", "rim", "Around its rim", "no", "None: dragging moves it" });
-                MiniSwitch(menu.Items, "pillBig", "Cover to the card's edges", S.pillBig, null);
-                MiniSwitch(menu.Items, "pillEdge", "Winding along the card's whole width", S.pillEdge, null);
-                MiniSwitch(menu.Items, "pillLine", "The sung line on the card", S.pillLine, null);
-                MiniSwitch(menu.Items, "pillNext", "What's next on the card", S.pillNext, null);
-            }
-            if (S.miniLook == "subs" || S.miniSubs)
-            {
-                menu.Items.Add(new ToolStripSeparator());
-                MiniPick(menu.Items, "subsForm", S.subsForm, "Subtitles", new[] { "col", "Flowing column", "kar", "Karaoke", "word", "Word by word", "tit", "Film credits", "one", "One line, as in films" });
-                MiniPick(menu.Items, "subsTone", S.subsTone, "Readable over the game", new[] { "sh", "A shadow", "dark", "A dark plate", "mica", "Frosted glass", "neon", "Neon" });
-                MiniPick(menu.Items, "subsInk", S.subsInk, "Color of the words", new[] { "white", "White", "cover", "The cover's color" });
-                MiniPick(menu.Items, "subsFont", S.subsFont, "Font", new[] { "bitter", "Bitter", "jost", "Jost" });
-                if (S.subsForm != "tit") MiniPick(menu.Items, "subsAlign", S.subsAlign, "Side", new[] { "start", "Left", "center", "Middle", "end", "Right" });
-                if (S.subsForm == "col") MiniPick(menu.Items, "subsRows", S.subsRows.ToString(), "Rows in sight", new[] { "3", "3", "5", "5", "7", "7" });
-                MiniPick(menu.Items, "subsGap", S.subsGap, "While nobody sings", new[] { "dots", "Dots until the words", "name", "The song's name", "no", "Nothing" });
-                if (S.subsForm != "word") MiniSwitch(menu.Items, "subsFill", "The words light up as they're sung", S.subsFill, null);
-                if (S.subsForm != "word") MiniSwitch(menu.Items, "subsTr", "With a translation", S.subsTr, null);
-                if (S.miniLook == "subs") MiniSwitch2(menu.Items, "subsHit", "Clicks go to the game", S.subsHit == "game", "game", "me");
-            }
-            if (S.miniLook == "cas")
-            {
-                menu.Items.Add(new ToolStripSeparator());
-                MiniPick(menu.Items, "casForm", S.casForm, "Cassette", new[] { "play", "Pocket player", "cas", "Just the cassette", "deck", "Deck with meters" });
-                MiniPick(menu.Items, "casShell", S.casShell, "Shell color", new[] { "dark", "Dark plastic", "tint", "The cover's color", "clear", "See-through", "cream", "Cream", "red", "Red", "mint", "Mint", "sun", "Yellow" });
-                MiniPick(menu.Items, "casLabel", S.casLabel, "Its label", new[] { "cover", "The cover", "paper", "Lined paper", "stripe", "Stripes" });
-                MiniPick(menu.Items, "casWin", S.casWin, "In its window", new[] { "time", "Time", "left", "The time left", "cnt", "A counter", "no", "Nothing" });
-                MiniSwitch(menu.Items, "casDarkKeys", "Dark keys", S.casDarkKeys, null);
-                MiniSwitch(menu.Items, "casSound", "Sounds of the keys and the tape", S.casSound, null);
-            }
-            if (S.miniLook == "compact")
-            {
-                menu.Items.Add(new ToolStripSeparator());
-                MiniPick(menu.Items, "cmpForm", S.cmpForm, "Compact", new[] { "tile", "A tile of any size", "show", "Showcase", "cube", "Cube", "tick", "Ticket", "whl", "Click wheel" });
-                if (S.cmpForm == "tile" || S.cmpForm == "cube") MiniPick(menu.Items, "cmpTone", S.cmpTone, "Background", new[] { "cover", "The cover", "black", "Black", "mica", "Frosted glass" });
-                if (S.cmpForm == "cube")
-                {
-                    MiniPick(menu.Items, "cmpFace", S.cmpFace.ToString(), "Buttons on a face", new[] { "4", "4", "6", "6", "9", "9" });
-                    MiniSwitch(menu.Items, "cmpTurn", "A new song turns the cube", S.cmpTurn, null);
-                }
-                if (S.cmpForm == "tick") MiniPick(menu.Items, "cmpPaper", S.cmpPaper, "Paper", new[] { "cream", "Cream", "tint", "The cover's color", "dark", "Dark paper" });
-                if (S.cmpForm == "whl")
-                {
-                    MiniPick(menu.Items, "cmpBody", S.cmpBody, "Body color", new[] { "tint", "The cover's color", "white", "White", "black", "Black body", "clear", "See-through" });
-                    MiniPick(menu.Items, "cmpRing", S.cmpRing, "The ring", new[] { "seek", "Winds the song", "vol", "Changes the volume" });
-                }
-            }
-            if (S.miniLook == "tab")
-            {
-                menu.Items.Add(new ToolStripSeparator());
-                MiniPick(menu.Items, "markForm", S.markForm, "Bookmark", new[] { "spine", "A record's spine", "shelf", "A shelf of tapes", "rib", "Ribbon", "note", "Sticky notes", "line", "Runner along the edge" });
-                if (S.markForm != "shelf" && S.markForm != "note") MiniPick(menu.Items, "markTone", S.markTone, "Background", new[] { "cover", "The cover", "black", "Black", "mica", "Frosted glass" });
-                if (S.markForm == "shelf") MiniSwitch2(menu.Items, "markPeek", "The tapes' names are always out", S.markPeek == "all", "all", "tips");
-                if (S.markForm == "note") MiniPick(menu.Items, "markPaper", S.markPaper, "Color of the notes", new[] { "mix", "Of all colors", "tint", "The cover's color" });
-                if (S.markForm == "line") MiniPick(menu.Items, "markSay", S.markSay, "Beside the runner", new[] { "ten", "10 seconds back", "line", "The sung line", "no", "Nothing" });
-            }
-            if (S.miniLook == "strip")
-            {
-                menu.Items.Add(new ToolStripSeparator());
-                MiniPick(menu.Items, "stripForm", S.stripForm, "Strip", new[] { "tape", "Tape under a needle", "kar", "Karaoke", "row", "Covers of the queue", "live", "Draws the sound", "one", "One line", "two", "Two lines", "edge", "Along the edge of the screen" });
-                MiniPick(menu.Items, "stripTone", S.stripTone, "Background", new[] { "cover", "The cover", "black", "Black", "mica", "Frosted glass" });
-                if (S.stripForm == "one" || S.stripForm == "two" || S.stripForm == "edge")
-                {
-                    MiniPick(menu.Items, "stripSeek", S.stripSeek, "Winding on the strip", new[] { "bg", "As its filling", "line", "As a line", "wave", "As a wave" });
-                    MiniPick(menu.Items, "stripText", S.stripText, "What it says", new[] { "name", "The song's name", "line", "The sung line", "both", "Both" });
-                }
-                if (S.stripForm != "edge") MiniPick(menu.Items, "stripRound", S.stripRound, "Corners", new[] { "round", "Round", "soft", "Soft", "no", "Straight" });
-                MiniSwitch(menu.Items, "stripTime", "The time left", S.stripTime, null);
-                MiniSwitch(menu.Items, "stripThin", "A thin line when left alone", S.stripThin, null);
-            }
-            if (S.miniLook == "ear")
-            {
-                menu.Items.Add(new ToolStripSeparator());
-                MiniPick(menu.Items, "earForm", S.earForm, "Ear", new[] { "part", "Part of the cover", "full", "The whole cover", "half", "Half a circle" });
-                MiniPick(menu.Items, "earOut", S.earOut, "What slides out", new[] { "card", "A card", "slim", "A small one", "keys", "Only the buttons" });
-                MiniPick(menu.Items, "earTone", S.earTone, "Background", new[] { "cover", "The cover", "black", "Black", "mica", "Frosted glass" });
-                MiniPick(menu.Items, "earSeek", S.earSeek, "How far the song is", new[] { "line", "A line at its edge", "fill", "A filling", "no", "Not shown" });
-                MiniPick(menu.Items, "earIdle", S.earIdle, "Left alone", new[] { "stay", "It stays", "dim", "It dims", "hide", "It hides to a sliver" });
-                MiniSwitch(menu.Items, "earWind", "Pulling up and down winds the song", S.earWind, null);
-                MiniSwitch(menu.Items, "earPeek", "Looks out with a new song's name", S.earPeek, null);
-            }
             menu.Items.Add(new ToolStripSeparator());
-            MiniSwitch(menu.Items, "miniSubs", "And subtitles", S.miniSubs, "subs");
-            MiniSwitch(menu.Items, "miniPulse", "And the pulse", S.miniPulse, "pulse");
-            MiniSwitch(menu.Items, "miniArc", "And the arc on a new song", S.miniArc, "hud");
-            menu.Items.Add(new ToolStripSeparator());
-            MiniSwitch(menu.Items, "miniPin", "Keep over other windows", S.miniPin, null);
             menu.Items.Add(Lang.T("Ghost: only the words, clicks go to the game"), null, (s, e) => BeginInvoke(new Action(() => SetMiniGhost(true, true))));
             menu.Items.Add(Lang.T("Back to Sidearm"), null, (s, e) => BeginInvoke(new Action(() => OnMiniCommand("back", 0))));
             menu.Items.Add(Lang.T("Close"), null, (s, e) => BeginInvoke(new Action(() => SetMini(false))));
             menu.Closed += (s, e) => { if (mini != null) { mini.MenuOpen = false; mini.Apply(); } BeginInvoke(new Action(menu.Dispose)); };
             Native.SetForegroundWindow(mini.Handle); // or the menu wouldn't close on a click elsewhere
             menu.Show(Cursor.Position);
-        }
-
-        /// <summary>One choice of the record's, as a submenu: id, words, id, words…</summary>
-        void MiniPick(ToolStripItemCollection items, string setting, string now, string text, string[] all)
-        {
-            var top = new ToolStripMenuItem(Lang.T(text));
-            for (int i = 0; i < all.Length; i += 2)
-            {
-                string id = all[i];
-                var it = new ToolStripMenuItem(Lang.T(all[i + 1])) { Checked = id == now };
-                it.Click += (s, e) => BeginInvoke(new Action(() => { if (S.Set(setting, id)) { SaveSettingsSoon(); ApplySetting(setting); PushSettingsSnapshot(); } }));
-                top.DropDownItems.Add(it);
-            }
-            items.Add(top);
-        }
-
-        void MiniSwitch(ToolStripItemCollection items, string setting, string text, bool on, string look)
-        {
-            var it = new ToolStripMenuItem(Lang.T(text)) { Checked = on || look == S.miniLook, Enabled = look == null || look != S.miniLook };
-            it.Click += (s, e) => BeginInvoke(new Action(() => { if (S.Set(setting, !on)) { SaveSettingsSoon(); ApplySetting(setting); PushSettingsSnapshot(); } }));
-            items.Add(it);
-        }
-
-        /// <summary>A setting of two words, as a switch.</summary>
-        void MiniSwitch2(ToolStripItemCollection items, string setting, string text, bool on, string yes, string no)
-        {
-            var it = new ToolStripMenuItem(Lang.T(text)) { Checked = on };
-            it.Click += (s, e) => BeginInvoke(new Action(() => { if (S.Set(setting, on ? no : yes)) { SaveSettingsSoon(); ApplySetting(setting); PushSettingsSnapshot(); } }));
-            items.Add(it);
         }
 
         void FillMiniLooks(ToolStripItemCollection items)
@@ -645,7 +521,7 @@ namespace Sidearm
             miniGhost = false;
             if (mini != null) { mini.SetLook(S.miniLook, false); UpdateMini(); }
             if (!Visible) RegisterGhostHotkey(AnyFloatShown());
-            if (GhostSubs) SetMiniGhost(true, false);
+            if (GhostSubs && !PanelOpen) SetMiniGhost(true, false);
             PushYtm();
         }
     }

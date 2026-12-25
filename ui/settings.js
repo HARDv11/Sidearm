@@ -356,6 +356,7 @@
     $('selAccent').classList.toggle('accent', !S.selectColor);
   }
   $('shotPick').addEventListener('click', function () { action('pickShotFolder'); });
+  $('miniEditor').addEventListener('click', function () { action('miniEditor'); });
   $('shotOpen').addEventListener('click', function () { action('openShotFolder'); });
   $('shotReset').addEventListener('click', function () { action('resetShotFolder'); });
   $('dlPick').addEventListener('click', function () { action('pickDownloadFolder'); });

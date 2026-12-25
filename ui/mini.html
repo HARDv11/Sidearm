@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mini-player editor</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('sidearm.theme')||'dark'}catch(e){}</script>
+<script src="look.js"></script>
+<script>try{if(localStorage.getItem('sidearm.lang')==='uk')document.write('<script src="lang/uk.js"><\/script>')}catch(e){}</script>
+<script src="i18n.js"></script>
+<link rel="stylesheet" href="sidearm.css">
+<link rel="stylesheet" href="mini.css">
+</head>
+<body class="me">
+<header id="top"><div class="me-tabs" role="tablist"><button role="tab" data-tab="mini">Mini-player</button><button role="tab" data-tab="ytm">YouTube Music</button></div>
+<button id="undo" class="me-ic" title="Undo" aria-label="Undo" disabled></button><button id="shut" class="me-ic" title="Close" aria-label="Close"></button></header>
+<main id="body"><div id="in"></div></main>
+<script src="mini.js"></script>
+</body>
+</html>

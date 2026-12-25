@@ -976,6 +976,7 @@ function ytmSkin() {
     if (look === 'shell' && shownAs === 'player') menu.children[0].after(el('div', 'forms', SH_FORMS.map(function (x) {
       return el('button', '', null, { type: 'button', role: 'menuitemradio', 'aria-checked': sh.form === x[0], text: L(x[1]), on: { click: function () { menu.remove(); menu = null; shellSet('form', x[0]); } } });
     }).concat(el('button', 'mv', null, { type: 'button', role: 'menuitem', text: L('Move the buttons'), on: { click: function () { menu.remove(); menu = null; view.edit(); } } }))));
+    menu.append(el('button', '', null, { type: 'button', role: 'menuitem', text: L('Customize\u2026'), on: { click: function () { menu.remove(); menu = null; post({ t: 'ytm-do', v: 'edit' }); } } }));
     root.append(menu);
   }
   function setLook(v) {

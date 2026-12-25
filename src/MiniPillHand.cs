@@ -7,7 +7,7 @@ namespace Sidearm
 {
     /// <summary>
     /// 1.0: the pill under the hand. One rule for every phase: the cover moves it, sideways winds the song, down opens and up folds
-    /// (the other way round in the lower half of the screen), and holding it still or a right click on the card lets you change its buttons.
+    /// (the other way round in the lower half of the screen), and holding it still lets you change its buttons in place.
     /// </summary>
     internal sealed partial class MiniPlayer
     {
@@ -62,6 +62,13 @@ namespace Sidearm
             outside = (Control.MouseButtons & MouseButtons.Left) != 0;
             if (ph == 2) Fire("queue", 1);
             drawn = ""; Pace(); Step();
+        }
+        /// <summary>The editor beside it asks for the closed player or the open one, to show what is being changed.</summary>
+        public void See(int ph)
+        {
+            if (IsCube && !Model.Edit) { int want = ph > 0 ? 90 : 0; CubeGo(want + 360 * (int)Math.Round((cubeTo - want) / 360.0), 600); return; }
+            if (!IsPill || IsTape || ph == Model.Ph || ph > MiniPaint.TopPh(Model)) return; if (IsCmp && ph > 0) return;
+            if (Model.Edit) Edit(false); PillTo(ph);
         }
         void Edit(bool on)
         {

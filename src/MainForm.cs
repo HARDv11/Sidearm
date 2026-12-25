@@ -1217,6 +1217,7 @@ namespace Sidearm
             trayGhost = new ToolStripMenuItem(L("Ghost mode  (" + S.ghostHotkey + ")"), null, (s, e) => ToggleGhost()) { Checked = ghost };
             menu.Items.Add(trayGhost);
             menu.Items.Add(MiniTrayItem());
+            menu.Items.Add(new ToolStripMenuItem(L("Dress up the mini-player\u2026"), null, (s, e) => { if (!PanelOpen) OpenMiniPanel("mini"); }));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(trayAutostart);
             menu.Items.Add(new ToolStripMenuItem(L("Shortcuts on the desktop and in Start"), null, (s, e) => MakeShortcuts()));

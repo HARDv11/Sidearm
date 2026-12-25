@@ -371,7 +371,7 @@ namespace Sidearm
                 }
             }
             catch (Exception ex) { Log.Error("Settings page: " + t, ex); }
-            PushSettingsSnapshot(tab);
+            PushSettingsSnapshot(tab); PushPanel();
         }
 
         async Task SettingsAction(Tab tab, string name, Dictionary<string, object> m)
@@ -395,6 +395,7 @@ namespace Sidearm
                     wikiStatusCache = "Not installed";
                     PostToContent(tab, new { t = "settings-msg", text = "Removed Modern for Wikipedia." });
                     break;
+                case "miniEditor": OpenMiniPanel(arg == "ytm" ? "ytm" : "mini"); break;
                 case "openData":
                     try { Process.Start("explorer.exe", "\"" + Program.DataDir + "\""); } catch (Exception) { }
                     break;
@@ -449,7 +450,7 @@ namespace Sidearm
             }
         }
 
-        void PushSettingsSnapshot() { PushSettingsSnapshot(null); }
+        void PushSettingsSnapshot() { PushSettingsSnapshot(null); PushPanel(); }
 
         async void PushSettingsSnapshot(Tab target)
         {
