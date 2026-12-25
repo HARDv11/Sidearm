@@ -588,6 +588,7 @@ namespace Sidearm
                     break;
                 case "quickPosition": case "currency":
                     SendInit();
+                    if (key == "currency") PushToHome(HomeRates(), null);
                     break;
                 case "translateMode":
                     PushTabs();

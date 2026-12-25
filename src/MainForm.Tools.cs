@@ -227,6 +227,7 @@ namespace Sidearm
                         var msg = new { type = "rates", rates = Rates.Snapshot() };
                         PostToUi(msg);
                         PostToQuick(msg);
+                        PushToHome(HomeRates(), null);
                     }));
                 }
                 catch (Exception) { }

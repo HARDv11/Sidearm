@@ -16,7 +16,9 @@ const DATA = [
   { t: 'raven-home', raven: { on: true, title: 'Raven', requests: 0, total: 3, list: [{ key: 'a', name: 'Fox', av: 4, unread: 2, at: now - 6e5, text: 'Raid at nine?' }, { key: 'b', name: 'Owl', av: 1, unread: 1, at: now - 36e5, text: 'Sent you the map' }] } },
   { t: 'drawings', total: 0, list: [] },
   { t: 'home-now', now: { on: true, playing: true, title: 'A song with quite a long name for a narrow block', artist: 'Somebody', dur: 214, pos: 92, next: true, prev: true, rate: 1 } },
-  { t: 'home-timers', list: [{ id: 7, label: 'Boss', ends: now + 287e3, secs: 600 }] }];
+  { t: 'home-timers', list: [{ id: 7, label: 'Boss', ends: now + 287e3, secs: 600 }] },
+  { t: 'home-rates', rates: { date: '25.12.2026', source: 'NBU', currency: 'UAH', uah: { USD: 42, EUR: 49, PLN: 11.5, GBP: 56 }, prev: { USD: 41.5, EUR: 49.3, PLN: 11.5, GBP: 56 } } },
+  { t: 'home-mem', mb: 412 }];
 let good = 0; const bad = [];
 const ok = (c, what) => { if (c) good++; else bad.push(what); };
 (async () => {
@@ -91,7 +93,7 @@ const ok = (c, what) => { if (c) good++; else bad.push(what); };
     ok(await p.evaluate(() => document.querySelector('.ws').scrollWidth <= innerWidth), 'the sheet fits: ' + t); }
   if (LANG === 'uk') {
     const left = await p.evaluate(() => { const T = SidearmI18n.T, out = []; const say = s => { if (s && !/[а-яіїєґ]/i.test(T(s)) && /[a-z]{3}/i.test(s)) out.push(s); };
-      Object.values(SidearmBlocks.all).forEach(d => { say(d.name); say(d.about); d.styles.forEach(x => say(x[1])); d.opts.forEach(x => say(x[1])); }); return out; });
+      Object.values(SidearmBlocks.all).forEach(d => { say(d.name); say(d.about); d.styles.forEach(x => say(x[1])); d.opts.forEach(x => { say(x[1]); (x[3] || []).forEach(c => say(c[1])); }); }); Object.values(SidearmBlocks.themes).forEach(t => t.backs.forEach(b => say(b[1]))); return out.filter(s => !/^I II/.test(s)); });
     ok(!left.length, 'not in Ukrainian: ' + left.join(', '));
   }
   await p.keyboard.press('Escape'); ok(await p.locator('.ws').count() === 0 && await p.locator('#edit').isVisible(), 'Esc closes the editor');
@@ -105,6 +107,49 @@ const ok = (c, what) => { if (c) good++; else bad.push(what); };
   await p.click('.b-timers .x'); ok((await posted(p, 'home-timer'))[1].id === 7, 'and one stopped');
   await p.evaluate(() => window.__deliver({ t: 'home-layout', layout: { v: 1, rows: [{ b: ['notes'] }, { b: ['nosuchblock'] }], blocks: {}, look: {} } })); await p.waitForTimeout(100);
   ok(await rows(p) === 'notes', 'another start page changed it: this one follows, unknown blocks are skipped');
+
+  // ── a block's color, and options with several choices ──
+  const one = (id, own, look) => p.evaluate(([id, own, look]) => { SidearmHome.commit(SidearmLayout.clean({ v: 1, rows: [{ b: [id] }], blocks: { [id]: own || {} }, look: look || {} }, SidearmBlocks.all)); }, [id, own, look]);
+  const $ = (sel, f, a) => p.evaluate(([sel, f, a]) => new Function('n', 'a', 'return ' + f)(document.querySelector('.home ' + sel), a), [sel, f, a]);
+  await one('clock', { style: 'dial' }); await p.keyboard.press('e'); await p.waitForSelector('.ws'); await p.click('.cell[data-id=clock] .ws-over'); await p.waitForTimeout(200);
+  await p.click('.ws-pick .ws-seg button >> nth=2'); ok(await p.evaluate(() => SidearmHome.layout().blocks.clock.nums) === 'roman' && await p.locator('#home .ck-dial .num').count() === 12, 'Roman numerals from the row of choices');
+  await p.mouse.move(260, 60); await p.waitForTimeout(150); const page0 = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+  await p.locator('.ws-ink').nth(5).click(); await p.mouse.move(260, 60); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => SidearmHome.layout().blocks.clock.accent) === '#38d6c9' && await $('.cell', "getComputedStyle(n).getPropertyValue('--accent').trim()") !== page0, 'a color of its own');
+  await p.locator('.ws-ink').first().click(); await p.mouse.move(260, 60); await p.waitForTimeout(200); ok(await $('.cell', "getComputedStyle(n).getPropertyValue('--accent').trim()") === page0 && !await p.evaluate(() => (SidearmHome.layout().blocks.clock || {}).accent), 'and back to the page color');
+  ok(await p.evaluate(() => document.querySelector('.ws-pane').scrollHeight <= document.querySelector('.ws-pane').clientHeight), 'the sheet of a block fits its height');
+  await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  ok(await p.evaluate(() => { const o = SidearmBlocks.optsOf('clock', { nums: 'nonsense', date: 'x' }); return o.nums === 'none' && o.date === true; }), 'a choice that does not exist becomes the usual one');
+
+  // ── notes: one text, whatever the look ──
+  const notes = () => p.evaluate(() => SidearmHome.data.notes), text = 'One\n[24.12 21:10] Two\n# Builds\nBow\n# Shop\nMouse';
+  ok(await p.evaluate(t => SidearmBlocks.unfold(SidearmBlocks.folders(t)) === t && SidearmBlocks.unfold(SidearmBlocks.folders('# A\n\n\nb')) === '# A\n\n\nb', text), 'folders come apart and together without losing a line');
+  await p.evaluate(t => window.__deliver({ t: 'notes', text: t }), text);
+  await one('notes', { style: 'folders' }); await p.click('.nf-tab >> nth=1'); ok(await p.inputValue('#notes') === 'Bow', 'a folder shows its own lines');
+  await p.fill('#notes', 'Bow\nArrows'); await p.click('.nf-tab >> nth=2'); ok(await notes() === text.replace('Bow', 'Bow\nArrows'), 'and saves into its own place, got ' + await notes());
+  await p.click('.nf-tab.plus'); await p.fill('.nf-name', 'Codes'); await p.press('.nf-name', 'Enter'); ok(/\n# Codes$/.test(await notes()), 'a new folder');
+  await p.click('.nf-tab >> nth=3'); await p.fill('.nf-name', ''); await p.press('.nf-name', 'Enter'); ok(!/Codes/.test(await notes()) && /Mouse$/.test(await notes()), 'an empty name takes it away');
+  await one('notes', { style: 'tasks' }); await p.click('.nt-check >> nth=1'); ok(/\n\[x\] \[24.12 21:10\] Two\n/.test(await notes()), 'a task done keeps its time, got ' + await notes());
+  await p.fill('.nt-add input', 'Three'); await p.press('.nt-add input', 'Enter'); ok(/Mouse\nThree$/.test(await notes()), 'a task added');
+  await p.click('.nt-text >> nth=0'); await p.fill('.nt-fix', 'Uno'); await p.press('.nt-fix', 'Enter'); ok(/^Uno\n/.test(await notes()), 'a task changed where it stands');
+  await p.click('.nt-clear'); ok(!/Two/.test(await notes()) && /^Uno\n# Builds/.test(await notes()), 'what is done is cleared');
+  await one('notes', { style: 'line' }); ok(await $('.nt-last span', 'n.textContent') === 'Three', 'the last line');
+
+  // ── music, money, sites ──
+  await one('now', { style: 'cover' }); let seeks = (await posted(p, 'home-media')).length;
+  await p.click('.nw-keys .ten'); let md = await posted(p, 'home-media'); ok(md.length === seeks + 1 && md[seeks].a === 'seek' && md[seeks].v >= 82 && md[seeks].v < 200, 'ten seconds back, got ' + JSON.stringify(md[seeks]));
+  const pb = await p.locator('.nw-bar').boundingBox(); await p.mouse.click(pb.x + pb.width / 2, pb.y + pb.height / 2); md = await posted(p, 'home-media'); ok(Math.abs(md[seeks + 1].v - 107) <= 2, 'a click on the progress jumps there');
+  await one('now', { style: 'lyrics' }); ok((await posted(p, 'home-words')).pop().on === true, 'asks for the lyrics only when they show');
+  await p.evaluate(() => { window.__deliver({ t: 'home-now', now: Object.assign({}, SidearmHome.data.now, { pos: 10, at: Date.now() }) }); window.__deliver({ t: 'home-words', off: 0, lines: [[1000, 'first'], [10700, 'second'], [60000, 'third']] }); });
+  ok(await $('.nw-words .on', 'n.textContent') === 'first', 'the line sung now'); await p.waitForTimeout(1000); ok(await $('.nw-words .on', 'n.textContent') === 'second', 'and the next one on its time, not on the second');
+  await one('now', { style: 'cover' }); ok((await posted(p, 'home-words')).pop().on === false, 'and stops asking');
+  await one('rates', { style: 'conv' }); await p.fill('.mo-side input', '10'); ok(/^420[.,]00$/.test(await $('.mo-out', 'n.textContent')), 'ten dollars in hryvnias, got ' + await $('.mo-out', 'n.textContent'));
+  await p.click('.mo-swap'); ok(/^0[.,]24$/.test(await $('.mo-out', 'n.textContent')), 'and the other way round, got ' + await $('.mo-out', 'n.textContent'));
+  await one('pins', { style: 'dock', mark: 'key' }); await p.evaluate(() => { window.__went = ''; document.addEventListener('click', e => { const a = e.target.closest('a'); if (a) { e.preventDefault(); window.__went = a.href; } }); }); await p.keyboard.press('2'); ok(/youtube/.test(await p.evaluate(() => window.__went)), 'a number opens a site');
+  await one('pins', { style: 'dock' }); await p.evaluate(() => { window.__went = ''; }); await p.keyboard.press('2'); ok(await p.evaluate(() => window.__went) === '', 'and does nothing when the numbers are off');
+  await one('search', { style: 'big' }); await p.click('.se-quick .chip'); ok(await p.evaluate(() => document.activeElement.className === 'se-in' && document.activeElement.value.length > 0), 'a quick command is written into the bar');
+  for (const [h, m, en, uk] of [[21, 47, 'Quarter to ten', 'За чверть десята'], [9, 0, 'Nine o\u2019clock', 'Рівно девʼята'], [0, 31, 'Half past twelve', 'Пів на першу'], [23, 58, 'About twelve', 'Десь дванадцята']])
+    ok(await p.evaluate(([h, m]) => SidearmBlocks.inWords(h, m), [h, m]) === (LANG === 'uk' ? uk : en), h + ':' + m + ' in words, got ' + await p.evaluate(([h, m]) => SidearmBlocks.inWords(h, m), [h, m]));
 
   // ── every style of every block, wide, half and a third, at three widths ──
   for (const w of [380, 520, 1100]) {

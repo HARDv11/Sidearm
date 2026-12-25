@@ -554,7 +554,13 @@ body.newtab {
 
 .manual { padding: 8px 0 64px; }
 .m-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 14px 0 12px; background: var(--page); border-bottom: 1px solid var(--line); }
+  padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
+/* while it's stuck, a frosted band across the whole window that fades out below, so the rows don't end at an edge */
+.m-head::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: -26px; left: 50%; width: 100vw; margin-left: -50vw; pointer-events: none; opacity: 0; transition: opacity var(--t-med);
+  background: color-mix(in srgb, var(--page) 86%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+.m-head.stuck { border-bottom-color: transparent; }
+.m-head.stuck::before { opacity: 1; }
 .m-head h2 { margin: 0; font: 600 13px/1 var(--font-label); letter-spacing: .3em; text-transform: uppercase; color: var(--accent); }
 .m-head input {
   flex: 1; min-width: 200px; height: 34px; padding: 0 12px; border-radius: 7px;

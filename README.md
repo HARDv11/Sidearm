@@ -74,7 +74,7 @@ The result is in `build/Sidearm/`. Layout:
 
 - [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/): the page engine
 - [Mozilla Readability](https://github.com/mozilla/readability) (Apache 2.0): reader view
-- NV Bitter, NV Jost and Sourcerer fonts from Nico Verbruggen's eBook Fonts (OFL): `ui/fonts/LICENSES.txt`
+- NV Bitter, NV Jost and Sourcerer fonts from Nico Verbruggen's eBook Fonts, and Caveat, Cormorant, Alegreya, Playfair, Oswald, Exo 2 and JetBrains Mono (all OFL): `ui/fonts/LICENSES.txt`
 - EasyList, EasyPrivacy and EasyList Cookie filter lists (GPLv3 / CC BY-SA 3.0): downloaded on first start
 - [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPLv3): only if you pick it in Settings; downloaded from its official GitHub
 - Exchange rates: the National Bank of Ukraine
@@ -162,7 +162,7 @@ Sidearm збирається компілятором Mono під .NET Framework
 
 - [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/): рушій сторінок
 - [Mozilla Readability](https://github.com/mozilla/readability) (Apache 2.0): режим читання
-- Шрифти NV Bitter, NV Jost і Sourcerer з eBook Fonts Ніко Вербрюгена (OFL): `ui/fonts/LICENSES.txt`
+- Шрифти NV Bitter, NV Jost і Sourcerer з eBook Fonts Ніко Вербрюгена, а також Caveat, Cormorant, Alegreya, Playfair, Oswald, Exo 2 і JetBrains Mono (усі OFL): `ui/fonts/LICENSES.txt`
 - Списки фільтрів EasyList, EasyPrivacy і EasyList Cookie (GPLv3 / CC BY-SA 3.0): завантажуються при першому запуску
 - [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPLv3): лише якщо обрати його в налаштуваннях; завантажується з офіційного GitHub
 - Курси валют: Національний банк України

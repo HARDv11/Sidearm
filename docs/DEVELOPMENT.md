@@ -117,12 +117,12 @@ The shell is one `MainForm` split into partial classes by concern. The UI is sta
 | `ui/look.js` | Accent, gradient tint and grain from the user's colors, shared by strip, start page and settings |
 | `ui/newtab.html` | Start page: the blocks (below) and the Field manual |
 | `ui/home-layout.js` | 1.0, the Workshop: the start page's layout as plain data (rows of one or two blocks, styles, the look, four ready layouts) and every change to it. No DOM, runs in Node |
-| `ui/blocks.js` | 1.0: the blocks themselves, `SidearmBlocks.add(type, { name, about, icon, styles, opts, on, make })`, plus the themes and fonts. A new block, style or theme goes here; the editor, its small pictures and the cleaning pick it up by themselves |
+| `ui/blocks.js` | 1.0: the blocks themselves, `SidearmBlocks.add(type, { name, about, icon, styles, opts, on, make })`, plus the themes and fonts. An option is a switch, or one of several choices, and can belong to some styles only. All looks of the notes share data\notes.txt: `# Name` starts a folder, `[x] ` is a task that's done. A new block, style or theme goes here; the editor, its small pictures and the cleaning pick it up by themselves |
 | `ui/home.js`, `ui/home.css` | 1.0: puts the layout on the page, hands blocks their data from the shell, one shared clock (none while the page is hidden) |
 | `ui/workshop.js`, `ui/workshop.css` | 1.0: the editor, loaded only when you press the pencil or E: dragging, the seam between two blocks, the sheet, undo |
 | `ui/settings.html`, `settings.js` | Settings page (talks to the shell with `settings-*` messages) |
 | `ui/reader.js`, `ui/vendor/` | Reader overlay around Mozilla Readability 0.6.0 |
-| `ui/sidearm.css`, `ui/fonts/` | The whole theme; NV Bitter, NV Jost, Sourcerer (OFL) |
+| `ui/sidearm.css`, `ui/fonts/` | The whole theme; NV Bitter, NV Jost, Sourcerer (OFL). The .woff2 ones are the start page's extra fonts (`home.css`), loaded only when picked |
 | `assets/` | Icon, exe config, README.txt (copied next to the exe), the version-resource template `sidearm.rc.in`, the app manifest, `pe_stamp.py` |
 | `seed/` | Old starter filter lists, kept for offline development only: not shipped since 0.7 (`Adblock` still uses `seed\` beside the exe if one exists) |
 | `tools/` | `uk_add.py` (add Ukrainian strings), `release.sh` (the zips and checksum for a GitHub release) |
@@ -169,7 +169,7 @@ Everything talks through WebView2 web messages: pages call `chrome.webview.postM
 | `claude`, `search` | active | Ask AI or search a selected word; throttled to one per 1.5 s |
 | `fog-done`, `reader-none` | active | Results to show as toasts |
 | `settings-get`, `-set`, `-bangs`, `-action` | settings page only | Settings changes |
-| `home-layout-set` (`layout`), `home-run` (`text`, `newTab`), `home-media` (`a`: toggle, next, prev), `home-timer` (`op`, `seconds`, `label`, `id`) | start page only | 1.0: keep the layout; what the search, music and timer blocks do. The shell sends `home-layout`, `home-now` and `home-timers` |
+| `home-layout-set` (`layout`), `home-run` (`text`, `newTab`), `home-media` (`a`: toggle, next, prev, seek with `v` seconds), `home-words` (`on`: a block shows lyrics, so YouTube Music should fetch them), `home-timer` (`op`, `seconds`, `label`, `id`) | start page only | 1.0: keep the layout; what the search, music and timer blocks do. The shell sends `home-layout`, `home-now`, `home-timers`, `home-rates`, `home-mem` and `home-words` |
 | `home-get`, `notes-set`, `pins-set` | start page only (`IsStartPage`) | 0.8: read the notes and pins, save the notes box, save the pin list (cleaned: http(s) only, at most 12) |
 | `lookup-off` | active | 0.8: Alt held over a word on a site where look-up is switched off; the shell offers to turn it back on |
 | `yt-ad` | any tab | 0.8: the YouTube ad skipper did its thing (logged once) |

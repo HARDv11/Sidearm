@@ -19,6 +19,8 @@ namespace Sidearm
     {
         public static Dictionary<string, double> Uah;   // "USD" → 41.5 (hryvnias)
         public static string Date = "", Source = "";
+        /// <summary>1.0: the rates before today's, from the same source, for the start page's "up or down". Null until a second day comes.</summary>
+        public static Dictionary<string, double> Prev;
         public static event Action Changed;
         static DateTime fetchedUtc = DateTime.MinValue;
         static bool busy;
@@ -48,9 +50,8 @@ namespace Sidearm
                     var raw = d != null && d.ContainsKey("uah") ? d["uah"] as Dictionary<string, object> : null;
                     if (raw != null)
                     {
-                        var map = new Dictionary<string, double>();
-                        foreach (var kv in raw) map[kv.Key] = Convert.ToDouble(kv.Value, CultureInfo.InvariantCulture);
-                        Uah = map;
+                        Uah = Numbers(raw);
+                        Prev = d.ContainsKey("prev") && d["prev"] is Dictionary<string, object> ? Numbers((Dictionary<string, object>)d["prev"]) : null;
                         Date = Json.Str(d, "date") ?? "";
                         Source = Json.Str(d, "source") ?? "";
                         fetchedUtc = File.GetLastWriteTimeUtc(FilePath);
@@ -60,6 +61,20 @@ namespace Sidearm
             catch (Exception ex) { Log.Error("rates.json", ex); }
             if (Uah != null && Source != Preferred) fetchedUtc = DateTime.MinValue; // a saved copy from the other source
             RefreshIfOld();
+        }
+
+        static Dictionary<string, double> Numbers(Dictionary<string, object> raw)
+        {
+            var map = new Dictionary<string, double>();
+            foreach (var kv in raw) map[kv.Key] = Convert.ToDouble(kv.Value, CultureInfo.InvariantCulture);
+            return map;
+        }
+
+        /// <summary>Which rates to compare with: the last ones from another day of the same source.</summary>
+        internal static void Compare(Dictionary<string, double> old, string oldDate, string oldSource)
+        {
+            if (oldSource != Source) Prev = null;
+            else if (old != null && oldDate != Date) Prev = old;
         }
 
         /// <summary>0.9.8: the language changed: fetch from the source it wants, unless that's what we have.</summary>
@@ -78,9 +93,11 @@ namespace Sidearm
             {
                 try
                 {
+                    var old = Uah; string oldDate = Date, oldSource = Source;
                     if (International ? FromErApi() || FromNbu() : FromNbu() || FromErApi())
                     {
                         fetchedUtc = DateTime.UtcNow;
+                        Compare(old, oldDate, oldSource);
                         Save();
                         var h = Changed;
                         if (h != null) h();
@@ -146,7 +163,7 @@ namespace Sidearm
 
         static void Save()
         {
-            try { File.WriteAllText(FilePath, Json.Serialize(new { date = Date, source = Source, uah = Uah }), new UTF8Encoding(false)); }
+            try { File.WriteAllText(FilePath, Json.Serialize(new { date = Date, source = Source, uah = Uah, prev = Prev }), new UTF8Encoding(false)); }
             catch (Exception ex) { Log.Error("Save rates", ex); }
         }
 

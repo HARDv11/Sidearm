@@ -49,7 +49,7 @@ namespace Sidearm
         /// <summary>The shell look as it's set (ui/ytm-shell.js).</summary>
         object ShellCfg() { return new { form = S.shForm, back = S.shBack, shape = S.shShape, side = S.shSide, center = S.shCenter, ink = S.shInk, paper = S.shPaper, disc = S.shDisc, vinyl = S.shVinyl, seek = S.shSeek, hide = S.shHide, size = S.shSize, keys = S.shKeys, cinema = new { form = S.kinoForm, scr = S.kinoScr, sub = S.kinoSub, velvet = S.kinoVelvet, gap = S.kinoGap, light = S.kinoLight }, scope = new { form = S.aimForm, see = S.aimSee, ret = S.aimRet, rcol = S.aimRcol, rad = S.aimRad, gls = S.aimGls, gap = S.aimGap, sub = S.aimSub, sway = S.aimSway, awn = S.aimAwn }, radio = new { form = S.deckForm, body = S.deckBody, boom = S.deckBoom, table = S.deckTable, shell = S.deckShell, lab = S.deckLab, vfd = S.deckVfd, sub = S.deckSub, gap = S.deckGap } }; }
 
-        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, shell = ShellCfg(), sleep = musicSleepMin, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "vinyl" || S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas" || S.miniLook == "subs" || S.miniLook == "compact" || S.miniLook == "tab" || S.miniLook == "hud" || S.miniLook == "pulse") }; }
+        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, shell = ShellCfg(), sleep = musicSleepMin, motion = MotionLevel, mini = miniOn, words = HomeWantsWords, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "vinyl" || S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas" || S.miniLook == "subs" || S.miniLook == "compact" || S.miniLook == "tab" || S.miniLook == "hud" || S.miniLook == "pulse") }; }
 
         /// <summary>Every open YouTube Music tab: the look, and whether the mini-player needs its lyrics and loudness.</summary>
         void PushYtm() { foreach (var t in EveryTab.Where(IsYtm).ToList()) if (t.View != null) PostToContent(t, YtmConfig()); }
@@ -83,7 +83,7 @@ namespace Sidearm
                     string ask = Json.Str(m, "v"), song = Json.Str(m, "id") ?? "";
                     if (ask == "timer") NextSleep(); else if (ask == "edit") BeginInvoke(new Action(() => OpenMiniPanel("ytm"))); else if (ask == "link" && song.Length > 0 && song.Length < 40) CopyMusicLink("https://music.youtube.com/watch?v=" + Uri.EscapeDataString(song));
                     break;
-                case "ytm-lyrics": x.LyricsId = Json.Str(m, "id") ?? ""; x.Offset = Clamp(Json.Num(m, "off", 0), -10, 10); x.Lines = ReadLines(m); UpdateMini(); break;
+                case "ytm-lyrics": x.LyricsId = Json.Str(m, "id") ?? ""; x.Offset = Clamp(Json.Num(m, "off", 0), -10, 10); x.Lines = ReadLines(m); UpdateMini(); PushHomeWords(false); break;
                 case "ytm-state":
                     x.Id = Json.Str(m, "id") ?? ""; x.Like = Json.Bool(m, "like"); x.Repeat = Json.Str(m, "repeat") ?? "NONE"; x.Next = Trim(Json.Str(m, "next") ?? "", 120);
                     UpdateMini();

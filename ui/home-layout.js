@@ -21,7 +21,11 @@
     cockpit: { rows: [['search'], ['clock', 'now'], ['pins'], ['timers', 'raven'], ['notes', 'drawings']],
       blocks: { search: { style: 'line' }, clock: { style: 'dial' }, now: { style: 'cover' }, pins: { style: 'chips' }, timers: { style: 'rings' }, raven: { style: 'faces' } }, look: { frame: 'solid', gap: 'tight' } },
     quiet: { rows: [['air'], ['clock'], ['search'], ['air-2']],
-      blocks: { air: { style: 'fill' }, 'air-2': { style: 'fill' }, clock: { style: 'digits' }, search: { style: 'pill' } }, look: { frame: 'none', gap: 'roomy' } }
+      blocks: { air: { style: 'fill' }, 'air-2': { style: 'fill' }, clock: { style: 'digits' }, search: { style: 'pill' } }, look: { frame: 'none', gap: 'roomy' } },
+    desk: { rows: [['clock', 'notes'], ['search'], ['pins'], ['now', 'drawings'], ['rates', 'timers']],
+      blocks: { clock: { style: 'flip' }, notes: { style: 'sticky' }, search: { style: 'bar' }, pins: { style: 'covers' }, now: { style: 'vinyl' }, drawings: { style: 'fan' }, rates: { style: 'card' }, timers: { style: 'cards' } }, look: { frame: 'solid', gap: 'normal' } },
+    observatory: { rows: [['clock'], ['pins'], ['search'], ['raven', 'notes'], ['status']],
+      blocks: { clock: { style: 'orbit' }, pins: { style: 'dial' }, search: { style: 'under' }, raven: { style: 'radar' }, notes: { style: 'tasks' }, status: { style: 'caps' } }, look: { frame: 'outline', gap: 'normal', back: 'stars' } }
   };
 
   function copy(x) { return JSON.parse(JSON.stringify(x)); }
@@ -72,7 +76,7 @@
       if (Object.keys(o).length) l.blocks[id] = o;
     });
     if (raw.look && typeof raw.look === 'object') Object.keys(LOOK).forEach(function (n) { if (typeof raw.look[n] === typeof LOOK[n]) l.look[n] = raw.look[n]; });
-    if (['solid', 'glass', 'none'].indexOf(l.look.frame) < 0) l.look.frame = 'solid';
+    if (['solid', 'glass', 'outline', 'corners', 'none'].indexOf(l.look.frame) < 0) l.look.frame = 'solid';
     if (['tight', 'normal', 'roomy'].indexOf(l.look.gap) < 0) l.look.gap = 'normal';
     l.look.round = l.look.round < 0 ? -1 : Math.min(28, Math.round(l.look.round));
     return l;

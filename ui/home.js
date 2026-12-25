@@ -6,7 +6,7 @@
   var L = window.SidearmLayout, B = window.SidearmBlocks, KEY = 'sidearm.home';
   var wv = window.chrome && window.chrome.webview;
   var home = document.getElementById('home'), root = document.documentElement;
-  var data = { pins: null, notes: null, raven: null, drawings: null, now: null, timers: null, ownDrawings: false, allDrawings: false };
+  var data = { pins: null, notes: null, raven: null, drawings: null, now: null, timers: null, words: null, rates: null, mem: 0, manual: null, ownDrawings: false, allDrawings: false };
   var cells = {}, editing = false, drawn = '';
   function post(m) { if (wv) try { wv.postMessage(m); } catch (e) {} }
 
@@ -28,7 +28,7 @@
   // ───────────── blocks ─────────────
   function settings(l, id) {
     var type = L.typeOf(id), own = l.blocks[id] || {};
-    return { type: type, style: B.styleOf(type, l.look.theme, own.style), opt: B.optsOf(type, own) };
+    return { type: type, style: B.styleOf(type, l.look.theme, own.style), opt: B.optsOf(type, own), accent: own.accent || '' };
   }
   function cell(id) {
     if (cells[id]) return cells[id];
@@ -41,6 +41,7 @@
     var s = settings(l, c.id), sig = s.style + JSON.stringify(s.opt);
     if (force || c.sig !== sig) { c.sig = sig; c.block.draw(s.style, s.opt); }
     c.el.dataset.style = s.style;
+    if (force || c.accent !== s.accent + root.dataset.theme) { c.accent = s.accent + root.dataset.theme; B.tint(c.el, s.accent); }
     var show = editing || !c.def.shows || c.def.shows(data);
     if (c.el.hidden === show) { c.el.hidden = !show; return true; }
     return false;
@@ -142,6 +143,9 @@
       else if (m.t === 'drawings') set('drawings', { list: m.list || [], total: m.total || 0 });
       else if (m.t === 'home-now') set('now', m.now ? Object.assign({ at: Date.now() }, m.now) : null);
       else if (m.t === 'home-timers') set('timers', m.list || []);
+      else if (m.t === 'home-words') set('words', { off: m.off || 0, lines: m.lines || [] });
+      else if (m.t === 'home-rates') set('rates', m.rates);
+      else if (m.t === 'home-mem') set('mem', m.mb || 0);
       else if (m.t === 'home-layout' && !saveTimer) { // the file, or another start page: the shell's copy wins
         var l = L.clean(m.layout, B.all);
         if (!L.same(l, layout)) { layout = l; keep(l); if (window.SidearmWorkshop && editing) window.SidearmWorkshop.outside(); if (!shown) render(l); }
@@ -169,7 +173,7 @@
   });
 
   window.SidearmHome = {
-    el: home, data: data, post: post, edit: edit, cells: cells, spot: spot, moves: moves, settings: settings, commit: commit,
+    el: home, data: data, post: post, set: set, edit: edit, cells: cells, spot: spot, moves: moves, settings: settings, commit: commit,
     layout: function () { return layout; },
     /** Shows a layout without keeping it (a drag, a style under the pointer); null = back to the kept one. */
     show: function (l, slide) { shown = l; render(l || layout, slide !== false); },
@@ -179,5 +183,6 @@
       Object.keys(cells).forEach(function (id) { cells[id].sig = ''; }); render(layout, true);
     }
   };
+  new MutationObserver(function () { render(shown || layout); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); // a block's own color is another one by day
   render(layout);
 })();

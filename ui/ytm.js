@@ -9,7 +9,7 @@ function ytmSkin() {
   if (location.hostname !== 'music.youtube.com') return null;
 
   var LOOKS = ['shell', 'scope', 'cinema', 'radio', 'off'];
-  var look = LOOKS.indexOf(CFG.ytmLook) >= 0 ? CFG.ytmLook : 'shell', motion = CFG.motion || 'full', miniOn = !!CFG.miniOn, levelsOn = false, queueOn = false, queueSent = '';
+  var look = LOOKS.indexOf(CFG.ytmLook) >= 0 ? CFG.ytmLook : 'shell', motion = CFG.motion || 'full', miniOn = !!CFG.miniOn, wordsOn = false, levelsOn = false, queueOn = false, queueSent = '';
   var host = null, root = null, stage = null, dock = null, menu = null, view = null, shownAs = '';
   var app = null, layout = null, bar = null, player = null, errors = 0, dead = false, started = false;
   var backB = null, adChip = null, tk = { id: '', title: '', artist: '', album: '', art: '' }, tickTimer = 0, raf = 0;
@@ -363,7 +363,7 @@ function ytmSkin() {
     if (o && typeof o === 'object') { if (o[key]) out.push(o[key]); for (var k in o) all(o[k], key, out); }
     return out;
   }
-  function wantLyrics() { return miniOn || shownAs === 'player'; }
+  function wantLyrics() { return miniOn || wordsOn || shownAs === 'player'; }
   function loadLyrics() {
     if (!tk.id || lyr.id === tk.id || !wantLyrics()) { sendLyrics(); return; }
     var id = tk.id;
@@ -393,7 +393,7 @@ function ytmSkin() {
     if (view && view.lyrics) view.lyrics();
   }
   function sendLyrics() {
-    if (!miniOn || lyr.state === 'loading') return;
+    if (!(miniOn || wordsOn) || lyr.state === 'loading') return;
     var key = tk.id + (lyr.id === tk.id && lyr.timed ? 'T' : '') + offset;
     if (key === lyrSent) return;
     lyrSent = key;
@@ -932,6 +932,7 @@ function ytmSkin() {
       if ('motion' in m) motion = m.motion;
       if ('queue' in m && queueOn !== !!m.queue) { queueOn = !!m.queue; queueSent = ''; }
       if ('mini' in m && miniOn !== !!m.mini) { miniOn = !!m.mini; lyrSent = stateSent = ''; loadLyrics(); }
+      if ('words' in m && wordsOn !== !!m.words) { wordsOn = !!m.words; lyrSent = ''; loadLyrics(); } // a block on the start page shows them
       if ('levels' in m) levelsOn = !!m.levels;
       if ('sleep' in m && sleepMin !== m.sleep) { sleepMin = m.sleep; if (shownAs === 'player') note(sleepMin ? L('Pause in {1} min', sleepMin) : L('Sleep timer is off')); }
       if (m.shell && shellCfg(m.shell) && view && view.render) view.render();

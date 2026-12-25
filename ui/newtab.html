@@ -20,6 +20,7 @@
   <p class="nt-scroll">Field manual below <span>&darr;</span></p>
 
   <section class="manual" aria-label="Every command">
+    <i id="manualTop"></i>
     <div class="m-head">
       <h2>Field manual</h2>
       <input id="filter" type="search" placeholder="Filter commands… (try: zoom, tab, image)" spellcheck="false" autocomplete="off">
@@ -64,7 +65,9 @@
       ['E|the pencil at the top', 'Edit this page: move its blocks, change how each one looks, add others'],
       ['Drag a block', 'Up or down to move it · at the left or right side of another one, to stand beside it · onto the sheet, to put it away (it keeps its settings)'],
       ['Drag the line between two', 'A third, a half or two thirds of the width'],
-      ['Click a block', 'Its styles and switches; the page shows a style while the pointer is on it'],
+      ['Click a block', 'Its looks, its color and its options; the page shows each one while the pointer is on it'],
+      ['1 … 9', 'Open a pinned site, once its numbers are on (Pinned sites → Mark → With keys 1–9)'],
+      ['# Name', 'On a line of its own in the notes: starts a folder (Notes → Folders)'],
       ['Arrows|Delete', 'With a block chosen: move it, put it away'],
       ['Ctrl + Z|Ctrl + Y', 'One change back or forward'],
     ]],
@@ -272,6 +275,12 @@
     ]]
   ];
 
+  // the block "Keys and tips": the keys you'd use most, and everything above that starts with a key or a word to type
+  window.SidearmHome.set('manual', {
+    keys: [[HK, 'Draw or holster']].concat(QK ? [[QK, 'Quick bar']] : [], [[GK, 'Ghost mode'], ['Ctrl + L', 'Command bar'], ['Alt + V', 'What you copied'], ['Alt + S', 'Screenshot'], ['Alt + P', 'Pop out the video'], ['E', 'Edit this page']]),
+    tips: G.reduce(function (a, g) { return a.concat((g[1] || []).filter(function (r) { return r[1].length > 20 && r[1].length < 130 && r[0].split('|')[0].length < 34; })); }, [])
+  });
+
   var groups = document.getElementById('groups');
   function kbds(keys) {
     var wrap = document.createElement('span');
@@ -318,6 +327,10 @@
     sec.appendChild(list);
     groups.appendChild(sec);
   });
+
+  // the header gets its backdrop only once it's stuck to the top
+  var head = document.querySelector('.m-head');
+  new IntersectionObserver(function (e) { head.classList.toggle('stuck', !e[0].isIntersecting && e[0].boundingClientRect.top < 0); document.body.classList.toggle('in-manual', head.classList.contains('stuck')); }, { rootMargin: '-1px 0px 0px 0px' }).observe(document.getElementById('manualTop'));
 
   var filter = document.getElementById('filter');
   filter.addEventListener('input', function () {

@@ -1,6 +1,6 @@
 // 1.0, the Workshop: the start page's layout (ui/home-layout.js), without a browser.
 const L = require('../ui/home-layout.js');
-const K = { emblem: {}, clock: {}, search: {}, pins: {}, raven: {}, notes: {}, drawings: {}, now: {}, timers: {}, air: { many: true, solo: true } };
+const K = { emblem: {}, clock: {}, search: {}, pins: {}, raven: {}, notes: {}, drawings: {}, now: {}, timers: {}, rates: {}, status: {}, keys: {}, air: { many: true, solo: true } };
 let pass = 0, fail = 0;
 const rows = l => l.rows.map(r => r.b.join('+') + (r.b.length === 2 && r.r !== 50 ? '@' + r.r : '')).join(' ');
 function eq(got, want, what) { if (JSON.stringify(got) === JSON.stringify(want)) pass++; else { fail++; console.log('FAIL ' + what + '\n  got  ' + JSON.stringify(got) + '\n  want ' + JSON.stringify(want)); } }

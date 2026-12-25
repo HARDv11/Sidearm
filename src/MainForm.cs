@@ -931,6 +931,7 @@ namespace Sidearm
             long total = Native.PrivateWorkingSet(ownPid);
             foreach (int pid in WebViewPids()) if (pid != ownPid) total += Native.PrivateWorkingSet(pid);
             PostToUi(new { type = "mem", mb = Math.Round(total / 1048576.0) });
+            PushHomeMemory(total / 1048576.0);
         }
 
         // ───────────────────────── window geometry ─────────────────────────

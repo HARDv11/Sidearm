@@ -21,6 +21,18 @@ class H {
     Ok(C("{\"rows\":[" + string.Join(",", many) + "]}").Split(new[] { "clock" }, StringSplitOptions.None).Length == 25, "24 rows at most");
     var big = new List<string>(); for (char a = 'a'; a <= 'z'; a++) for (char b = 'a'; b <= 'e'; b++) big.Add("\"" + a + b + "\":{\"t\":\"" + new string('y', 290) + "\"}");
     Ok(C("{\"rows\":[],\"blocks\":{" + string.Join(",", big) + "}}") == null, "over 32 KB: refused");
+
+    MethodInfo add = form.GetMethod("AddLine", BF);
+    Func<string, bool, string> A = (n, f) => (string)add.Invoke(null, new object[] { n, "new", f });
+    Ok(A("", true) == "new" && A("a\r\n\n", false) == "a\nnew" && A("a\n# B\nb", false) == "a\n# B\nb\nnew", "a line from the bar goes to the end");
+    Ok(A("a\n# B\nb", true) == "a\nnew\n# B\nb" && A("# B\nb", true) == "new\n# B\nb" && A("a\n#b", true) == "a\n#b\nnew", "with folders it goes to the general part");
+
+    var rates = asm.GetType("Sidearm.Rates"); MethodInfo cmp = rates.GetMethod("Compare", BF);
+    FieldInfo prev = rates.GetField("Prev", BF), date = rates.GetField("Date", BF), src = rates.GetField("Source", BF);
+    var old = new Dictionary<string, double> { { "USD", 41 } }; date.SetValue(null, "25.12.2026"); src.SetValue(null, "NBU");
+    cmp.Invoke(null, new object[] { old, "24.12.2026", "NBU" }); Ok(prev.GetValue(null) == old, "yesterday's rates are kept to compare with");
+    cmp.Invoke(null, new object[] { new Dictionary<string, double>(), "25.12.2026", "NBU" }); Ok(prev.GetValue(null) == old, "the same day again changes nothing");
+    cmp.Invoke(null, new object[] { old, "24.12.2026", "ER-API" }); Ok(prev.GetValue(null) == null, "another source isn't compared");
     Console.WriteLine(good + " passed, " + fails + " failed (layout file)");
     return fails == 0 ? 0 : 1;
   }

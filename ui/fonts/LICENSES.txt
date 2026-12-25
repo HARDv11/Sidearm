@@ -13,6 +13,14 @@ Caveat (Caveat.ttf, unchanged): Copyright 2014 The Caveat Project Authors (https
 Sourcerer: Source Serif 4 (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
 Sourcerer (c) 2026 Nico Verbruggen (https://github.com/nicoverbruggen/sourcerer)
 
+Sidearm 1.0, for the start page (Latin and Cyrillic subsets as published by Fontsource, https://fontsource.org, unchanged):
+Cormorant: Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+Alegreya: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
+Playfair: Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display"
+Oswald: Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
+Exo2: Copyright 2013 The Exo 2 Project Authors (https://github.com/googlefonts/Exo-2.0)
+JetBrainsMono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 http://scripts.sil.org/OFL

@@ -31,6 +31,7 @@ namespace Sidearm
                 switch (t)
                 {
                     case "home-get":
+                        tab.HomeWords = false; // a page that shows lyrics asks for them right after this
                         PostToContent(tab, new { t = "home-layout", layout = ReadHomeLayout() }); // first, so the page is built once
                         PostToContent(tab, new { t = "notes", text = ReadNotes() });
                         PostToContent(tab, new { t = "pins", list = ReadPins() });
@@ -38,6 +39,8 @@ namespace Sidearm
                         PostToContent(tab, new { t = "drawings", list = DrawingsView(12), total = DrawStore.List().Count });
                         PostToContent(tab, new { t = "home-now", now = NowPlayingMessage() });
                         PostToContent(tab, new { t = "home-timers", list = TimersView() });
+                        PostToContent(tab, HomeRates());
+                        PostToContent(tab, new { t = "home-mem", mb = homeMemory });
                         break;
                     case "home-layout-set":
                         object l;
@@ -54,7 +57,13 @@ namespace Sidearm
                         break;
                     case "home-media":
                         string a = Json.Str(m, "a");
-                        if (a == "toggle" || a == "next" || a == "prev") OnMediaCommand(m);
+                        if (a == "toggle" || a == "next" || a == "prev" || a == "seek") OnMediaCommand(m);
+                        break;
+                    case "home-words": // the block with lyrics came or went
+                        bool had = HomeWantsWords;
+                        tab.HomeWords = Json.Bool(m, "on");
+                        if (had != HomeWantsWords) PushYtm();
+                        if (tab.HomeWords) PushHomeWords(true);
                         break;
                     case "home-timer":
                         OnTimerMessage(m);
@@ -170,6 +179,38 @@ namespace Sidearm
             foreach (var t in tabs) if (t != except && t.View != null && t.IsNewTab) PostToContent(t, msg);
         }
 
+        // ── what the blocks show ──
+
+        double homeMemory;
+        string lastHomeWords = "";
+
+        object HomeRates() { return new { t = "home-rates", rates = new { date = Rates.Date, source = Rates.Source, currency = S.currency, uah = Rates.Uah, prev = Rates.Prev } }; }
+
+        /// <summary>The same figure as in the strip; small changes aren't worth drawing the block again.</summary>
+        void PushHomeMemory(double mb)
+        {
+            if (Math.Abs(mb - homeMemory) < 4) return;
+            homeMemory = Math.Round(mb);
+            PushToHome(new { t = "home-mem", mb = homeMemory }, null);
+        }
+
+        /// <summary>YouTube Music fetches lyrics for the start page only while a block shows them.</summary>
+        bool HomeWantsWords { get { return tabs.Any(t => t.HomeWords && t.View != null && t.IsNewTab); } }
+
+        void PushHomeWords(bool always)
+        {
+            if (!HomeWantsWords) return;
+            var x = NowPlaying;
+            YtmInfo y;
+            var lines = x != null && ytm.TryGetValue(x.TabId, out y) && y.Lines != null ? y.Lines : null;
+            double off = lines != null ? ytm[x.TabId].Offset : 0;
+            var msg = new { t = "home-words", off = off, lines = lines == null ? new object[0] : lines.Select(l => (object)new object[] { Math.Round(l.Key * 1000), l.Value }).ToArray() };
+            string json = Json.Serialize(msg);
+            if (!always && json == lastHomeWords) return;
+            lastHomeWords = json;
+            foreach (var t in tabs) if (t.HomeWords && t.View != null && t.IsNewTab) PostToContent(t, msg);
+        }
+
         // ── notes ──
 
         static string ReadNotes()
@@ -193,11 +234,32 @@ namespace Sidearm
             if (text.Length > 2000) text = text.Substring(0, 2000);
             string notes = ReadNotes();
             string line = "[" + DateTime.Now.ToString("dd.MM HH:mm") + "] " + text;
-            notes = notes.Length == 0 ? line : notes.TrimEnd('\r', '\n') + "\n" + line;
+            notes = AddLine(notes, line, NotesInFolders());
             WriteNotes(notes);
             Log.Info("Note added (" + text.Length + " characters)");
             if (toast) Toast("Added to your notes on the start page", null, null);
             PushHome(null);
+        }
+
+        /// <summary>
+        /// The new line goes to the end. With the notes in folders ("# Name" starts one) it goes to the end of the general part
+        /// instead, before the first folder, or it would land in whichever folder is last.
+        /// </summary>
+        internal static string AddLine(string notes, string line, bool folders)
+        {
+            var first = folders ? System.Text.RegularExpressions.Regex.Match(notes, @"^#[ \t]+\S", System.Text.RegularExpressions.RegexOptions.Multiline) : null;
+            string head = first != null && first.Success ? notes.Substring(0, first.Index) : notes, rest = notes.Substring(head.Length);
+            head = head.TrimEnd('\r', '\n');
+            return (head.Length == 0 ? line : head + "\n" + line) + (rest.Length == 0 ? "" : "\n" + rest);
+        }
+
+        static bool NotesInFolders()
+        {
+            var l = ReadHomeLayout();
+            var blocks = l != null ? l["blocks"] as Dictionary<string, object> : null;
+            object n;
+            var own = blocks != null && blocks.TryGetValue("notes", out n) ? n as Dictionary<string, object> : null;
+            return own != null && Json.Str(own, "style") == "folders";
         }
 
         /// <summary>Open start pages show the change right away.</summary>

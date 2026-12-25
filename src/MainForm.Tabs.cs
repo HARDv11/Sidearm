@@ -26,6 +26,7 @@ namespace Sidearm
         public int Blocked;
         public bool AdsAllowed;
         public readonly HashSet<string> CosmeticSent = new HashSet<string>(StringComparer.Ordinal);
+        public bool HomeWords;            // 1.0: a start page that shows the lyrics of what's playing
         public double ExpectZoom = 1.0;   // the last zoom Sidearm itself applied
         public bool IsGlance;
         public bool ForNewWindow;        // made for a page's new-window request: gets a fresh engine, never the spare

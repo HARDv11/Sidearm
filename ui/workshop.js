@@ -7,7 +7,7 @@
   var H = window.SidearmHome, L = window.SidearmLayout, B = window.SidearmBlocks, T = B.T, el = B.el, home = H.el, root = document.documentElement;
   var open = false, picked = null, tab = 'layout', past = [], next = [], sheet, pane, tabs, title, drag = null, folded = false;
   var TABS = [['layout', 'Layout'], ['blocks', 'Blocks'], ['look', 'Look'], ['fonts', 'Fonts'], ['theme', 'Theme']];
-  var LAYOUTS = [['classic', 'Classic'], ['scene', 'Scene'], ['cockpit', 'Cockpit'], ['quiet', 'Quiet']];
+  var LAYOUTS = [['classic', 'Classic'], ['scene', 'Scene'], ['cockpit', 'Cockpit'], ['quiet', 'Quiet'], ['desk', 'Desk'], ['observatory', 'Observatory']];
   var ICON = {
     undo: '<path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-3" transform="translate(0 -2.5)"/>', redo: '<path d="M15 7l4.5 4.5L15 16"/><path d="M19 11.5h-9a5 5 0 0 0 0 10h3" transform="translate(0 -2.5)"/>',
     fold: '<path d="M6 9.5l6 6 6-6"/>', back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', up: '<path d="M12 19V6M6.5 11L12 5.5 17.5 11"/>', down: '<path d="M12 5v13M6.5 13l5.5 5.5 5.5-5.5"/>',
@@ -210,6 +210,9 @@
       drawings: d.drawings && d.drawings.list.length ? { list: d.drawings.list.slice(0, 5), total: d.drawings.total } : { list: [], total: 0 },
       now: d.now && d.now.on ? d.now : { on: true, playing: true, title: T('Night patrol'), artist: T('Cobalt'), dur: 214, pos: 92, next: true, prev: true },
       timers: d.timers && d.timers.length ? d.timers : [{ id: 1, label: T('Boss'), ends: now + 287e3, secs: 600 }, { id: 2, label: '', ends: now + 9e5, secs: 1800 }],
+      words: d.words && d.words.lines.length ? d.words : { off: 0, lines: [[8e4, T('We walked on through the fog')], [9e4, T('And the town slept along the river')], [9.9e4, T('And the lamps were leading us home')]] },
+      rates: d.rates && d.rates.uah ? d.rates : { date: '', source: 'NBU', currency: 'UAH', uah: { USD: 41.5, EUR: 48.2, PLN: 11.4, GBP: 55.6 } },
+      mem: d.mem || 412, manual: d.manual,
       ownDrawings: true
     };
   }
@@ -219,7 +222,7 @@
     h.dataset.frame = k.frame; h.dataset.gap = k.gap; h.appendChild(node); return h;
   }
   function small(id, l, w) {
-    var s = H.settings(l, id), d = def(id), c = el('div', 'cell'), box = el('section'); c.appendChild(box); c.style.width = w ? w + 'px' : '';
+    var s = H.settings(l, id), d = def(id), c = el('div', 'cell'), box = el('section'); c.appendChild(box); c.style.width = w ? w + 'px' : ''; B.tint(c, s.accent);
     d.make(box, { data: pics || (pics = sample()), post: function () {}, mini: true }).draw(s.style, s.opt);
     c.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
     return c;
@@ -296,8 +299,10 @@
     look: function () {
       var l = H.layout(), k = l.look, theme = B.themes[k.theme] || B.themes.alpha, f = el('div', 'ws-form');
       var one = function (key) { return function (v) { apply(L.look(H.layout(), key, v)); }; }, see = function (key) { return function (v) { return L.look(H.layout(), key, v); }; };
-      f.appendChild(seg('Blocks', [['solid', 'Solid'], ['glass', 'Glass'], ['none', 'No frames']], k.frame, one('frame'), see('frame')));
-      f.appendChild(seg('Backdrop', theme.backs, k.back || theme.backs[0][0], one('back'), see('back')));
+      f.appendChild(seg('Blocks', [['solid', 'Solid'], ['glass', 'Glass'], ['outline', 'Outline'], ['corners', 'Brackets'], ['none', 'None']], k.frame, one('frame'), see('frame')));
+      var bw = el('div', 'ws-field'), br = rail(), now = k.back || theme.backs[0][0]; bw.appendChild(el('span', 'ws-lab', 'Backdrop'));
+      theme.backs.forEach(function (x) { var b = B.button('ws-auto', x[1], null, function () { one('back')(x[0]); }); b.setAttribute('aria-pressed', x[0] === now ? 'true' : 'false'); preview(b, function () { return see('back')(x[0]); }); br.appendChild(b); });
+      bw.appendChild(br); f.appendChild(bw);
       f.appendChild(seg('Spacing', [['tight', 'Tight'], ['normal', 'Usual'], ['roomy', 'Roomy']], k.gap, one('gap'), see('gap')));
       var w = el('div', 'ws-field'), s = el('input'), v = B.raw('span', 'ws-val'), auto = B.button('ws-auto', 'From the theme', null, function () { apply(L.look(H.layout(), 'round')); });
       w.appendChild(el('span', 'ws-lab', 'Corners')); s.type = 'range'; s.min = 0; s.max = 28; s.value = k.round < 0 ? 12 : k.round; s.setAttribute('aria-label', T('Corners')); v.textContent = s.value; s.id = 'wsRound';
@@ -339,31 +344,57 @@
       if (w.of === 1 && w.row === l.rows.length - 1) bar.children[1].disabled = true;
       var side = B.button('ws-act', null, null, function () { var a = H.layout(), n = L.neighbour(a, id, B.all); go(w.of === 2 ? L.step(a, id, 'down', B.all) : n ? L.put(a, id, n, B.all) : a); });
       side.innerHTML = icon(w.of === 2 ? ICON.apart : ICON.beside); side.appendChild(el('span', null, w.of === 2 ? 'Own row' : 'Side by side')); side.disabled = w.of === 1 && !near; if (!d.solo) bar.appendChild(side);
-      var rest = el('span', 'ws-opts');
+      // its own color: the first swatch gives the page's color back, the last one is any color you like
+      var inks = el('span', 'ws-inks'), ink = function (c) { return function () { return L.set(H.layout(), id, 'accent', c || null); }; };
+      if (d.type !== 'air') {
+        [''].concat(B.accents).forEach(function (c) {
+          var b = B.button('ws-ink' + (c ? '' : ' auto'), null, c ? null : 'The color of the page', function () { go(ink(c)()); }); if (c) { b.style.setProperty('--ink', c); b.setAttribute('aria-label', T('Color') + ' ' + c); }
+          b.setAttribute('aria-pressed', s.accent === c ? 'true' : 'false'); preview(b, ink(c)); inks.appendChild(b);
+        });
+        var any = el('label', 'ws-ink any'), pick1 = el('input'); any.title = T('Any color'); pick1.type = 'color'; pick1.value = s.accent || '#d4a24c'; pick1.setAttribute('aria-label', T('Any color'));
+        any.classList.toggle('on', !!s.accent && B.accents.indexOf(s.accent) < 0);
+        pick1.addEventListener('input', function () { H.show(ink(pick1.value)()); marks(); }); pick1.addEventListener('change', function () { go(ink(pick1.value)()); });
+        any.appendChild(pick1); inks.appendChild(any); bar.appendChild(inks);
+      }
+      // its options: switches, and choices as a small row; only those that mean something for this style
+      var rest = el('div', 'ws-opts');
       d.opts.forEach(function (o) {
-        var b = B.button('ws-opt', o[1], null, function () { go(L.set(H.layout(), id, o[0], !s.opt[o[0]] === o[2] ? null : !s.opt[o[0]])); });
-        b.setAttribute('aria-pressed', s.opt[o[0]] ? 'true' : 'false'); rest.appendChild(b);
+        if (o[4] && o[4].indexOf(s.style) < 0) return;
+        var put = function (v) { return L.set(H.layout(), id, o[0], v === o[2] ? null : v); };
+        if (o[3]) {
+          var g = el('span', 'ws-pick'), seg = el('span', 'ws-seg'); g.appendChild(el('span', 'ws-lab', o[1])); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', T(o[1]));
+          o[3].forEach(function (c) { var b = B.button('', c[1], null, function () { go(put(c[0])); }); b.setAttribute('aria-pressed', s.opt[o[0]] === c[0] ? 'true' : 'false'); preview(b, function () { return put(c[0]); }); seg.appendChild(b); });
+          g.appendChild(seg); rest.appendChild(g); return;
+        }
+        var b = B.button('ws-opt', o[1], null, function () { go(put(!s.opt[o[0]])); });
+        b.setAttribute('aria-pressed', s.opt[o[0]] ? 'true' : 'false'); preview(b, function () { return put(!s.opt[o[0]]); }); rest.appendChild(b);
       });
-      bar.appendChild(rest);
+      if (!rest.childNodes.length) rest.appendChild(el('span', 'ws-none', 'This look has no options'));
+      slideWith(rest); slideWith(bar);
       var r = rail(), wide = id === 'emblem' ? 460 : 330;
       d.styles.forEach(function (x) {
         var set = function () { return L.set(H.layout(), id, 'style', x[0] === B.styleOf(d.type, H.layout().look.theme) ? null : x[0]); };
         var pic = d.type === 'air' ? picture(art('air', x[0]), 60) : picture(dress(small(id, L.set(l, id, 'style', x[0]))), wide);
         r.appendChild(card(x[1], pic, s.style === x[0], function () { go(set()); }, set));
       });
-      pane.appendChild(r); pane.appendChild(bar);
+      pane.appendChild(r); pane.appendChild(rest); pane.appendChild(bar);
     }
   };
   function art(what, style) { var h = { fill: 60, small: 14, medium: 28, large: 44 }[style] || 44, s = el('span', 'ws-air'); s.innerHTML = '<svg viewBox="0 0 60 64" width="60" height="64"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 ' + (32 - h / 2) + 'H52M8 ' + (32 + h / 2) + 'H52"/><path d="M30 ' + (36 - h / 2) + 'V' + (28 + h / 2) + '" stroke-dasharray="' + (style === 'fill' ? '3 4' : 'none') + '" opacity=".6"/></g></svg>'; return s; }
 
+  var SIDE = '.ws-rail, .ws-opts, .ws-acts'; // what scrolls sideways
+  function inView() { // the chosen look is never out of sight
+    pane.querySelectorAll('.ws-rail').forEach(function (r) { var b = r.querySelector('[aria-pressed="true"]'); if (b && (b.offsetLeft < r.scrollLeft + 10 || b.offsetLeft + b.offsetWidth > r.scrollLeft + r.clientWidth)) r.scrollLeft = b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; });
+  }
   function fill(still) {
     if (!sheet) return;
-    var was = still ? [].map.call(pane.querySelectorAll('.ws-rail'), function (r) { return r.scrollLeft; }) : [], active = still && document.activeElement && pane.contains(document.activeElement) ? [].indexOf.call(pane.querySelectorAll('button, input'), document.activeElement) : -1;
+    var was = still ? [].map.call(pane.querySelectorAll(SIDE), function (r) { return r.scrollLeft; }) : [], active = still && document.activeElement && pane.contains(document.activeElement) ? [].indexOf.call(pane.querySelectorAll('button, input'), document.activeElement) : -1;
     pics = null; pane.textContent = '';
     sheet.classList.toggle('on-block', !!picked);
     title.textContent = ''; title.appendChild(el('span', null, picked ? def(picked).name : 'Workshop'));
     tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', !picked && b.dataset.tab === tab ? 'true' : 'false'); });
-    if (!folded) { FILL[picked ? 'block' : tab](); fitPictures(); pane.querySelectorAll('.ws-rail').forEach(function (r, i) { if (was[i]) r.scrollLeft = was[i]; }); }
+    if (!folded) { FILL[picked ? 'block' : tab](); fitPictures(); pane.querySelectorAll(SIDE).forEach(function (r, i) { if (was[i]) r.scrollLeft = was[i]; }); inView(); }
+    room();
     if (active >= 0) { var n = pane.querySelectorAll('button, input')[active]; if (n) n.focus({ preventScroll: true }); }
   }
   function fold(on) { folded = on; sheet.classList.toggle('folded', on); var b = sheet.querySelector('.ws-fold'); b.title = T(on ? 'Open the sheet' : 'Fold the sheet'); b.setAttribute('aria-label', b.title); room(); if (!on) fill(); }
