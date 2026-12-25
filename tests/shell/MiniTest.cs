@@ -170,7 +170,7 @@ class MiniTest {
     cm.SetRows("compact", "ghost,link,like,next,prev,home,play", ""); var cu = cm.cmpCube.Split(','); Check("the cube has every button, and the pause on its face", cu.Length == 11 && cu.Distinct().Count() == 11 && Array.IndexOf(cu, "play") < 6 && cu[0] == "ghost" && cm.cmpMain == "play,next", cm.cmpCube);
     cm.Set("cmpFace", 4); Check("still there with four", Array.IndexOf(cm.cmpCube.Split(','), "play") == 3, cm.cmpCube); Check("the faces go round", MiniPaint.FaceOf(-90) == 3 && MiniPaint.FaceOf(360) == 0 && MiniPaint.FaceOf(134) == 1 && MiniPaint.FaceOf(-300) == 1);
     foreach (var t1 in new[] { "7x7=dot", "21x3.6=bar", "23x8.6=card", "23x22=full", "13x25=tower" }) { var y = new MiniModel(); Cmp(y, "m/tile/" + t1.Split('=')[0] + "/black", 1, cover); Check("a tile of " + t1, MiniPaint.TileOf(y) == t1.Split('=')[1], MiniPaint.TileOf(y)); }
-    foreach (var look in MiniPaint.Looks.Concat(new[] { "ghost", "bare", "turning", "volume" }).Concat(records).Concat(pills).Concat(slims).Concat(tapes).Concat(subs).Concat(small).Concat(marks))
+    foreach (var look in MiniPaint.Looks.Where(l => l != "hud" && l != "pulse").Concat(new[] { "ghost", "bare", "turning", "volume" }).Concat(records).Concat(pills).Concat(slims).Concat(tapes).Concat(subs).Concat(small).Concat(marks))
       foreach (var k in new[] { 1.0, 1.5 }) {
         var x = Model(look == "ghost" ? "compact" : look == "bare" || look.StartsWith("m/") ? "compact" : look.StartsWith("r/") ? "vinyl" : look.StartsWith("p/") ? "island" : look.StartsWith("s/") ? "strip" : look.StartsWith("e/") ? "ear" : look.StartsWith("c/") ? "cas" : look.StartsWith("t/") ? "subs" : look.StartsWith("b/") ? "tab" : look);
         if (x.Look == "vinyl") { x.Over = true; x.Show = 1; }

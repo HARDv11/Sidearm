@@ -146,6 +146,32 @@ namespace Sidearm
         public string markMain { get; set; }       // 1.0: up to five buttons
         public string markNotes { get; set; }      // 1.0: the sticky notes, in their order
         public int markSize { get; set; }
+        public string arcForm { get; set; }        // 1.0: the arc: PillStyle.ArcForms (name, words, queue, dial, aim), its background and seeking, "fold" = only its cover when left alone, the clock on it
+        public string arcTone { get; set; }
+        public string arcSeek { get; set; }
+        public string arcRest { get; set; }
+        public bool arcClock { get; set; }
+        public string arcRim { get; set; }         // 1.0: around the crosshair: brackets, ring or ticks; what the right one shows; what's written under it
+        public string arcRight { get; set; }
+        public string arcCap { get; set; }
+        public string arcMain { get; set; }        // 1.0: up to seven buttons
+        public int arcSize { get; set; }
+        public string arcHotkey { get; set; }      // 1.0: held, it opens the wheel around the crosshair; empty = none
+        public string pulseForm { get; set; }      // 1.0: the pulse: PillStyle.PulseForms (level, line, orb, glow, vu), and how each is drawn
+        public string pulseBar { get; set; }
+        public string pulseWire { get; set; }
+        public string pulseOrb { get; set; }
+        public string pulseInk { get; set; }
+        public string pulseEdge { get; set; }      // 1.0: the glow: its side of the screen (b, t, l, r) and when it's there (on, new, loud)
+        public string pulseWhen { get; set; }
+        public string pulseDial { get; set; }      // 1.0: the needles' face and case
+        public string pulseCase { get; set; }
+        public string pulseTone { get; set; }
+        public bool pulseSay { get; set; }         // 1.0: a new song's name for five seconds
+        public int pulsePower { get; set; }        // 1.0: how strongly it moves, 10-100
+        public int pulseLong { get; set; }         // 1.0: the levels' and the line's length, in % of the screen
+        public string pulseMain { get; set; }
+        public int pulseSize { get; set; }
         public string back10Hotkey { get; set; }   // 1.0: ten seconds back, from anywhere; empty = none
         public bool miniPin { get; set; }          // 1.0: it stays over every other window
         public bool miniSubs { get; set; }         // 1.0: subtitles, the pulse and the arc can come along with any look
@@ -260,6 +286,8 @@ namespace Sidearm
             subsForm = "col"; subsTone = "sh"; subsInk = "white"; subsFont = "bitter"; subsAlign = "center"; subsRows = 5; subsFill = true; subsGap = "dots"; subsHit = "me"; subsMain = PillStyle.SubsMain0; subsSize = 100;
             cmpForm = "tile"; cmpTone = "cover"; cmpPaper = "cream"; cmpBody = "tint"; cmpRing = "seek"; cmpFace = 6; cmpTurn = true; cmpMain = PillStyle.CmpMain0; cmpCube = PillStyle.Cube0; cmpW = 23; cmpH = 8.6; cmpSize = 100;
             markForm = "spine"; markTone = "cover"; markPeek = "tips"; markPaper = "mix"; markSay = "ten"; markMain = PillStyle.CmpMain0; markNotes = PillStyle.Notes0; markSize = 100;
+            arcForm = "name"; arcTone = "cover"; arcSeek = "line"; arcRest = "full"; arcRim = "br"; arcRight = "vol"; arcCap = "name"; arcMain = PillStyle.ArcMain0; arcSize = 100; arcHotkey = "Alt+Q";
+            pulseForm = "level"; pulseBar = "bars"; pulseWire = "wave"; pulseOrb = "blob"; pulseInk = "cover"; pulseEdge = "b"; pulseWhen = "on"; pulseDial = "cream"; pulseCase = "dark"; pulseTone = "cover"; pulseSay = true; pulsePower = 60; pulseLong = 36; pulseMain = PillStyle.PulseMain0; pulseSize = 100;
             casForm = "play"; casShell = "dark"; casLabel = "cover"; casWin = "time"; casSound = true; casMain = PillStyle.CasMain0; casSize = 100;
             stripForm = "tape"; stripTone = "cover"; stripSeek = "wave"; stripText = "name"; stripRound = "soft"; stripTime = true; stripMain = PillStyle.StripMain0; stripMore = PillStyle.StripMore0; stripWide = 25; stripSize = 100;
             earForm = "part"; earOut = "slim"; earTone = "cover"; earSeek = "line"; earIdle = "stay"; earPeek = true; earKeys = "play"; earMain = PillStyle.Main0; earMore = PillStyle.More0; earSize = 100;
@@ -511,6 +539,8 @@ namespace Sidearm
             pa = s.subsMain; pb = ""; PillStyle.Fix(ref pa, ref pb, 0, PillStyle.CasTop, PillStyle.SubKeys); s.subsMain = pa; s.subsSize = s.subsSize == 0 ? 100 : Math.Max(60, Math.Min(PillStyle.SubsBig, s.subsSize)); if (s.subsRows != 3 && s.subsRows != 7) s.subsRows = 5;
             pa = s.cmpMain; pb = ""; PillStyle.Fix(ref pa, ref pb, 0, PillStyle.MainMax, PillStyle.CmpKeys); s.cmpMain = pa; s.cmpSize = s.cmpSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.cmpSize)); if (s.cmpFace != 4 && s.cmpFace != 9) s.cmpFace = 6; s.cmpCube = PillStyle.CubeOrder(s.cmpCube, s.cmpFace);
             pa = s.markMain; pb = ""; PillStyle.Fix(ref pa, ref pb, 0, PillStyle.MainMax, PillStyle.CmpKeys); s.markMain = pa; s.markNotes = PillStyle.Clean(s.markNotes ?? PillStyle.Notes0, PillStyle.NoteKeys, 7); s.markSize = s.markSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.markSize));
+            pa = s.arcMain; pb = ""; PillStyle.Fix(ref pa, ref pb, 0, PillStyle.CasTop, PillStyle.ArcKeys); s.arcMain = pa; s.arcSize = s.arcSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.arcSize)); if (s.arcHotkey == null) s.arcHotkey = "";
+            pa = s.pulseMain; pb = ""; PillStyle.Fix(ref pa, ref pb, 0, PillStyle.CasTop, PillStyle.PulseKeys); s.pulseMain = pa; s.pulseSize = s.pulseSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.pulseSize)); s.pulsePower = s.pulsePower == 0 ? 60 : Math.Max(10, Math.Min(100, s.pulsePower)); s.pulseLong = s.pulseLong == 0 ? 36 : Math.Max(24, Math.Min(100, s.pulseLong));
             s.cmpW = s.cmpW > 0 ? Math.Max(4.6, Math.Min(30, s.cmpW)) : 23; s.cmpH = s.cmpH > 0 ? Math.Max(3.2, Math.Min(28, s.cmpH)) : 8.6;
             pa = s.stripMain; pb = s.stripMore; PillStyle.Fix(ref pa, ref pb, PillStyle.SlimMore); s.stripMain = pa; s.stripMore = pb;
             pa = s.earMain; pb = s.earMore; PillStyle.Fix(ref pa, ref pb, PillStyle.SlimMore); s.earMain = pa; s.earMore = pb; s.earKeys = PillStyle.Clean(s.earKeys, PillStyle.EarKeys, 2);
@@ -623,6 +653,7 @@ namespace Sidearm
 
         // settings that hold one of a few words: the first is the default
         static readonly object[] Picks = { "shForm", new[] { "cover", "words", "shelf", "poster", "gate" }, "shBack", new[] { "cover", "live", "one", "black" }, "shShape", new[] { "round", "sharp", "disc" }, "shSide", new[] { "words", "queue", "both", "none" }, "shInk", new[] { "dark", "two" }, "shPaper", PillStyle.Papers, "shDisc", new[] { "peek", "lie" }, "shVinyl", new[] { "tint", "black" }, "shSeek", new[] { "line", "wave", "fat" },
+            "arcForm", PillStyle.ArcForms, "arcTone", PillStyle.ArcTones, "arcSeek", PillStyle.ArcSeeks, "arcRest", PillStyle.ArcRests, "arcRim", PillStyle.Rims, "arcRight", PillStyle.Rights, "arcCap", PillStyle.Caps, "pulseForm", PillStyle.PulseForms, "pulseBar", PillStyle.Bars, "pulseWire", PillStyle.Wires, "pulseOrb", PillStyle.Orbs, "pulseInk", PillStyle.PulseInks, "pulseEdge", PillStyle.Edges, "pulseWhen", PillStyle.Whens, "pulseDial", PillStyle.Dials, "pulseCase", PillStyle.Cases, "pulseTone", PillStyle.Tones,
             "markForm", PillStyle.MarkForms, "markTone", PillStyle.Tones, "markPeek", PillStyle.Peeks, "markPaper", PillStyle.NotePapers, "markSay", PillStyle.Says, "cmpForm", PillStyle.CmpForms, "cmpTone", PillStyle.Tones, "cmpPaper", PillStyle.Papers, "cmpBody", PillStyle.Bodies, "cmpRing", PillStyle.RingDoes, "subsForm", PillStyle.SubForms, "subsTone", PillStyle.SubTones, "subsInk", PillStyle.Inks, "subsFont", PillStyle.Fonts, "subsAlign", PillStyle.Aligns, "subsGap", PillStyle.Gaps, "subsHit", PillStyle.Hits, "casForm", PillStyle.CasForms, "casShell", PillStyle.Shells, "casLabel", PillStyle.Labels, "casWin", PillStyle.Wins,
             "stripForm", PillStyle.StripForms, "stripTone", PillStyle.Tones, "stripSeek", PillStyle.StripSeeks, "stripText", PillStyle.StripTexts, "stripRound", PillStyle.Rounds,
             "earForm", PillStyle.EarForms, "earOut", PillStyle.EarOuts, "earTone", PillStyle.Tones, "earSeek", PillStyle.EarSeeks, "earIdle", PillStyle.EarIdles };
@@ -631,6 +662,8 @@ namespace Sidearm
         internal PillStyle Style(string look)
         {
             if (look == "subs") return new PillStyle { Form = subsForm, Tone = subsTone, Ink = subsInk, Font = subsFont, Align = subsAlign, Rows = subsRows, Fill = subsFill, Tr = subsTr, Gap = subsGap, Size = subsSize, End = new List<string>(), Main = PillStyle.Parts(subsMain), More = new List<string>(), MoreTop = 0, FirstMain = PillStyle.SubsMain0, FirstMore = "", MainTop = PillStyle.CasTop, Known = PillStyle.SubKeys };
+            if (look == "hud") return new PillStyle { Form = arcForm, Tone = arcForm == "aim" ? "black" : arcTone, Seek = arcSeek, Idle = arcRest == "fold" ? "fold" : "stay", Time = arcClock, Rim = arcRim, Side = arcRight, Cap = arcCap, Size = arcSize, End = new List<string>(), Main = PillStyle.Parts(arcMain), More = new List<string>(), MoreTop = 0, FirstMain = PillStyle.ArcMain0, FirstMore = "", MainTop = PillStyle.CasTop, Known = PillStyle.ArcKeys };
+            if (look == "pulse") return new PillStyle { Form = pulseForm, Bar = pulseBar, Wire = pulseWire, Orb = pulseOrb, Ink = pulseInk, Side = pulseEdge, When = pulseWhen, Dial = pulseDial, Body = pulseCase, Tone = pulseTone, Peek = pulseSay, Power = pulsePower, Wide = pulseLong, Size = pulseSize, End = new List<string>(), Main = PillStyle.Parts(pulseMain), More = new List<string>(), MoreTop = 0, FirstMain = PillStyle.PulseMain0, FirstMore = "", MainTop = PillStyle.CasTop, Known = PillStyle.PulseKeys };
             if (look == "tab") return new PillStyle { Form = markForm, Tone = markForm == "shelf" || markForm == "note" ? "cover" : markTone, Peek = markPeek == "all", Paper = markPaper, Say = markSay, Size = markSize, End = PillStyle.Parts(markNotes), Main = PillStyle.Parts(markMain), More = new List<string>(), MoreTop = 0, FirstMain = PillStyle.CmpMain0, FirstMore = "", Known = PillStyle.CmpKeys };
             if (look == "compact")
             {
@@ -646,6 +679,8 @@ namespace Sidearm
         internal void SetRows(string look, string main, string more)
         {
             if (look == "subs") { more = ""; PillStyle.Fix(ref main, ref more, 0, PillStyle.CasTop, PillStyle.SubKeys); subsMain = main; return; }
+            if (look == "hud") { more = ""; PillStyle.Fix(ref main, ref more, 0, PillStyle.CasTop, PillStyle.ArcKeys); arcMain = main; return; }
+            if (look == "pulse") { more = ""; PillStyle.Fix(ref main, ref more, 0, PillStyle.CasTop, PillStyle.PulseKeys); pulseMain = main; return; }
             if (look == "tab") { more = ""; PillStyle.Fix(ref main, ref more, 0, PillStyle.MainMax, PillStyle.CmpKeys); markMain = main; return; }
             if (look == "compact") { if (cmpForm == "cube") cmpCube = PillStyle.CubeOrder(main, cmpFace); else { more = ""; PillStyle.Fix(ref main, ref more, 0, PillStyle.MainMax, PillStyle.CmpKeys); cmpMain = main; } return; }
             if (look == "cas") { more = ""; PillStyle.Fix(ref main, ref more, 0, PillStyle.CasTop, PillStyle.CasKeys); casMain = main; return; }
@@ -687,7 +722,7 @@ namespace Sidearm
                 if (name == "miniForm" && Array.IndexOf(MiniPaint.Forms, (string)v) < 0 || name == "miniWax" && Array.IndexOf(MiniPaint.Waxes, (string)v) < 0) return false;
                 if (name == "pillForm" && Array.IndexOf(PillStyle.Forms, (string)v) < 0 || name == "pillTone" && Array.IndexOf(PillStyle.Tones, (string)v) < 0 || name == "pillSeek" && Array.IndexOf(PillStyle.Seeks, (string)v) < 0) return false;
                 for (int i = 0; i < Picks.Length; i += 2) if ((string)Picks[i] == name && Array.IndexOf((string[])Picks[i + 1], (string)v) < 0) return false;
-                if (name == "back10Hotkey" && (string)v != "") { uint hm, hk; if (!Native.ParseHotkey((string)v, out hm, out hk)) return false; }
+                if ((name == "back10Hotkey" || name == "arcHotkey") && (string)v != "") { uint hm, hk; if (!Native.ParseHotkey((string)v, out hm, out hk)) return false; }
                 if (name.StartsWith("islandAnim", StringComparison.Ordinal) && Array.IndexOf(IslandAnims, (string)v) < 0) return false;
                 if (name == "islandAnim" && (string)v != "morph" && (string)v != "holster") return false;
                 if (name == "blocker" && (string)v != "sidearm" && (string)v != "ublock") return false;

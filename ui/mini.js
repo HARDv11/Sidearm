@@ -87,8 +87,32 @@
         { known: ['play', 'back10', 'next', 'prev', 'like', 'w', 'q'], rows: [{ k: 'markNotes', t: 'The notes, from the top', max: 7 }], when: is('markForm', 'note'), ph: 0 }] },
     subs: { t: 'Subtitles', pre: 'subs', look: SUBS, keys: [{ known: ['prev', 'back10', 'play', 'next', 'list', 'like', 'shuffle', 'repeat', 'timer', 'link', 'home'], rows: [{ k: 'subsMain', t: 'Buttons after a click on the words', max: 7 }] }],
       does: [flag('subsHit', 'Clicks go to the game', { yes: 'game', no: 'me', hint: 'The ghost key brings the buttons back.' })] },
-    hud: { t: 'Arc', pre: '-', look: [{ kind: 'hint', t: "The song's name and two brackets around the crosshair, for four seconds after a new song." }] },
-    pulse: { t: 'Pulse', pre: '-', look: [{ kind: 'hint', t: 'The bottom edge glows in time with the music.' }] }
+    hud: { t: 'Arc', pre: 'arc', look: [
+      pick('arcForm', 'What it shows', ['name', "The song's name", 'words', 'Lyrics', 'queue', 'Covers of the queue', 'dial', 'A dial with a needle', 'aim', 'Around the crosshair'], { pic: 1, n: 3, h: 76 }),
+      { kind: 'hint', t: 'In a corner it is a quarter of a circle, at an edge a half, away from the edges a whole one.', when: not('arcForm', 'aim') },
+      { kind: 'hint', t: 'Every click goes to the game. Hold Alt+Q (Settings → YouTube Music sets the key) for its wheel: point at a button and let go.', when: is('arcForm', 'aim') },
+      pick('arcTone', 'Background', ['cover', 'The cover', 'mica', 'Frosted glass', 'black', 'Black', 'none', 'None'], { pic: 1, n: 4, h: 58, when: not('arcForm', 'aim') }),
+      pick('arcSeek', 'The line to wind by', ['line', 'A line', 'fat', 'A wide bar', 'tick', 'Ticks', 'wave', 'A wave'], { when: is('arcForm', 'name', 'words', 'queue') }),
+      pick('arcRim', 'Around the crosshair', ['br', 'Two brackets', 'ring', 'A thin ring', 'dots', 'Of ticks'], { pic: 1, n: 3, h: 70, when: is('arcForm', 'aim') }),
+      pick('arcRight', 'The right bracket shows', ['vol', 'Volume', 'part', 'The song too', 'no', 'Nothing'], { when: is('arcForm', 'aim') }),
+      pick('arcCap', 'Under it', ['name', "The song's name", 'words', 'The sung line', 'no', 'Nothing'], { when: is('arcForm', 'aim') }),
+      flag('arcClock', 'The time on the cover', { when: is('arcForm', 'name', 'words', 'queue') }), size('arcSize', 'Size', 60, 160, 5)],
+      keys: [{ known: KEYS.concat('list').filter(function (k) { return k !== 'ghost'; }), rows: [{ k: 'arcMain', t: 'Its buttons', max: 7 }] }],
+      does: [flag('arcRest', 'Only its cover when left alone', { yes: 'fold', no: 'full', hint: 'It opens under the pointer.', when: not('arcForm', 'aim') })] },
+    pulse: { t: 'Pulse', pre: 'pulse', look: [
+      pick('pulseForm', 'Form', ['level', 'Levels', 'line', 'A living line', 'orb', 'A living cover', 'glow', 'A glowing edge', 'vu', 'Needles'], { pic: 1, n: 3, h: 60 }),
+      pick('pulseBar', 'Drawn as', ['bars', 'Columns', 'dots', 'Dots', 'hill', 'Hills'], { pic: 1, n: 3, h: 40, when: is('pulseForm', 'level') }),
+      pick('pulseWire', 'Drawn as', ['wave', 'A wave', 'heart', 'A heartbeat', 'strings', 'Strings'], { pic: 1, n: 3, h: 40, when: is('pulseForm', 'line') }),
+      pick('pulseOrb', 'Around the cover', ['blob', 'A living shape', 'rays', 'Rays', 'ring', 'Rings'], { pic: 1, n: 3, h: 60, when: is('pulseForm', 'orb') }),
+      pick('pulseDial', 'The faces', ['cream', 'Cream', 'black', 'Black', 'cover', "The cover's color"], { pic: 1, n: 3, h: 60, when: is('pulseForm', 'vu') }),
+      pick('pulseCase', 'The case', ['dark', 'Dark', 'wood', 'Wood', 'cover', "The cover's color"], { when: is('pulseForm', 'vu') }),
+      pick('pulseEdge', 'Which edge', ['b', 'Bottom', 't', 'Top', 'l', 'Left', 'r', 'Right'], { when: is('pulseForm', 'glow') }),
+      pick('pulseWhen', 'When it glows', ['on', 'Always', 'new', 'On a new song', 'loud', 'When it gets loud'], { when: is('pulseForm', 'glow') }),
+      pick('pulseInk', 'Color', ['cover', "The cover's color", 'white', 'White'], { when: not('pulseForm', 'vu') }),
+      tone('pulseTone', 'Background of the buttons', { ph: 1 }),
+      size('pulsePower', 'How strongly it moves', 10, 100, 5), size('pulseLong', 'Length, of the screen', 24, 100, 2, { when: is('pulseForm', 'level', 'line') }), size('pulseSize', 'Size', 60, 160, 5)],
+      keys: [{ known: KEYS.filter(function (k) { return k !== 'ghost'; }), rows: [{ k: 'pulseMain', t: 'Its buttons', max: 7 }] }],
+      does: [flag('pulseSay', "Says a new song's name", { hint: 'For five seconds.' })] }
   };
   var SHELL = { t: 'Shell', pre: 'sh', look: [
     pick('shForm', 'Form', ['cover', 'Cover', 'words', 'Lyrics', 'shelf', 'Shelf', 'poster', 'Poster', 'gate', 'Gatefold'], { draw: 1, n: 3, h: 66 }),

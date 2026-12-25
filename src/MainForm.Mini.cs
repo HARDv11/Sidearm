@@ -29,7 +29,7 @@ namespace Sidearm
 
         static bool IsYtm(Tab t) { return t != null && HostOf(t.Url) == "music.youtube.com"; }
         IEnumerable<Tab> EveryTab { get { return tabs.Concat(PoppedTabs).Where(t => !t.Closed); } }
-        bool MiniWantsLevels { get { return miniOn && (S.miniLook == "pulse" || S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "cas" || S.miniPulse); } }
+        bool MiniWantsLevels { get { return miniOn && (S.miniLook == "pulse" || S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "cas" || S.miniLook == "hud" && S.arcSeek == "wave" || S.miniPulse); } }
 
         bool miniByHolster;
         /// <summary>The ghost key also belongs to a mini-player that can be clicked: ghosted, it has no other way back.</summary>
@@ -49,7 +49,7 @@ namespace Sidearm
         /// <summary>The shell look as it's set (ui/ytm-shell.js).</summary>
         object ShellCfg() { return new { form = S.shForm, back = S.shBack, shape = S.shShape, side = S.shSide, center = S.shCenter, ink = S.shInk, paper = S.shPaper, disc = S.shDisc, vinyl = S.shVinyl, seek = S.shSeek, hide = S.shHide, size = S.shSize, keys = S.shKeys }; }
 
-        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, shell = ShellCfg(), sleep = musicSleepMin, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas" || S.miniLook == "subs" || S.miniLook == "compact" || S.miniLook == "tab") }; }
+        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, shell = ShellCfg(), sleep = musicSleepMin, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas" || S.miniLook == "subs" || S.miniLook == "compact" || S.miniLook == "tab" || S.miniLook == "hud" || S.miniLook == "pulse") }; }
 
         /// <summary>Every open YouTube Music tab: the look, and whether the mini-player needs its lyrics and loudness.</summary>
         void PushYtm() { foreach (var t in EveryTab.Where(IsYtm).ToList()) if (t.View != null) PostToContent(t, YtmConfig()); }
@@ -204,6 +204,20 @@ namespace Sidearm
             uint mods, vk; if (Native.ParseHotkey(want, out mods, out vk)) back10Ok = Native.RegisterHotKey(Handle, Back10HotkeyId, mods, vk); // no MOD_NOREPEAT: held, it goes on winding
             if (other) Log.Info(back10Ok ? "Ten seconds back: key registered" : "Ten seconds back: " + want + " is taken by another app");
         }
+        const int ArcHotkeyId = 0x5A21;
+        bool arcOk; string arcHeld = "";
+        /// <summary>The wheel around the crosshair: its key is only taken while the arc is there.</summary>
+        void RegisterArc()
+        {
+            if (!IsHandleCreated) return;
+            string want = S.arcHotkey.Length > 0 && mini != null && mini.Visible && S.miniLook == "hud" && S.arcForm == "aim" ? S.arcHotkey : "";
+            if (want == arcHeld && (want.Length == 0 || arcOk)) return;
+            Native.UnregisterHotKey(Handle, ArcHotkeyId); bool other = want != arcHeld; arcHeld = want; arcOk = false; if (want.Length == 0) return;
+            uint mods, vk; if (Native.ParseHotkey(want, out mods, out vk)) arcOk = Native.RegisterHotKey(Handle, ArcHotkeyId, mods | Native.MOD_NOREPEAT, vk);
+            if (!other) return; Log.Info(arcOk ? "The arc's wheel: key registered" : "The arc's wheel: " + want + " is taken by another app");
+            if (!arcOk) Toast(want + " is taken by another app", null, null);
+        }
+        void OpenArc() { uint mods, vk; if (mini != null && Native.ParseHotkey(S.arcHotkey, out mods, out vk)) mini.ArcKeyDown((int)vk); }
         void SkipBack()
         {
             if (NowPlaying == null) return;
@@ -293,11 +307,11 @@ namespace Sidearm
         {
             if (quitting) return;
             RegisterBack10();
-            if (!miniOn || quitting) return;
+            if (!miniOn || quitting) { RegisterArc(); return; }
             try
             {
                 var x = NowPlaying ?? PanelSong; bool sample = x != null && x == panelSong;
-                if (x == null) { if (mini != null && mini.Visible) { foreach (var w in Minis()) w.Hide(); if (!Visible) RegisterGhostHotkey(AnyFloatShown()); } return; }
+                if (x == null) { if (mini != null && mini.Visible) { foreach (var w in Minis()) w.Hide(); RegisterArc(); if (!Visible) RegisterGhostHotkey(AnyFloatShown()); } return; }
                 if (miniMeter == null) miniMeter = new AudioMeter(WebViewPids);
                 bool born = false;
                 if (mini == null)
@@ -308,9 +322,10 @@ namespace Sidearm
                     mini.PillChanged += what =>
                     {
                         var p = mini.Model.Pill;
-                        string look = mini.Model.Look; if (what == "size") S.Set((look == "island" ? "pill" : look == "compact" ? "cmp" : look == "tab" ? "mark" : look) + "Size", p.Size); else if (what == "tile") { S.Set("cmpW", Math.Round(p.W, 1)); S.Set("cmpH", Math.Round(p.H, 1)); } else if (what == "wide") S.Set("stripWide", p.Wide); else S.SetRows(look, string.Join(",", p.Main), string.Join(",", p.More));
+                        string look = mini.Model.Look; if (what == "size") S.Set((look == "island" ? "pill" : look == "compact" ? "cmp" : look == "tab" ? "mark" : look == "hud" ? "arc" : look) + "Size", p.Size); else if (what == "tile") { S.Set("cmpW", Math.Round(p.W, 1)); S.Set("cmpH", Math.Round(p.H, 1)); } else if (what == "long") S.Set("pulseLong", p.Wide); else if (what == "wide") S.Set("stripWide", p.Wide); else S.SetRows(look, string.Join(",", p.Main), string.Join(",", p.More));
                         SaveSettingsSoon(); PushSettingsSnapshot();
                     };
+                    mini.ArcSet += what => { if (S.Set(what == "cap" ? "arcCap" : "arcForm", what == "cap" ? mini.Model.Pill.Cap : mini.Model.Pill.Form)) { SaveSettingsSoon(); PushSettingsSnapshot(); if (WantThumbs) LoadThumbs(); } };
                     mini.SetLook(S.miniLook, false); born = true;
                 }
                 foreach (var look in new[] { "subs", "pulse", "hud" })
@@ -343,6 +358,7 @@ namespace Sidearm
                     w.SetSong(x, music || sample);
                     if (!w.Visible) { w.Show(); if (w == mini && !Visible) RegisterGhostHotkey(AnyFloatShown()); }
                 }
+                RegisterArc();
                 if (born && GhostSubs && !PanelOpen) SetMiniGhost(true, false);
                 if (PanelOpen && panelTab == "mini") mini.MenuOpen = true;
                 PushPanel();
@@ -480,7 +496,7 @@ namespace Sidearm
             PushYtm();
         }
 
-        static readonly string[,] MiniNames = { { "compact", "Compact" }, { "island", "Pill" }, { "strip", "Strip" }, { "ear", "Ear at the side" }, { "cas", "Cassette" }, { "hud", "Arc around the crosshair" }, { "vinyl", "Record" }, { "tab", "Bookmark at the side" }, { "subs", "Subtitles" }, { "pulse", "Pulse along the edge" } };
+        static readonly string[,] MiniNames = { { "compact", "Compact" }, { "island", "Pill" }, { "strip", "Strip" }, { "ear", "Ear at the side" }, { "cas", "Cassette" }, { "hud", "Arc" }, { "vinyl", "Record" }, { "tab", "Bookmark at the side" }, { "subs", "Subtitles" }, { "pulse", "Pulse" } };
 
         /// <summary>Only when the editor (MainForm.MiniPanel.cs) can't be made: the looks and the ways out.</summary>
         void ShowMiniMenu()

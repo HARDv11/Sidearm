@@ -65,7 +65,7 @@ namespace Sidearm
         }
         static RectangleF SayRect(MiniModel m, RectangleF b, float e, bool up)
         {
-            float w = 24 * e, h = 1.7f * e, x = b.X + b.Width / 2 - w / 2, y = up ? b.Y + (m.Pill.Form == "orb" ? 0.1f : -1.8f) * e : b.Bottom + (m.Pill.Form == "orb" ? -1.5f : 0.3f) * e;
+            float w = 24 * e, h = 1.7f * e, x = b.X + b.Width / 2 - w / 2, y = up ? b.Y + (m.Pill.Form == "orb" ? -0.9f : -1.8f) * e : b.Bottom + (m.Pill.Form == "orb" ? -0.6f : 0.3f) * e;
             if (m.Pill.Form == "glow") { if (PulseTall(m)) { w = 14 * e; x = m.Pill.Side == "l" ? b.Right + 0.6f * e : b.X - w - 0.6f * e; y = b.Y + b.Height / 2 - h / 2; } else y = up ? b.Y - 1.6f * e : b.Bottom; }
             return new RectangleF(x, y, w, h);
         }
@@ -341,7 +341,7 @@ namespace Sidearm
                 using (var p = Round(f, 0.45f * e)) { using (var q = new SolidBrush(back)) g.FillPath(q, p); using (var pen = new Pen(Color.FromArgb(110, 0, 0, 0), 0.12f * e)) g.DrawPath(pen, p); }
                 for (int k = 0; k <= 20; k++) { double a = -48 + 96.0 * k / 20 - 90; using (var pen = new Pen(i == 0 && k > 14 ? red : ink, (k % 5 == 0 ? 2 : 1.2f) * u)) g.DrawLine(pen, OnArc(c, 56 * u, a), OnArc(c, (k % 5 == 0 ? 65 : 61) * u, a)); }
                 if (i == 0) Along(g, c, 56 * u, 19.2f - 90, 48 - 90, red, 3 * u, false);
-                Action<string, double, Color> say = (t, a, col) => { var p = OnArc(c, 71 * u, a - 90); float w = 34 * u; Text(g, t, 't', 8.6f * u, FontStyle.Regular, col, new RectangleF(Math.Max(f.X + 2 * u, Math.Min(f.Right - w - 2 * u, p.X - w / 2)), p.Y - 5 * u, w, 10 * u), StringAlignment.Center); };
+                Action<string, double, Color> say = (t, a, col) => { var p = OnArc(c, (Math.Abs(a) > 30 ? 75 : 71) * u, a - 90); float w = (Math.Abs(a) > 30 ? 20 : 34) * u; Text(g, t, 't', 8.6f * u, FontStyle.Regular, col, new RectangleF(Math.Max(f.X + 2 * u, Math.Min(f.Right - w - 2 * u, p.X - w / 2)), p.Y - (Math.Abs(a) > 30 ? 9 : 5) * u, w, 10 * u), StringAlignment.Center); };
                 if (i == 0) { say("\u221220", -44, ink); say("\u22127", -5, ink); say("0", 19, red); say("+3", 44, red); }
                 else
                 {

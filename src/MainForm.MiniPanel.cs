@@ -19,7 +19,7 @@ namespace Sidearm
         MiniPanel panel; Task panelInit; string panelSaid = "", panelTab = "mini"; int panelHigh, panelPics; bool panelOnly; MediaInfo panelSong;
         readonly System.Windows.Forms.Timer panelDrop = new System.Windows.Forms.Timer { Interval = 60000 }; bool panelHooked;
         /// <summary>The settings the editor may read and change.</summary>
-        static readonly Regex PanelKeys = new Regex("^(ytmLook|(sh|mini|pill|strip|ear|cas|subs|cmp|mark)[A-Z][A-Za-z0-9]*)$");
+        static readonly Regex PanelKeys = new Regex("^(ytmLook|(sh|mini|pill|strip|ear|cas|subs|cmp|mark|arc|pulse)[A-Z][A-Za-z0-9]*)$");
         bool PanelOpen { get { return panel != null && panel.Visible; } }
         /// <summary>What to dress while nothing plays, so the editor has something to show.</summary>
         MediaInfo PanelSong { get { return PanelOpen && panelTab == "mini" ? panelSong : null; } }
@@ -130,7 +130,7 @@ namespace Sidearm
             var done = SetPanelKeys(S, all); if (done.Count == 0) return;
             SaveSettingsSoon();
             // a look's settings are applied together: one is enough to do it for all of them
-            foreach (var k in done.GroupBy(k => { var g = Regex.Match(k, "^(sh|pill|strip|ear|cas|cmp|mark)[A-Z]"); return g.Success ? g.Groups[1].Value : k; }).Select(g => g.First())) ApplySetting(k);
+            foreach (var k in done.GroupBy(k => { var g = Regex.Match(k, "^(sh|pill|strip|ear|cas|cmp|mark|arc|pulse)[A-Z]"); return g.Success ? g.Groups[1].Value : k; }).Select(g => g.First())) ApplySetting(k);
             if (panelTab == "mini" && mini != null) { mini.MenuOpen = PanelOpen; if (done.Contains("miniLook")) mini.Apply(); }
             PanelAside(); PushSettingsSnapshot();
         }

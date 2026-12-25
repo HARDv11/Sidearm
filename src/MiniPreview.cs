@@ -42,11 +42,16 @@ namespace Sidearm
                 Pos = 83, Dur = 214, Wide = 900, High = 640, Dpi = 1, Run = true, Clock = 9, Lines = SampleLines(), Queue = new List<MiniSong>(song.Queue), Tab = "queue", Slide = 0
             };
             if (m.Look == "vinyl") { m.Form = s.miniForm; m.Wax = s.miniWax; m.Disc = 187; m.Always = s.miniShow == "always" && ph == 1; m.Show = m.Always ? 1 : 0; return m; }
-            if (m.Look == "pulse") m.Wide = 300;
             if (!m.Steps && m.Look != "subs") return m;
             m.Pill = s.Style(m.Look); m.Pill.Size = 100; m.Ph = m.PhWas = Math.Min(ph, TopPh(m)); m.Shown = -9;
             if (m.Pill.Tone == "mica" && m.Cover != null) m.Back = Blur(m.Cover, new RectangleF(0, 0, m.Cover.Width, m.Cover.Height));
             if (m.Look == "strip" || m.Look == "island") { m.Loudest = 0.6f; m.Heard = new float[428]; for (int i = 0; i < 260; i++) m.Heard[i] = 0.1f + 0.5f * (float)Math.Abs(Math.Sin(i * 0.05) * Math.Cos(i * 1.7)); }
+            if (m.Look == "hud")
+            {
+                var area = new Rectangle(0, 0, m.Wide, m.High); m.Arc = ArcAt(m, area, 0.5, 1, 1); m.ArcQ = ArcNowAt(m); m.ArcO = m.Arc.K == "aim" ? ph : m.Pill.Idle == "fold" && ph == 0 ? 0 : 1; if (m.Arc.K == "aim" && ph == 1) m.ArcHot = 0;
+                var b = ArcBounds(m, m.Arc, area, 1); m.PillX = (float)(m.Arc.X - b.X); m.PillY = (float)(m.Arc.Y - b.Y); return m;
+            }
+            if (m.Look == "pulse") { m.Alive = m.Beat = m.GlowA = 1; m.T = 3.1; m.Vu = 0.7f; m.PulseO = ph; m.Pos = 125; m.Wide = PulseTall(m) ? 300 : 420; m.High = 340; if (m.Pill.Form == "level" || m.Pill.Form == "line") m.Pill.Wide = 80; return m; }
             var win = PillWindow(m, 1); var c = SlimClosed(m, 1); float e = Em(m, 1);
             switch (m.Look)
             {

@@ -227,7 +227,7 @@ namespace Sidearm
                 if (o > 0.5f && (m.VolOpen || m.Dur > 0))
                 {
                     see = o * 2 - 1; double min = m.Dur / 60, step = m.VolOpen ? 25 : new[] { 1.0, 2, 5, 10, 20, 30, 60, 120, 300 }.FirstOrDefault(x => min / x <= 5.01), top = m.VolOpen ? 100 : min; if (step <= 0) step = top / 4;
-                    for (int i = 0; i * step <= top * (q.Ring ? 0.955 : 1); i++) { var p = OnArc(c, q.Ro * e, a + (b - a) * (float)Math.Max(q.Ring ? 0 : 0.035, Math.Min(q.Ring ? 1 : 0.965, i * step / top))); Text(g, m.VolOpen ? ((int)(i * step)).ToString() : i * step + ":00", 't', 1.15f * e, FontStyle.Bold, W, new RectangleF(p.X - 2 * e, p.Y - 0.8f * e, 4 * e, 1.6f * e), StringAlignment.Center, bare ? 0.1f * e : 0); }
+                    for (int i = 0; i * step <= top * (q.Ring ? 0.955 : 1); i++) { var p = OnArc(c, (q.Ro - 0.15f) * e, a + (b - a) * (float)Math.Max(q.Ring ? 0 : 0.055, Math.Min(q.Ring ? 1 : 0.945, i * step / top))); Text(g, m.VolOpen ? ((int)(i * step)).ToString() : i * step + ":00", 't', 1.15f * e, FontStyle.Bold, W, new RectangleF(p.X - 2 * e, p.Y - 0.8f * e, 4 * e, 1.6f * e), StringAlignment.Center, bare ? 0.1f * e : 0); }
                     see = 1;
                 }
             }

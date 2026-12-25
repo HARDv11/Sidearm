@@ -16,7 +16,7 @@ namespace Sidearm
         public float Past;                         // the tape, pulled past its end: seconds
         public float[] Heard; public float Loudest; // how loud each part of this song was, as far as it has been heard
         /// <summary>The players that open in steps and share their buttons, queue and lyrics.</summary>
-        public bool Steps { get { return Look == "island" || Look == "strip" || Look == "ear" || Look == "cas" || Look == "subs" || Look == "compact" || Look == "tab"; } }
+        public bool Steps { get { return Look == "island" || Look == "strip" || Look == "ear" || Look == "cas" || Look == "subs" || Look == "compact" || Look == "tab" || Look == "hud" || Look == "pulse"; } }
     }
 
     /// <summary>
@@ -45,11 +45,11 @@ namespace Sidearm
         internal static float EarW(MiniModel m) { return m.Pill.Form == "full" ? SlimH(m) : SlimH(m) / 2; }
         static float PeekW(MiniModel m) { return m.Pill.Out == "card" ? 11.5f : 9.8f; }
         /// <summary>Whether there is a second row of buttons.</summary>
-        internal static bool HasMore(MiniModel m) { return m.Look != "cas" && m.Look != "subs" && m.Look != "compact" && m.Look != "tab" && (m.Look != "ear" || m.Pill.Out == "card"); }
-        internal static int MainMax(MiniModel m) { return m.Look == "compact" && m.Pill.Form == "cube" ? m.Pill.Face : m.Look == "cas" || m.Look == "subs" ? PillStyle.CasTop : m.Look == "ear" && m.Pill.Out == "slim" ? 4 : 5; }
+        internal static bool HasMore(MiniModel m) { return m.Look != "cas" && m.Look != "subs" && m.Look != "compact" && m.Look != "tab" && m.Look != "hud" && m.Look != "pulse" && (m.Look != "ear" || m.Pill.Out == "card"); }
+        internal static int MainMax(MiniModel m) { return m.Look == "compact" && m.Pill.Form == "cube" ? m.Pill.Face : m.Look == "cas" || m.Look == "subs" || m.Look == "hud" || m.Look == "pulse" ? PillStyle.CasTop : m.Look == "ear" && m.Pill.Out == "slim" ? 4 : 5; }
         static List<string> SlimMain(MiniModel m) { return m.Look == "cas" ? m.Pill.Main.Where(k => k != "vol" || m.Pill.Form == "cas").ToList() : m.Pill.Main.Take(MainMax(m)).ToList(); }
         /// <summary>The furthest it opens.</summary>
-        internal static int TopPh(MiniModel m) { return m.Look == "tab" ? 1 : m.Look == "compact" && m.Pill.Form != "show" && m.Pill.Form != "tick" ? 0 : m.Look == "ear" && m.Pill.Out == "keys" ? 1 : 2; }
+        internal static int TopPh(MiniModel m) { return m.Look == "hud" || m.Look == "pulse" ? 0 : m.Look == "tab" ? 1 : m.Look == "compact" && m.Pill.Form != "show" && m.Pill.Form != "tick" ? 0 : m.Look == "ear" && m.Pill.Out == "keys" ? 1 : 2; }
         internal static float SlimPh(MiniModel m, int ph)
         {
             if (m.Look == "cas") return CasH(m, ph == 2);
@@ -78,6 +78,7 @@ namespace Sidearm
             if (m.Look == "subs") return SubsRect(m, win, scale);
             if (m.Look == "compact") return CmpRect(m, scale);
             if (m.Look == "tab") return MarkRect(m, win, scale);
+            if (m.Look == "hud") return ArcRect(m, win, scale); if (m.Look == "pulse") return m.PulseB;
             float e = Em(m, scale), k = Ease(m.PillK), full = SlimH(m) * e, yc = m.PillY * (float)scale, h = Mix(SlimPh(m, m.PhWas), SlimPh(m, m.Ph), k) * e;
             if (m.Look == "cas") h = Mix(SlimPh(m, m.PhWas), SlimPh(m, m.Ph), Ease(Math.Max(0, Math.Min(1, (m.PillK - 0.45f) / 0.55f)))) * e; // the paper unfolds once it has turned
             if (m.Look == "strip") h = Mix(h, 0.45f * e, Ease(m.HideK) * (1 - Mix(m.PhWas > 0 ? 1 : 0, m.Ph > 0 ? 1 : 0, k)));

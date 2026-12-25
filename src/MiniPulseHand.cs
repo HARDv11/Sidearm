@@ -11,7 +11,7 @@ namespace Sidearm
     /// </summary>
     internal sealed partial class MiniPlayer
     {
-        double pulseU = 0.5, pulseV = 1, pulseAt = 0.5, pulseFromU, pulseFromV, pulseX, vuSpeed, hums; Point pulseMouse; DateTime sayUntil = DateTime.MinValue, nearAt = DateTime.MinValue; float hushed;
+        double pulseU = 0.5, pulseV = 1, pulseAt = 0.5, pulseFromU, pulseFromV, pulseX, vuSpeed, hums; DateTime sayUntil = DateTime.MinValue, nearAt = DateTime.MinValue; float hushed;
         bool IsBeat { get { return Model.Look == "pulse" && !Model.Ghost; } }
         bool IsPulse { get { return IsBeat && !Model.Aside; } }
         float PulseOTo { get { return IsPulse && (Model.Over || grab.Length > 0 || MenuOpen || DateTime.UtcNow < arcSeenAt.AddMilliseconds(650)) ? 1 : 0; } }
@@ -89,7 +89,7 @@ namespace Sidearm
         }
         bool PulseDown(Point p)
         {
-            arcTap = true; pulseFromU = pulseU; pulseFromV = pulseV; pulseMouse = p; pulseX = 0; var b = Model.PulseB; arcLast = Math.Atan2(p.Y - b.Y - b.Height / 2, p.X - b.X - b.Width / 2) * 180 / Math.PI; arcPart = MiniPaint.ArcFrac(Model);
+            arcTap = true; pulseFromU = pulseU; pulseFromV = pulseV; pulseX = 0; var b = Model.PulseB; arcLast = Math.Atan2(p.Y - b.Y - b.Height / 2, p.X - b.X - b.Width / 2) * 180 / Math.PI; arcPart = MiniPaint.ArcFrac(Model);
             if (Model.Pill.Form == "line") { double at = b.X + 1.7 * EmPx + (b.Width - 3.4 * EmPx) * MiniPaint.ArcFrac(Model); if (Math.Abs(p.X - at) < 1.6 * EmPx) pulseX = p.X - at; } // taken by its cover
             if (grabOp == "pmin" && Model.Dur > 0) { grab = "awind"; PulseWind(p); return true; }
             if (grabOp == "plen") { grab = "plen"; return true; }

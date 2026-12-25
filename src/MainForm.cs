@@ -165,7 +165,7 @@ namespace Sidearm
             ApplyAccentFrame();
             RegisterHotkey();
             RegisterQuickHotkey();
-            back10Held = ""; RegisterBack10();
+            back10Held = ""; RegisterBack10(); arcHeld = ""; RegisterArc();
             if (S.opacity < 1) Opacity = S.opacity;
         }
 
@@ -1067,6 +1067,7 @@ namespace Sidearm
                     else if (m.WParam.ToInt32() == GhostHotkeyId) ToggleGhost();
                     else if (m.WParam.ToInt32() == QuickHotkeyId) SummonQuick();
                     else if (m.WParam.ToInt32() == Back10HotkeyId) SkipBack();
+                    else if (m.WParam.ToInt32() == ArcHotkeyId) OpenArc();
                     return;
                 case Native.WM_NCHITTEST:
                     base.WndProc(ref m);

@@ -94,6 +94,32 @@
   "markMain": "prev,back10,play,next",
   "markNotes": "play,back10,next,w,q",
   "markSize": 100,
+  "arcForm": "name",
+  "arcTone": "cover",
+  "arcSeek": "line",
+  "arcRest": "full",
+  "arcClock": false,
+  "arcRim": "br",
+  "arcRight": "vol",
+  "arcCap": "name",
+  "arcMain": "prev,back10,play,next,like",
+  "arcSize": 100,
+  "arcHotkey": "Alt+Q",
+  "pulseForm": "level",
+  "pulseBar": "bars",
+  "pulseWire": "wave",
+  "pulseOrb": "blob",
+  "pulseInk": "cover",
+  "pulseEdge": "b",
+  "pulseWhen": "on",
+  "pulseDial": "cream",
+  "pulseCase": "dark",
+  "pulseTone": "cover",
+  "pulseSay": true,
+  "pulsePower": 60,
+  "pulseLong": 36,
+  "pulseMain": "prev,back10,play,next,like,vol",
+  "pulseSize": 100,
   "miniPin": true,
   "miniSubs": false,
   "miniPulse": false,
@@ -370,6 +396,104 @@
   "subsHit": [
    "game",
    "me"
+  ],
+  "arcForm": [
+   "name",
+   "words",
+   "queue",
+   "dial",
+   "aim"
+  ],
+  "arcTone": [
+   "cover",
+   "mica",
+   "black",
+   "none"
+  ],
+  "arcSeek": [
+   "line",
+   "fat",
+   "tick",
+   "wave"
+  ],
+  "arcRim": [
+   "br",
+   "ring",
+   "dots"
+  ],
+  "arcRight": [
+   "vol",
+   "part",
+   "no"
+  ],
+  "arcCap": [
+   "name",
+   "words",
+   "no"
+  ],
+  "arcClock": [
+   true,
+   false
+  ],
+  "arcRest": [
+   "fold",
+   "full"
+  ],
+  "pulseForm": [
+   "level",
+   "line",
+   "orb",
+   "glow",
+   "vu"
+  ],
+  "pulseBar": [
+   "bars",
+   "dots",
+   "hill"
+  ],
+  "pulseWire": [
+   "wave",
+   "heart",
+   "strings"
+  ],
+  "pulseOrb": [
+   "blob",
+   "rays",
+   "ring"
+  ],
+  "pulseDial": [
+   "cream",
+   "black",
+   "cover"
+  ],
+  "pulseCase": [
+   "dark",
+   "wood",
+   "cover"
+  ],
+  "pulseEdge": [
+   "b",
+   "t",
+   "l",
+   "r"
+  ],
+  "pulseWhen": [
+   "on",
+   "new",
+   "loud"
+  ],
+  "pulseInk": [
+   "cover",
+   "white"
+  ],
+  "pulseTone": [
+   "cover",
+   "black",
+   "mica"
+  ],
+  "pulseSay": [
+   true,
+   false
   ],
   "shForm": [
    "cover",
@@ -657,6 +781,39 @@
     "shuffle",
     "repeat",
     "timer",
+    "link",
+    "home"
+   ],
+   "max": 7
+  },
+  "arcMain": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "vol",
+    "link",
+    "home",
+    "list"
+   ],
+   "max": 7
+  },
+  "pulseMain": {
+   "known": [
+    "prev",
+    "back10",
+    "play",
+    "next",
+    "like",
+    "shuffle",
+    "repeat",
+    "timer",
+    "vol",
     "link",
     "home"
    ],
