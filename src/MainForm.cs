@@ -165,6 +165,7 @@ namespace Sidearm
             ApplyAccentFrame();
             RegisterHotkey();
             RegisterQuickHotkey();
+            back10Held = ""; RegisterBack10();
             if (S.opacity < 1) Opacity = S.opacity;
         }
 
@@ -173,6 +174,7 @@ namespace Sidearm
             Native.UnregisterHotKey(Handle, HotkeyId);
             Native.UnregisterHotKey(Handle, GhostHotkeyId);
             Native.UnregisterHotKey(Handle, QuickHotkeyId);
+            Native.UnregisterHotKey(Handle, Back10HotkeyId);
             base.OnHandleDestroyed(e);
         }
 
@@ -1064,6 +1066,7 @@ namespace Sidearm
                     if (m.WParam.ToInt32() == HotkeyId) OnHotkey();
                     else if (m.WParam.ToInt32() == GhostHotkeyId) ToggleGhost();
                     else if (m.WParam.ToInt32() == QuickHotkeyId) SummonQuick();
+                    else if (m.WParam.ToInt32() == Back10HotkeyId) SkipBack();
                     return;
                 case Native.WM_NCHITTEST:
                     base.WndProc(ref m);

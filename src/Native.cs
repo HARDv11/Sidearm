@@ -20,6 +20,38 @@ namespace Sidearm
         public const int WS_EX_TOOLWINDOW = 0x00000080;
         public const int CS_DROPSHADOW = 0x00020000;
 
+        [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+        [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+        /// <summary>1.0: the main mouse button is down, wherever the pointer is (the right one for people who swapped them).</summary>
+        public static bool LeftButtonDown() { return (GetAsyncKeyState(GetSystemMetrics(23) != 0 ? 2 : 1) & 0x8000) != 0; }
+
+        [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
+        /// <summary>1.0: keeps a window out of pictures of the screen (Windows 10 2004 and later; older ones refuse, and nothing changes).</summary>
+        public static void HideFromCapture(IntPtr hwnd, bool on) { try { SetWindowDisplayAffinity(hwnd, on ? 0x11u : 0); } catch (Exception) { } }
+
+        [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
+        [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
+        [DllImport("gdi32.dll")] static extern int SetStretchBltMode(IntPtr dc, int mode);
+        [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr to, int x, int y, int w, int h, IntPtr from, int fx, int fy, int fw, int fh, uint op);
+        /// <summary>1.0: a small picture of a piece of the screen, for frosted glass. Null when Windows won't give it, or it's all black (some games).</summary>
+        public static System.Drawing.Bitmap ScreenPiece(System.Drawing.Rectangle r, int side)
+        {
+            var b = new System.Drawing.Bitmap(side, side, System.Drawing.Imaging.PixelFormat.Format32bppRgb); IntPtr screen = GetDC(IntPtr.Zero); bool ok = false;
+            try
+            {
+                using (var g = System.Drawing.Graphics.FromImage(b))
+                {
+                    IntPtr dc = g.GetHdc();
+                    try { SetStretchBltMode(dc, 4); ok = StretchBlt(dc, 0, 0, side, side, screen, r.X, r.Y, r.Width, r.Height, 0x00CC0020); } // 4 = averaged
+                    finally { g.ReleaseHdc(dc); }
+                }
+            }
+            finally { ReleaseDC(IntPtr.Zero, screen); }
+            if (ok) { ok = false; for (int i = 0; i < 64 && !ok; i++) { var c = b.GetPixel(i % 8 * (side / 8), i / 8 * (side / 8)); ok = c.R + c.G + c.B > 12; } }
+            if (ok) return b;
+            b.Dispose(); return null;
+        }
+
         [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint action, uint param, out bool value, uint winIni);
         const uint SPI_GETCLIENTAREAANIMATION = 0x1042;
         /// <summary>1.0: Windows' "Animation effects" switch (Settings → Accessibility → Visual effects). True when unknown.</summary>

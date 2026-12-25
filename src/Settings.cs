@@ -60,6 +60,18 @@ namespace Sidearm
         public string miniSide { get; set; }       // 1.0: where the disc looks out of the sleeve: auto, left, right
         public int miniDisc { get; set; }          // 1.0: the disc's width at 100 %
         public bool miniEdge { get; set; }         // 1.0: pulled to a side of the screen, it hides half behind it
+        public string pillForm { get; set; }       // 1.0: the pill: caps, line (the sung line), two (a second drop with the pause)
+        public string pillTone { get; set; }       // 1.0: its background: cover, black, mica
+        public string pillSeek { get; set; }       // 1.0: winding on the closed pill: bg, line, rim, no
+        public string pillEnd { get; set; }        // 1.0: what stands at its right end, at most two of PillStyle.Ends
+        public string pillMain { get; set; }       // 1.0: the card's buttons: beside the cover, and the row under it (PillStyle.Keys)
+        public string pillMore { get; set; }
+        public bool pillBig { get; set; }          // 1.0: the cover reaches the card's edges
+        public bool pillEdge { get; set; }         // 1.0: winding along the card's whole width, instead of a bar with the times
+        public bool pillLine { get; set; }         // 1.0: the sung line on the card
+        public bool pillNext { get; set; }         // 1.0: what's next, at its bottom
+        public int pillSize { get; set; }          // 1.0: in percent
+        public string back10Hotkey { get; set; }   // 1.0: ten seconds back, from anywhere; empty = none
         public bool miniPin { get; set; }          // 1.0: it stays over every other window
         public bool miniSubs { get; set; }         // 1.0: subtitles, the pulse and the arc can come along with any look
         public bool miniPulse { get; set; }
@@ -168,6 +180,7 @@ namespace Sidearm
             motion = "auto"; sounds = true; soundVolume = 60; island = true; islandAnim = "morph";
             ytmLook = "shell"; miniLook = "compact"; miniPlaces = ""; miniPin = true;
             miniForm = "sleeve"; miniWax = "tint"; miniShow = "hover"; miniSide = "auto"; miniDisc = 187; miniEdge = true;
+            pillForm = "caps"; pillTone = "cover"; pillSeek = "bg"; pillEnd = PillStyle.End0; pillMain = PillStyle.Main0; pillMore = PillStyle.More0; pillNext = true; pillSize = 100; back10Hotkey = "";
             islandAnimRaven = "seal"; islandAnimShot = "shell"; islandAnimDownload = "scroll"; islandAnimCopied = "ink"; islandAnimTimer = "lock";
             tabsPosition = "top";
             zenPath = "";
@@ -401,6 +414,13 @@ namespace Sidearm
             if (s.miniShow != "always") s.miniShow = "hover";
             if (s.miniSide != "left" && s.miniSide != "right") s.miniSide = "auto";
             s.miniDisc = Math.Max(MiniPaint.DiscMin, Math.Min(MiniPaint.DiscMax, s.miniDisc));
+            if (Array.IndexOf(PillStyle.Forms, s.pillForm) < 0) s.pillForm = "caps";
+            if (Array.IndexOf(PillStyle.Tones, s.pillTone) < 0) s.pillTone = "cover";
+            if (Array.IndexOf(PillStyle.Seeks, s.pillSeek) < 0) s.pillSeek = "bg";
+            s.pillEnd = PillStyle.Clean(s.pillEnd, PillStyle.Ends, 2);
+            string pa = s.pillMain, pb = s.pillMore; PillStyle.Fix(ref pa, ref pb); s.pillMain = pa; s.pillMore = pb;
+            s.pillSize = s.pillSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.pillSize));
+            if (s.back10Hotkey == null) s.back10Hotkey = "";
             if (s.miniPlaces == null || s.miniPlaces.Length > 400) s.miniPlaces = "";
             if (Array.IndexOf(IslandAnims, s.islandAnimRaven) < 0) s.islandAnimRaven = "seal";
             if (Array.IndexOf(IslandAnims, s.islandAnimShot) < 0) s.islandAnimShot = "shell";
@@ -506,6 +526,8 @@ namespace Sidearm
             }
         }
 
+        internal PillStyle Pill() { return new PillStyle { Form = pillForm, Tone = pillTone, Seek = pillSeek, Big = pillBig, Edge = pillEdge, Line = pillLine, Next = pillNext, Size = pillSize, End = PillStyle.Parts(pillEnd), Main = PillStyle.Parts(pillMain), More = PillStyle.Parts(pillMore) }; }
+
         /// <summary>Sets one setting by name from a value that came from JSON (the settings page).</summary>
         public bool Set(string name, object value)
         {
@@ -533,6 +555,8 @@ namespace Sidearm
                 if (name == "ytmLook" && Array.IndexOf(YtmLooks, (string)v) < 0) return false;
                 if (name == "miniLook" && Array.IndexOf(MiniPaint.Looks, (string)v) < 0) return false;
                 if (name == "miniForm" && Array.IndexOf(MiniPaint.Forms, (string)v) < 0 || name == "miniWax" && Array.IndexOf(MiniPaint.Waxes, (string)v) < 0) return false;
+                if (name == "pillForm" && Array.IndexOf(PillStyle.Forms, (string)v) < 0 || name == "pillTone" && Array.IndexOf(PillStyle.Tones, (string)v) < 0 || name == "pillSeek" && Array.IndexOf(PillStyle.Seeks, (string)v) < 0) return false;
+                if (name == "back10Hotkey" && (string)v != "") { uint hm, hk; if (!Native.ParseHotkey((string)v, out hm, out hk)) return false; }
                 if (name.StartsWith("islandAnim", StringComparison.Ordinal) && Array.IndexOf(IslandAnims, (string)v) < 0) return false;
                 if (name == "islandAnim" && (string)v != "morph" && (string)v != "holster") return false;
                 if (name == "blocker" && (string)v != "sidearm" && (string)v != "ublock") return false;

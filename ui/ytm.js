@@ -9,7 +9,7 @@ function ytmSkin() {
   if (location.hostname !== 'music.youtube.com') return null;
 
   var LOOKS = ['shell', 'scope', 'cinema', 'radio', 'off'];
-  var look = LOOKS.indexOf(CFG.ytmLook) >= 0 ? CFG.ytmLook : 'shell', motion = CFG.motion || 'full', miniOn = !!CFG.miniOn, levelsOn = false;
+  var look = LOOKS.indexOf(CFG.ytmLook) >= 0 ? CFG.ytmLook : 'shell', motion = CFG.motion || 'full', miniOn = !!CFG.miniOn, levelsOn = false, queueOn = false, queueSent = '';
   var host = null, root = null, stage = null, dock = null, menu = null, view = null, shownAs = '';
   var app = null, layout = null, bar = null, player = null, errors = 0, dead = false, started = false;
   var backB = null, adChip = null, tk = { id: '', title: '', artist: '', album: '', art: '' }, tickTimer = 0, raf = 0;
@@ -1133,9 +1133,16 @@ function ytmSkin() {
   function sendState() {
     if (!miniOn || ad()) return;
     var up = upNext(queue(), 1)[0], m = { t: 'ytm-state', id: tk.id, like: liked(), repeat: repeatMode(), next: up ? clip(up.title, 120) : '' }, key = JSON.stringify(m);
-    if (key === stateSent) return;
-    stateSent = key;
-    post(m);
+    if (key !== stateSent) { stateSent = key; post(m); }
+    sendQueue();
+  }
+  /** The queue for the pill: title, artist, a small cover, and which one plays. */
+  function sendQueue() {
+    if (!queueOn) return;
+    var q = queue().slice(0, 100).map(function (x) { return [clip(x.title, 160), clip(x.by, 120), clip(x.art, 600), !!x.sel]; }), k = JSON.stringify(q);
+    if (k === queueSent) return;
+    queueSent = k;
+    post({ t: 'ytm-queue', items: q });
   }
 
   function start() {
@@ -1261,6 +1268,7 @@ function ytmSkin() {
   return {
     cfg: function (m) {
       if ('motion' in m) motion = m.motion;
+      if ('queue' in m && queueOn !== !!m.queue) { queueOn = !!m.queue; queueSent = ''; }
       if ('mini' in m && miniOn !== !!m.mini) { miniOn = !!m.mini; lyrSent = stateSent = ''; loadLyrics(); }
       if ('levels' in m) levelsOn = !!m.levels;
       shellLevels();
@@ -1269,6 +1277,7 @@ function ytmSkin() {
     /** true when it was ours to do. Next, previous and volume too: the site's own buttons and its own volume scale. */
     cmd: function (a, v) {
       if (a === 'like') like(); else if (a === 'shuffle') shuffle(); else if (a === 'repeat') repeat();
+      else if (a === 'qplay') { var qi = queue()[v]; if (qi) playItem(qi); } else if (a === 'qmove') { queueSent = ''; moveItem(Math.floor(v / 1000), v % 1000); }
       else if (a === 'next' && bar) next(); else if (a === 'prev' && bar) prev();
       else if (a === 'volume' && player && typeof v === 'number') { setVolume(v); mediaReport(true); }
       else return false;

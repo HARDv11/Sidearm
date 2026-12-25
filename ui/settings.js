@@ -57,6 +57,10 @@
       var key = seg.getAttribute('data-choice');
       seg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S[key]); });
     });
+    document.querySelectorAll('[data-multi]').forEach(function (seg) {
+      var on = String(S[seg.getAttribute('data-multi')] || '').split(',');
+      seg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', on.indexOf(b.getAttribute('data-v')) >= 0); });
+    });
     document.querySelectorAll('[data-select]').forEach(function (sel) {
       if (document.activeElement !== sel) sel.value = S[sel.getAttribute('data-select')] || sel.options[0].value;
     });
@@ -67,7 +71,7 @@
     renderLook();
 
     document.querySelectorAll('[data-hotkey]').forEach(function (b) {
-      if (b !== capturing) b.textContent = (S[b.getAttribute('data-hotkey')] || '').split('+').join(' + ');
+      if (b !== capturing) b.textContent = keyText(b.getAttribute('data-hotkey'));
     });
     renderGestures();
     var engine = $('engine'), known = false;
@@ -148,6 +152,8 @@
 
   // ───────────── hotkey capture ─────────────
 
+  /** A key as it's shown; only one that may be left out can be empty. */
+  function keyText(k) { return S[k] ? S[k].split('+').join(' + ') : 'Not set'; }
   var capturing = null;
   document.querySelectorAll('[data-hotkey]').forEach(function (btn) {
    var name = btn.getAttribute('data-hotkey');
@@ -161,12 +167,13 @@
     if (capturing !== this) return;
     capturing = null;
     this.classList.remove('rec');
-    this.textContent = (S[name] || '').split('+').join(' + ');
+    this.textContent = keyText(name);
    });
    btn.addEventListener('keydown', function (e) {
     if (capturing !== this) return;
     e.preventDefault();
     if (e.key === 'Escape') { this.blur(); return; }
+    if ((e.key === 'Backspace' || e.key === 'Delete') && name === 'back10Hotkey') { S[name] = ''; set(name, ''); this.blur(); return; }
     var code = e.code, key = null;
     if (/^Key[A-Z]$/.test(code)) key = code.slice(3);
     else if (/^Digit\d$/.test(code)) key = code.slice(5);
@@ -180,7 +187,7 @@
     if (e.shiftKey) mods.push('Shift');
     if (!mods.length && !/^F\d/.test(key)) { this.textContent = 'Add Ctrl, Alt or Shift'; return; }
     var combo = mods.concat([key]).join('+');
-    var taken = ['hotkey', 'ghostHotkey', 'quickHotkey'].some(function (k) { return k !== name && S[k] && S[k].toLowerCase() === combo.toLowerCase(); });
+    var taken = ['hotkey', 'ghostHotkey', 'quickHotkey', 'back10Hotkey'].some(function (k) { return k !== name && S[k] && S[k].toLowerCase() === combo.toLowerCase(); });
     if (taken) { this.textContent = 'Already used'; return; }
     capturing = null;
     this.classList.remove('rec');
@@ -370,6 +377,16 @@
       v = Math.max(+input.min, Math.min(+input.max, v));
       input.value = v;
       set(input.getAttribute('data-num'), v);
+    });
+  });
+  // a few of these at once: the last pick stays, the oldest makes room
+  document.querySelectorAll('[data-multi]').forEach(function (seg) {
+    seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button'), k = seg.getAttribute('data-multi'); if (!b) return;
+      var v = b.getAttribute('data-v'), on = String(S[k] || '').split(',').filter(Boolean), had = on.indexOf(v) >= 0;
+      on = had ? on.filter(function (x) { return x !== v; }) : on.slice(1 - seg.getAttribute('data-max')).concat(v);
+      S[k] = on.join(','); set(k, S[k]);
+      seg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', on.indexOf(x.getAttribute('data-v')) >= 0); });
     });
   });
   document.querySelectorAll('[data-choice]').forEach(function (seg) {

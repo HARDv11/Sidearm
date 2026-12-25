@@ -23,7 +23,7 @@ namespace Sidearm
         bool miniOn, miniGhost;
         string miniArt = "";
         // what YouTube Music last said about its song, by tab
-        sealed class YtmInfo { public string Id = "", LyricsId = ""; public bool Like; public string Repeat = "NONE", Next = ""; public double Offset; public List<KeyValuePair<double, string>> Lines = new List<KeyValuePair<double, string>>(); }
+        sealed class YtmInfo { public string Id = "", LyricsId = ""; public List<MiniSong> Queue = new List<MiniSong>(); public bool Like; public string Repeat = "NONE", Next = ""; public double Offset; public List<KeyValuePair<double, string>> Lines = new List<KeyValuePair<double, string>>(); }
         readonly Dictionary<int, YtmInfo> ytm = new Dictionary<int, YtmInfo>();
         bool ytmLogged;
 
@@ -43,7 +43,7 @@ namespace Sidearm
             else if (miniByHolster) { miniByHolster = false; SetMini(false); }
         }
 
-        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels }; }
+        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && S.miniLook == "island" }; }
 
         /// <summary>Every open YouTube Music tab: the look, and whether the mini-player needs its lyrics and loudness.</summary>
         void PushYtm() { foreach (var t in EveryTab.Where(IsYtm).ToList()) if (t.View != null) PostToContent(t, YtmConfig()); }
@@ -73,6 +73,7 @@ namespace Sidearm
                     x.Id = Json.Str(m, "id") ?? ""; x.Like = Json.Bool(m, "like"); x.Repeat = Json.Str(m, "repeat") ?? "NONE"; x.Next = Trim(Json.Str(m, "next") ?? "", 120);
                     UpdateMini();
                     break;
+                case "ytm-queue": x.Queue = ReadQueue(m); if (mini != null && ReferenceEquals(tab, MiniTab())) ShowQueue(x); break;
                 case "ytm-level": if (MiniWantsLevels) foreach (var w in Minis()) w.SetLevel(Clamp(Json.Num(m, "v", 0), 0, 100) / 100); break;
                 case "ytm-sound": // the cassette deck's keys, and nothing else
                     string snd = Json.Str(m, "v") ?? "";
@@ -103,6 +104,94 @@ namespace Sidearm
                 list.Add(new KeyValuePair<double, string>(at, s.Length > 200 ? s.Substring(0, 200) : s));
             }
             return list;
+        }
+
+        /// <summary>[["title", "by", "picture", now], …] from the page, checked: at most 100 songs.</summary>
+        internal static List<MiniSong> ReadQueue(Dictionary<string, object> m)
+        {
+            var list = new List<MiniSong>(); object raw; m.TryGetValue("items", out raw);
+            foreach (var o in raw is string ? new object[0] : raw as System.Collections.IEnumerable ?? new object[0])
+            {
+                var p = o as System.Collections.IList; if (p == null || p.Count != 4) continue; if (list.Count >= 100) break;
+                Func<int, int, string> cut = (i, n) => { string v = (p[i] as string ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim(); return v.Length > n ? v.Substring(0, n) : v; };
+                list.Add(new MiniSong { Title = cut(0, 160), By = cut(1, 120), Art = MediaInfo.SafeArt(p[2] as string), Now = p[3] is bool && (bool)p[3] });
+            }
+            return list;
+        }
+
+        Tab MiniTab() { var x = NowPlaying; return x == null ? null : EveryTab.FirstOrDefault(t => t.Id == x.TabId); }
+
+        // the queue's small covers: fetched when the queue is opened, the last 60 kept
+        readonly Dictionary<string, Image> thumbs = new Dictionary<string, Image>(); bool thumbsBusy;
+        void ShowQueue(YtmInfo y)
+        {
+            var w = mini; if (w == null) return;
+            w.Model.Queue = y != null ? y.Queue : new List<MiniSong>(); w.Model.QueueAt++;
+            foreach (var q in w.Model.Queue) { Image i; if (thumbs.TryGetValue(q.Art, out i)) q.Pic = i; }
+            w.Apply();
+            if (w.Model.Ph == 2) LoadThumbs();
+        }
+        async void LoadThumbs()
+        {
+            if (thumbsBusy) return; thumbsBusy = true;
+            try
+            {
+                while (mini != null && mini.Model.Ph == 2)
+                {
+                    var list = mini.Model.Queue; int now = Math.Max(0, list.FindIndex(q => q.Now));
+                    var next = list.Where((q, i) => q.Pic == null && q.Art.Length > 0 && !thumbs.ContainsKey(q.Art) && i >= now - 5 && i < now + 45).OrderBy(q => Math.Abs(list.IndexOf(q) - now)).FirstOrDefault();
+                    if (next == null) break;
+                    string url = next.Art; Bitmap pic = null;
+                    try
+                    {
+                        string small = System.Text.RegularExpressions.Regex.Replace(url, @"=w\d+-h\d+(-[^?]*)?$", "=w96-h96-l90-rj"); small = System.Text.RegularExpressions.Regex.Replace(small, @"^(https?://i\d?\.ytimg\.com)/vi_webp/([^/]+)/([^/.?]+)\.webp.*$", "$1/vi/$2/$3.jpg");
+                        pic = await Task.Run(() => { using (var full = FetchCover(small)) { if (full == null) return null; int side = Math.Min(full.Width, full.Height); var b = new Bitmap(80, 80); using (var g = Graphics.FromImage(b)) { g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(full, new Rectangle(0, 0, 80, 80), (full.Width - side) / 2, (full.Height - side) / 2, side, side, GraphicsUnit.Pixel); } return b; } });
+                    }
+                    catch (Exception) { }
+                    if (thumbs.Count >= 60) DropThumbs(true);
+                    thumbs[url] = pic; // null: tried, and there's none
+                    if (mini == null) return;
+                    foreach (var q in mini.Model.Queue) if (q.Art == url) q.Pic = pic;
+                    mini.Model.QueueAt++; mini.Nudge();
+                }
+            }
+            finally { thumbsBusy = false; }
+        }
+        /// <summary>Lets the small covers go; with used, only those no song in the queue shows.</summary>
+        void DropThumbs(bool keepUsed)
+        {
+            var used = new HashSet<Image>(); if (keepUsed && mini != null) foreach (var q in mini.Model.Queue) if (q.Pic != null) used.Add(q.Pic);
+            foreach (var k in thumbs.Keys.ToList()) { var i = thumbs[k]; if (i != null && used.Contains(i)) continue; thumbs.Remove(k); if (i != null) { foreach (var y in ytm.Values) foreach (var q in y.Queue) if (q.Pic == i) q.Pic = null; i.Dispose(); } }
+        }
+
+        // ───────────── the sleep timer and the ten-seconds key ─────────────
+
+        System.Windows.Forms.Timer musicSleep; int musicSleepMin;
+        void NextSleep()
+        {
+            musicSleepMin = musicSleepMin == 0 ? 15 : musicSleepMin == 15 ? 30 : musicSleepMin == 30 ? 60 : 0;
+            if (musicSleep == null) { musicSleep = new System.Windows.Forms.Timer(); musicSleep.Tick += (s, e) => { musicSleep.Stop(); musicSleepMin = 0; Log.Info("Sleep timer: paused"); var x = NowPlaying; if (x != null && x.Playing) OnMediaCommand(new Dictionary<string, object> { { "a", "pause" } }); UpdateMini(); }; }
+            musicSleep.Stop(); if (musicSleepMin > 0) { musicSleep.Interval = musicSleepMin * 60000; musicSleep.Start(); }
+            UpdateMini();
+        }
+
+        const int Back10HotkeyId = 0x5A20;
+        bool back10Ok; string back10Held = "";
+        /// <summary>Only taken while something is there to wind, so a game keeps the key otherwise.</summary>
+        void RegisterBack10()
+        {
+            if (!IsHandleCreated) return;
+            string want = S.back10Hotkey.Length > 0 && NowPlaying != null ? S.back10Hotkey : "";
+            if (want == back10Held && (want.Length == 0 || back10Ok)) return;
+            Native.UnregisterHotKey(Handle, Back10HotkeyId); bool other = want != back10Held; back10Held = want; back10Ok = false; if (want.Length == 0) return;
+            uint mods, vk; if (Native.ParseHotkey(want, out mods, out vk)) back10Ok = Native.RegisterHotKey(Handle, Back10HotkeyId, mods, vk); // no MOD_NOREPEAT: held, it goes on winding
+            if (other) Log.Info(back10Ok ? "Ten seconds back: key registered" : "Ten seconds back: " + want + " is taken by another app");
+        }
+        void SkipBack()
+        {
+            if (NowPlaying == null) return;
+            OnMediaCommand(new Dictionary<string, object> { { "a", "skip" }, { "v", -10 } });
+            foreach (var w in Minis()) w.Skipped(-10);
         }
 
         int lyricBatches; DateTime lyricBatchDay = DateTime.MinValue;
@@ -147,7 +236,7 @@ namespace Sidearm
                     var img = w.Model.Cover;
                     w.Dispose();
                     foreach (var k in miniExtras.Values) k.Dispose();
-                    miniExtras.Clear();
+                    miniExtras.Clear(); DropThumbs(false);
                     if (miniMeter != null) { miniMeter.Dispose(); miniMeter = null; }
                     if (img != null) img.Dispose();
                 }
@@ -163,6 +252,8 @@ namespace Sidearm
         /// <summary>Brings the window up to date with the song; hides it while nothing plays.</summary>
         void UpdateMini()
         {
+            if (quitting) return;
+            RegisterBack10();
             if (!miniOn || quitting) return;
             try
             {
@@ -174,6 +265,12 @@ namespace Sidearm
                     mini = NewMini(Screen.FromControl(this).Bounds);
                     mini.Command += OnMiniCommand;
                     mini.PlacesChanged += () => { S.miniPlaces = mini.Places; foreach (var w in miniExtras.Values) { w.Area = mini.Area; w.Apply(); } SaveSettingsSoon(); };
+                    mini.PillChanged += what =>
+                    {
+                        var p = mini.Model.Pill;
+                        if (what == "size") S.Set("pillSize", p.Size); else { S.pillMain = ""; S.Set("pillMore", string.Join(",", p.More)); S.Set("pillMain", string.Join(",", p.Main)); S.Set("pillMore", string.Join(",", p.More)); }
+                        SaveSettingsSoon(); PushSettingsSnapshot();
+                    };
                     mini.SetLook(S.miniLook, false);
                 }
                 foreach (var look in new[] { "subs", "pulse", "hud" })
@@ -200,6 +297,8 @@ namespace Sidearm
                     w.Model.Lines = same ? y.Lines : new List<KeyValuePair<double, string>>();
                     w.Model.Offset = same ? y.Offset : 0;
                     w.Model.Like = y != null && y.Like; w.Model.Repeat = y != null ? y.Repeat : "NONE"; w.Model.Next = y != null ? y.Next : "";
+                    w.Model.Sleep = musicSleepMin;
+                    if (w == mini) { var q = y != null ? y.Queue : null; if (q != w.Model.Queue && !(q == null && w.Model.Queue.Count == 0)) ShowQueue(y); }
                     w.SetSong(x, music);
                     if (!w.Visible) { w.Show(); if (w == mini && !Visible) RegisterGhostHotkey(AnyFloatShown()); }
                 }
@@ -212,7 +311,7 @@ namespace Sidearm
         MiniPlayer NewMini(Rectangle area)
         {
             var w = new MiniPlayer { Places = S.miniPlaces ?? "", Area = area, Meter = () => miniMeter != null ? miniMeter.Level() : -1, Under = () => IsHandleCreated && Visible ? Handle : IntPtr.Zero };
-            SetRecord(w);
+            SetRecord(w); w.SetPill(S.Pill());
             w.SetPin(S.miniPin);
             return w;
         }
@@ -280,6 +379,14 @@ namespace Sidearm
                     if (S.Set("miniPin", !S.miniPin)) { SaveSettingsSoon(); ApplySetting("miniPin"); PushSettingsSnapshot(); }
                     break;
                 case "disc": if (S.Set("miniDisc", (int)v)) { SaveSettingsSoon(); PushSettingsSnapshot(); } break;
+                case "timer": NextSleep(); break;
+                case "qmove": var qy = QueueOfNow(); if (qy != null && mini != null) qy.Queue = mini.Model.Queue; goto default; // sorted already; the page answers with its own
+                case "queue": ShowQueue(QueueOfNow()); break;
+                case "link":
+                    var lt = MiniTab(); YtmInfo ly = null; if (lt == null) return; if (IsYtm(lt)) ytm.TryGetValue(lt.Id, out ly);
+                    string link = ly != null && ly.Id.Length > 0 ? "https://music.youtube.com/watch?v=" + Uri.EscapeDataString(ly.Id) : ForClipboard(lt.Url);
+                    try { Clipboard.SetText(link); Toast("Link copied", null, null); } catch (Exception) { }
+                    break;
                 case "menu": BeginInvoke(new Action(ShowMiniMenu)); break;
                 case "back": if (x != null) BackToMusic(x.TabId); break;
                 case "volume":
@@ -291,6 +398,8 @@ namespace Sidearm
                 default: OnMediaCommand(new Dictionary<string, object> { { "a", op }, { "v", v } }); break;
             }
         }
+
+        YtmInfo QueueOfNow() { var t = MiniTab(); YtmInfo y = null; if (IsYtm(t)) ytm.TryGetValue(t.Id, out y); return y; }
 
         void BackToMusic(int tabId)
         {
@@ -325,7 +434,7 @@ namespace Sidearm
             PushYtm();
         }
 
-        static readonly string[,] MiniNames = { { "compact", "Compact" }, { "expanded", "Expanded, with lyrics" }, { "island", "Island" }, { "hud", "Arc around the crosshair" }, { "vinyl", "Record" }, { "tab", "Side tab" }, { "subs", "Subtitles" }, { "pulse", "Pulse along the edge" } };
+        static readonly string[,] MiniNames = { { "compact", "Compact" }, { "expanded", "Expanded, with lyrics" }, { "island", "Pill" }, { "hud", "Arc around the crosshair" }, { "vinyl", "Record" }, { "tab", "Side tab" }, { "subs", "Subtitles" }, { "pulse", "Pulse along the edge" } };
 
         void ShowMiniMenu()
         {
@@ -341,6 +450,17 @@ namespace Sidearm
                 MiniPick(menu.Items, "miniShow", S.miniShow, "Name and buttons", new[] { "hover", "Under the pointer", "always", "Always" });
                 if (S.miniForm == "sleeve") MiniPick(menu.Items, "miniSide", S.miniSide, "The disc looks out", new[] { "auto", "By itself, to the middle of the screen", "left", "To the left", "right", "To the right" });
                 MiniSwitch(menu.Items, "miniEdge", "Hide behind a side of the screen", S.miniEdge, null);
+            }
+            if (S.miniLook == "island")
+            {
+                menu.Items.Add(new ToolStripSeparator());
+                MiniPick(menu.Items, "pillForm", S.pillForm, "Pill", new[] { "caps", "Capsule", "line", "With the sung line", "two", "Two drops" });
+                MiniPick(menu.Items, "pillTone", S.pillTone, "Background", new[] { "cover", "The cover", "black", "Black", "mica", "Frosted glass" });
+                MiniPick(menu.Items, "pillSeek", S.pillSeek, "Winding on the closed pill", new[] { "bg", "As its filling", "line", "As a line", "rim", "Around its rim", "no", "None: dragging moves it" });
+                MiniSwitch(menu.Items, "pillBig", "Cover to the card's edges", S.pillBig, null);
+                MiniSwitch(menu.Items, "pillEdge", "Winding along the card's whole width", S.pillEdge, null);
+                MiniSwitch(menu.Items, "pillLine", "The sung line on the card", S.pillLine, null);
+                MiniSwitch(menu.Items, "pillNext", "What's next on the card", S.pillNext, null);
             }
             menu.Items.Add(new ToolStripSeparator());
             MiniSwitch(menu.Items, "miniSubs", "And subtitles", S.miniSubs, "subs");
@@ -372,7 +492,7 @@ namespace Sidearm
 
         void MiniSwitch(ToolStripItemCollection items, string setting, string text, bool on, string look)
         {
-            var it = new ToolStripMenuItem(Lang.T(text)) { Checked = on || look == S.miniLook, Enabled = look != S.miniLook };
+            var it = new ToolStripMenuItem(Lang.T(text)) { Checked = on || look == S.miniLook, Enabled = look == null || look != S.miniLook };
             it.Click += (s, e) => BeginInvoke(new Action(() => { if (S.Set(setting, !on)) { SaveSettingsSoon(); ApplySetting(setting); PushSettingsSnapshot(); } }));
             items.Add(it);
         }

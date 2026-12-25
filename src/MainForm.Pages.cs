@@ -633,6 +633,13 @@ namespace Sidearm
                 case "miniForm": case "miniWax": case "miniShow": case "miniSide": case "miniDisc": case "miniEdge":
                     if (mini != null) SetRecord(mini);
                     break;
+                case "pillForm": case "pillTone": case "pillSeek": case "pillEnd": case "pillMain": case "pillMore": case "pillBig": case "pillEdge": case "pillLine": case "pillNext": case "pillSize":
+                    if (mini != null) mini.SetPill(S.Pill());
+                    break;
+                case "back10Hotkey":
+                    RegisterBack10();
+                    if (S.back10Hotkey.Length > 0 && NowPlaying != null && !back10Ok) Toast(S.back10Hotkey + " is taken by another app", null, null);
+                    break;
                 case "miniPin":
                     foreach (var w in Minis()) w.SetPin(S.miniPin);
                     break;

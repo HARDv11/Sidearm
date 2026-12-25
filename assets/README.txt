@@ -34,8 +34,12 @@ NEW IN 1.0
                         anywhere, the wheel is the volume, right-click for eight looks (subtitles, the pulse and the
                         arc can come along with any of them), the pin keeps it over other windows, the record
                         (four forms, five kinds of vinyl, any size) turns by hand to wind the song and
-                        hides half behind the edge of the screen, ghost mode leaves only the words. For games in a window or borderless (Windows shows nothing over exclusive
-                        full screen)
+                        hides half behind the edge of the screen, ghost mode leaves only the words. For games in a window or borderless
+                        (Windows shows nothing over exclusive full screen)
+  The pill              one of the mini-player's looks: pull it sideways to wind, click it for the buttons, pull it
+                        down for the lyrics and the queue; hold it to choose its buttons. Frosted glass shows the
+                        game behind it (the pill then stays out of screenshots and recordings)
+  10 seconds back       a key of your own that works in a game: Settings -> Music
 
 NEW IN 0.9.8
   Music                 a tab you can hear keeps playing when you switch tabs or holster Sidearm: it never goes

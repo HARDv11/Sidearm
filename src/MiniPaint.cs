@@ -9,12 +9,12 @@ using System.Runtime.InteropServices;
 namespace Sidearm
 {
     /// <summary>1.0: everything the mini-player shows, and the pictures of it. No window here, so the tests can draw it.</summary>
-    internal sealed class MiniModel
+    internal sealed partial class MiniModel
     {
         public string Look = "compact";
         public bool Ghost, Over;                   // Over = the pointer is on it
         public bool Pinned = true, Turning;        // Turning = the record is in the hand
-        public float Open, PillX, PillY;           // the island: 0 closed to 1 open, and where its capsule sits in the window (at 100 %)
+        public float PillX, PillY;                 // the pill: where its closed capsule sits in the window (at 100 %)
         public int Hot = -1; public string HotOp = ""; // the zone under the pointer
         public int Volume = -1; public bool ShowVol; // shown for a moment after the wheel
         public string Hint = ""; public bool ShowHint;  // the ghost key, shown for a few seconds: it's the only way back
@@ -96,7 +96,7 @@ namespace Sidearm
             else if (m.Look == "pulse") return new Size(Math.Max(200, m.Wide), (int)Math.Round(56 * scale));
             else if (m.Ghost) { w = 440; h = 132; }
             else if (m.Look == "expanded") { w = 414; h = m.Lines.Count > 0 ? 366 : 268; }
-            else if (m.Look == "island") { w = 460; h = 172; }
+            else if (m.Look == "island") return PillWindow(m, scale);
             else { w = 436; h = 104; }
             return new Size((int)Math.Round(w * scale), (int)Math.Round(h * scale));
         }
@@ -182,6 +182,11 @@ namespace Sidearm
                     case "ghost":
                         using (var p = new GraphicsPath()) { p.AddArc(5, 4, 14, 14, 180, 180); p.AddLines(new[] { P(19, 20), P(16, 18), P(14, 20), P(12, 18), P(10, 20), P(8, 18), P(5, 20) }); p.CloseFigure(); g.DrawPath(pen, p); }
                         break;
+                    case "up": g.DrawLines(pen, new[] { P(6, 15), P(12, 9), P(18, 15) }); break;
+                    case "down": g.DrawLines(pen, new[] { P(6, 9), P(12, 15), P(18, 9) }); break;
+                    case "back10": g.DrawArc(pen, 4.5f, 5.5f, 15, 15, 285, 305); g.FillPolygon(b, new[] { P(12.6f, 1.6f), P(12.6f, 9.4f), P(6.8f, 5.5f) }); break;
+                    case "timer": g.DrawEllipse(pen, 4.5f, 6, 15, 15); g.DrawLines(pen, new[] { P(12, 9.5f), P(12, 13.5f), P(14.6f, 15.4f) }); g.DrawLine(pen, 9.5f, 2.8f, 14.5f, 2.8f); break;
+                    case "link": g.DrawArc(pen, 2.8f, 7.5f, 9, 9, 90, 180); g.DrawLine(pen, 7.3f, 7.5f, 10, 7.5f); g.DrawLine(pen, 7.3f, 16.5f, 10, 16.5f); g.DrawArc(pen, 12.2f, 7.5f, 9, 9, 270, 180); g.DrawLine(pen, 14, 7.5f, 16.7f, 7.5f); g.DrawLine(pen, 14, 16.5f, 16.7f, 16.5f); g.DrawLine(pen, 8.5f, 12, 15.5f, 12); break;
                     case "close": g.DrawLine(pen, 6, 6, 18, 18); g.DrawLine(pen, 18, 6, 6, 18); break;
                     case "more": foreach (float x in new[] { 5f, 12f, 19f }) g.FillEllipse(b, x - 2.1f, 9.9f, 4.2f, 4.2f); break;
                     case "volume": g.FillPolygon(b, new[] { P(3, 9), P(7, 9), P(12, 4.5f), P(12, 19.5f), P(7, 15), P(3, 15) }); g.DrawArc(pen, 9.5f, 8, 8, 8, -55, 110); g.DrawArc(pen, 7, 4.5f, 15, 15, -52, 104); break;
@@ -423,12 +428,12 @@ namespace Sidearm
                 default:
                     if (m.Ghost) Ghosted(g, m, size, s);
                     else if (m.Look == "expanded") Expanded(g, m, z, size, s);
-                    else if (m.Look == "island") Island(g, m, z, size, s);
+                    else if (m.Look == "island") PillLook(g, m, z, size, s);
                     else Compact(g, m, z, size, s);
                     break;
             }
             see = 1;
-            if (m.ShowVol && m.Volume >= 0 && !m.Passive) Loudness(g, m, size, s);
+            if (m.ShowVol && m.Volume >= 0 && !m.Passive && m.Look != "island") Loudness(g, m, size, s);
             return z;
         }
 
@@ -560,77 +565,6 @@ namespace Sidearm
 
         static float Mix(float a, float b, float k) { return a + (b - a) * k; }
         static RectangleF Mix(RectangleF a, RectangleF b, float k) { return new RectangleF(Mix(a.X, b.X, k), Mix(a.Y, b.Y, k), Mix(a.Width, b.Width, k), Mix(a.Height, b.Height, k)); }
-
-        /// <summary>The island's closed capsule, at 100 %.</summary>
-        public static readonly SizeF Pill = new SizeF(264, 42);
-
-        /// <summary>The window always has the open island's size and everything around the capsule is empty (clicks fall through),
-        /// so opening is only a picture growing: a window that changed its size under the pointer jumped.</summary>
-        static void Island(Graphics g, MiniModel m, List<MiniZone> z, Size size, float s)
-        {
-            float k = Math.Max(0, Math.Min(1, m.Open)); k = 1 - (1 - k) * (1 - k) * (1 - k); // quick, then settling
-            var shut = new RectangleF(m.PillX * s + s, m.PillY * s + s, Pill.Width * s - 2 * s, Pill.Height * s - 2 * s);
-            if (k <= 0)
-            {
-                Layer(g, z, "pill" + SongKey(m), Rectangle.Ceiling(RectangleF.Inflate(shut, 2 * s, 2 * s)), 1, (d, dz) => { IslandBody(d, m, shut, 0, s); Text(d, m.Title, 't', 14.5f * s, FontStyle.Regular, W, new RectangleF(shut.X + 44 * s, shut.Y, Pill.Width * s - 86 * s, shut.Height)); });
-                Bars(g, m, shut.Right - 32 * s, shut.Y + shut.Height / 2, 18 * s, s, 3);
-                return;
-            }
-            var r = Mix(shut, new RectangleF(s, s, size.Width - 2 * s, size.Height - 2 * s), k);
-            IslandBody(g, m, r, k, s);
-            if (k >= 1) { IslandOpen(g, m, z, size, s); return; }
-            // on the way: the two faces as ready pictures, one fading into the other
-            var clip = g.Save(); g.SetClip(r);
-            see = Math.Max(0, 1 - k * 2.2f);
-            if (see > 0.02f)
-            {
-                var face = Rectangle.Ceiling(new RectangleF(r.X + 44 * s, r.Y + r.Height / 2 - 14 * s, Pill.Width * s - 86 * s, 28 * s));
-                Layer(g, z, "name" + m.Title, new Rectangle(0, 0, face.Width, face.Height), see, (d, dz) => Text(d, m.Title, 't', 14.5f * s, FontStyle.Regular, W, new RectangleF(0, 0, face.Width, face.Height)), face.Location);
-                Bars(g, m, r.Right - 32 * s, r.Y + r.Height / 2, 18 * s, s, 3);
-            }
-            float up = Math.Max(0, (k - 0.5f) * 2); see = 1;
-            if (up > 0.02f) Layer(g, z, "open" + SongKey(m) + (int)m.Pos + m.LineAt + m.Over, new Rectangle(0, 0, size.Width, size.Height), up, (d, dz) => IslandOpen(d, m, dz, size, s));
-            g.Restore(clip);
-        }
-
-        /// <summary>The black shape and the cover in it, at any moment of the opening.</summary>
-        static void IslandBody(Graphics g, MiniModel m, RectangleF r, float k, float s)
-        {
-            using (var p = Round(r, Mix(r.Height / 2, 28 * s, k)))
-            {
-                using (var b = new SolidBrush(Color.FromArgb(5, 5, 6))) g.FillPath(b, p);
-                if (m.Cover != null && k > 0.02f)
-                {
-                    // open, the cover's own light comes up behind it
-                    float q = Math.Max(r.Width, r.Height) / 40f;
-                    using (var b = new TextureBrush(Soft(m.Cover), WrapMode.TileFlipXY)) { b.TranslateTransform(r.X + r.Width / 2 - 20 * q, r.Y + r.Height / 2 - 20 * q); b.ScaleTransform(q, q); g.FillPath(b, p); }
-                    using (var b = new SolidBrush(Color.FromArgb((int)(255 * (1 - k * 0.62f)), 5, 5, 6))) g.FillPath(b, p);
-                }
-                using (var pen = new Pen(Color.FromArgb(34, W), Math.Max(1, s))) g.DrawPath(pen, p);
-            }
-            Cover(g, m, Mix(new RectangleF(r.X + 5 * s, r.Y + 5 * s, 30 * s, 30 * s), new RectangleF(r.X + 15 * s, r.Y + 14 * s, 76 * s, 76 * s), k), Mix(15, 13, k) * s, 76 * s);
-        }
-
-        /// <summary>The open island's words and buttons.</summary>
-        static void IslandOpen(Graphics g, MiniModel m, List<MiniZone> z, Size size, float s)
-        {
-            float x = 106 * s, w = size.Width - 176 * s;
-            z.Add(new MiniZone { R = new RectangleF(16 * s, 15 * s, 76 * s, 76 * s), Op = "back", Tip = "Back to Sidearm" });
-            Text(g, m.Title, 't', 18 * s, FontStyle.Bold, W, new RectangleF(x, 16 * s, w, 24 * s));
-            Text(g, m.Artist, 't', 14.5f * s, FontStyle.Regular, Soft1, new RectangleF(x, 41 * s, w, 20 * s));
-            Text(g, m.Line(m.LineAt), 't', 14.5f * s, FontStyle.Italic, W, new RectangleF(x, 68 * s, size.Width - 124 * s, 20 * s));
-            PinButton(g, m, z, size.Width - 56 * s, 27 * s, 28 * s, s);
-            Button(g, m, z, "menu", "more", "Looks and more", size.Width - 27 * s, 27 * s, 28 * s, 16 * s, false, W);
-            Text(g, Time(m.Pos), 'l', 13 * s, FontStyle.Regular, Soft1, new RectangleF(18 * s, 99 * s, 50 * s, 18 * s));
-            Text(g, Time(m.Dur), 'l', 13 * s, FontStyle.Regular, Soft1, new RectangleF(size.Width - 68 * s, 99 * s, 50 * s, 18 * s), StringAlignment.Far);
-            var bar = new RectangleF(68 * s, 106 * s, size.Width - 136 * s, 5 * s);
-            Bar(g, m, bar, m.C1, Color.FromArgb(56, W), m.Over);
-            z.Add(new MiniZone { R = new RectangleF(bar.X, 97 * s, bar.Width, 22 * s), Op = "seek", Tip = "" });
-            float mid = size.Width / 2f, y = 141 * s;
-            Button(g, m, z, "prev", "prev", "Previous", mid - 58 * s, y, 40 * s, 21 * s, false, m.CanPrev ? W : Off);
-            Button(g, m, z, "toggle", m.Playing ? "pause" : "play", "Play or pause", mid, y, 44 * s, 20 * s, true, W);
-            Button(g, m, z, "next", "next", "Next", mid + 58 * s, y, 40 * s, 21 * s, false, m.CanNext ? W : Off);
-        }
 
         /// <summary>Two brackets around the game's crosshair, like a sight: the song on the left, the volume on the right. Up for a
         /// few seconds when the song changes, with its name under them; the middle stays clear.</summary>

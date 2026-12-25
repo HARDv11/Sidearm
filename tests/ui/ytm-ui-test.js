@@ -104,6 +104,9 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="226" height="226">
   await p.evaluate(() => { __shell({ t: 'media-cmd', a: 'like' }); __shell({ t: 'media-cmd', a: 'repeat' }); });
   await p.waitForTimeout(700);
   const st2 = (await posted(p, 'ytm-state')).pop(); ok('like and repeat from the mini-player', st2.like && st2.repeat === 'ALL', st2);
+  ok('no queue until it is asked for', (await posted(p, 'ytm-queue')).length === 0);
+  await p.evaluate(() => __shell({ t: 'ytm', queue: true })); await p.waitForTimeout(700);
+  const q1 = (await posted(p, 'ytm-queue')).pop(); ok('the queue for the pill, with covers', q1 && q1.items.length === SONGS.length && q1.items[0][0] === 'Ранковий туман' && q1.items[0][3] === true && /^https:/.test(q1.items[1][2]), q1);
   await p.evaluate(() => { const n = [...__root.querySelectorAll('*')].filter(x => x.children.length === 0 && x.textContent === 'Не гаси, не гаси це світло')[0]; (n.closest('button') || n).click(); });
   await p.waitForTimeout(150);
   const w1 = await p.evaluate(() => where()); ok('a click on a line goes there', w1.t > 92 && w1.t < 95, w1);

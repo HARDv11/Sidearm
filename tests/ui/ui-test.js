@@ -115,18 +115,27 @@ const results = {};
     gestureLeft: 'back', gestureRight: 'forward', gestureUp: 'top', gestureDown: 'close', gestureUpDown: 'reload', gestureDownRight: 'home', gestureDownLeft: 'newTab',
     gestureCircle: 'shot', gestureCircleBack: 'draw', gestureSquare: 'popPage', gestureTriangle: 'reader', gestureCheck: 'send', gestureZ: 'ghost', gestureZigzag: 'mute',
     myGestures: JSON.stringify([{ name: LANG === 'uk' ? 'Блискавка' : 'Lightning', action: 'raven', pts: require('../../ui/shapes.js').normalize([[60, 0], [20, 50], [50, 50], [10, 100]]) }]),
-    joystick: true, joystickSpeed: 6, joystickKey: 'Alt+J', shotFolder: '', downloadFolder: '', selectColor: '' };
+    joystick: true, joystickSpeed: 6, joystickKey: 'Alt+J', shotFolder: '', downloadFolder: '', selectColor: '',
+    ytmLook: 'shell', miniLook: 'island', pillForm: 'line', pillTone: 'mica', pillSeek: 'bg', pillEnd: 'back10,eq', pillBig: true, pillEdge: false, pillLine: false, pillNext: true, pillSize: 100, back10Hotkey: '' };
   await s.evaluate(S => window.__deliver({ t: 'settings', s: S, version: '0.6.2 · Loadout', filters: 'uBlock Origin Lite: On: uBlock Origin Lite 2026.1012.1545',
     ublock: 'On: uBlock Origin Lite 2026.1012.1545', ublockOn: true, quickKeyOk: true, rates: 'NBU · 16.10.2026 · 43 currencies', wiki: 'Not installed', sites: {}, browser: { name: 'Zen', choice: 'auto' },
     update: { current: '0.8.0', latest: '0.8.1', title: 'Sidearm 0.8.1 · Resupply', notes: 'Fixed: the quick bar on two monitors.\nNew: a bigger notes box.', status: 'Sidearm 0.8.1 is out', can: true },
     folders: { shots: 'Pictures\\Sidearm', downloads: 'Downloads\\<site>' }, drawings: 7 }), S);
   await s.waitForTimeout(200);
-  for (const id of ['general', 'quick', 'look', 'pages', 'search', 'translate', 'gestures', 'shots', 'feel']) {
+  for (const id of ['general', 'quick', 'look', 'pages', 'search', 'translate', 'gestures', 'shots', 'feel', 'music']) {
     await s.evaluate(id => document.getElementById(id).scrollIntoView(), id);
     await s.waitForTimeout(80);
     const box = await s.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return { y: r.top, h: r.height }; }, id);
     await s.screenshot({ path: OUT + 'settings-' + id + '-' + LANG + '.png', clip: { x: 0, y: Math.max(0, box.y - 10), width: 900, height: Math.min(880, box.h + 20) } });
   }
+
+  // the pill's rows, and the key that may be left out
+  const sent = () => s.evaluate(() => window.__posted.filter(m => m && /^(pillEnd|back10Hotkey)$/.test(m.name || m.key)).map(m => m.value));
+  const k10 = s.locator('[data-hotkey=back10Hotkey]'), none = await k10.textContent();
+  await s.click('[data-multi=pillEnd] [data-v=time]'); await k10.click(); await s.keyboard.press('Alt+z'); const set10 = await k10.textContent();
+  await k10.click(); await s.keyboard.press('Backspace');
+  results.pill = { none, set10, cleared: await k10.textContent(), sent: await sent() };
+  if (none !== results.pill.cleared || set10 !== 'Alt + Z' || JSON.stringify(results.pill.sent) !== '["eq,time","Alt+Z",""]') errors.push('pill settings: ' + JSON.stringify(results.pill));
 
   // ── 4. page script: in-place translation and video ──
   const w = await ctx.newPage(); w.on('pageerror', e => errors.push('inject: ' + e.message));
