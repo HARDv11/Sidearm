@@ -1202,7 +1202,7 @@ window.SIDEARM_UK = {
 "Two lines": "Два рядки",
 "Along the edge of the screen": "Уздовж краю екрана",
 "Frosted glass shows the game behind it, blurred. Then the player stays out of screenshots and recordings.": "Матове скло показує розмиту гру позаду. Тоді плеєр не потрапляє на знімки й записи екрана.",
-"Winding on the strip": "Перемотка на смужці",
+"Winding on the strip": "Мотання на смужці",
 "On one line, two lines and along the edge.": "Для одного рядка, двох рядків і вздовж краю.",
 "As a wave": "Хвилею",
 "What it says": "Що на ній написано",
