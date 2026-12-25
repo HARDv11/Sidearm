@@ -91,7 +91,7 @@ namespace Sidearm
                 if (cut >= 0) shapesJs = shapesJs.Substring(0, cut);
             }
             catch (Exception ex) { Log.Error("shapes.js", ex); }
-            try { ytmJs = File.ReadAllText(Path.Combine(Program.UiDir, "ytm.js")).Replace("/*SIDEARM_YTM_SHELL*/", File.ReadAllText(Path.Combine(Program.UiDir, "ytm-shell.js"))); } // 1.0: YouTube Music's looks
+            try { ytmJs = File.ReadAllText(Path.Combine(Program.UiDir, "ytm.js")).Replace("/*SIDEARM_YTM_ROOMS*/", File.ReadAllText(Path.Combine(Program.UiDir, "ytm-rooms.js"))).Replace("/*SIDEARM_YTM_SHELL*/", File.ReadAllText(Path.Combine(Program.UiDir, "ytm-shell.js"))); } // 1.0: YouTube Music's looks
             catch (Exception ex) { Log.Error("ytm.js", ex); }
             try { injectJs = File.ReadAllText(Path.Combine(Program.UiDir, "inject.js")); }
             catch (Exception ex) { Log.Error("Could not read ui\\inject.js", ex); }

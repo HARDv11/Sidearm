@@ -9,6 +9,7 @@ a mirrored Э э and Г г with an upturn (tools/jost_uk.py). The modified files
 
 NV_Bitter: Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro)
 NV_Jost: Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
+Caveat (Caveat.ttf, unchanged): Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 Sourcerer: Source Serif 4 (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
 Sourcerer (c) 2026 Nico Verbruggen (https://github.com/nicoverbruggen/sourcerer)
 

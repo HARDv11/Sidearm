@@ -16,7 +16,7 @@ function script(look0) {
     dict: LANG === 'uk' ? win.SIDEARM_UK.page : null, fontBase: 'https://music.youtube.com/fonts/', ytmLook: look, ytmShell: { form: form || 'cover', hide: false }, motion: 'full', miniOn: false };
   return fs.readFileSync(path.join(UI, 'inject.js'), 'utf8')
     .replace('function L(s) {', 'function L(s) { if (CFG.dict && !CFG.dict[s]) (window.__missing = window.__missing || {})[s] = 1;')
-    .replace('/*SIDEARM_CFG*/{}', () => JSON.stringify(conf)).replace('/*SIDEARM_SHAPES*/', () => shapes).replace('/*SIDEARM_YTM*/', () => fs.readFileSync(path.join(UI, 'ytm.js'), 'utf8').replace('/*SIDEARM_YTM_SHELL*/', () => fs.readFileSync(path.join(UI, 'ytm-shell.js'), 'utf8')));
+    .replace('/*SIDEARM_CFG*/{}', () => JSON.stringify(conf)).replace('/*SIDEARM_SHAPES*/', () => shapes).replace('/*SIDEARM_YTM*/', () => fs.readFileSync(path.join(UI, 'ytm.js'), 'utf8').replace('/*SIDEARM_YTM_ROOMS*/', () => fs.readFileSync(path.join(UI, 'ytm-rooms.js'), 'utf8')).replace('/*SIDEARM_YTM_SHELL*/', () => fs.readFileSync(path.join(UI, 'ytm-shell.js'), 'utf8')));
 }
 const stub = `(() => { const L = []; window.__posted = []; window.__shell = d => L.forEach(f => f({ data: d }));
   window.chrome = { webview: { postMessage: m => window.__posted.push(m.m || m), addEventListener: (t, f) => L.push(f) } };
