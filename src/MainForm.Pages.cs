@@ -633,6 +633,12 @@ namespace Sidearm
                 case "miniForm": case "miniWax": case "miniShow": case "miniSide": case "miniDisc": case "miniEdge":
                     if (mini != null) SetRecord(mini);
                     break;
+                case "subsForm": case "subsTone": case "subsInk": case "subsFont": case "subsAlign": case "subsRows": case "subsFill": case "subsTr": case "subsGap": case "subsMain": case "subsSize":
+                    MiniPlayer sw; if (miniExtras.TryGetValue("subs", out sw)) sw.SetPill(S.Style("subs"));
+                    if (mini != null && mini.Model.Look == "subs") mini.SetPill(S.Style("subs"));
+                    if (key == "subsTr") UpdateMini();
+                    break;
+                case "subsHit": if (mini != null && S.miniLook == "subs") SetMiniGhost(S.subsHit == "game", true); break;
                 case "pillForm": case "pillTone": case "pillSeek": case "pillEnd": case "pillMain": case "pillMore": case "pillBig": case "pillEdge": case "pillLine": case "pillNext": case "pillSize":
                 case "casForm": case "casShell": case "casLabel": case "casWin": case "casDarkKeys": case "casSound": case "casMain": case "casSize":
                 case "stripForm": case "stripTone": case "stripSeek": case "stripText": case "stripRound": case "stripTime": case "stripThin": case "stripMain": case "stripMore": case "stripWide": case "stripSize":

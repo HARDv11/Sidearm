@@ -27,9 +27,9 @@
 
   // ───────────── fill the page from the shell's snapshot ─────────────
 
-  // rows that only matter for one choice: data-when="setting=value"
+  // rows that only matter for one choice: data-when="setting=value", or any of several with | between them
   function fitRows() {
-    document.querySelectorAll('[data-when]').forEach(function (row) { var w = row.getAttribute('data-when').split('='); row.hidden = S[w[0]] !== w[1]; });
+    document.querySelectorAll('[data-when]').forEach(function (row) { row.hidden = !row.getAttribute('data-when').split('|').some(function (one) { var w = one.split('='); return String(S[w[0]]) === w[1]; }); });
   }
 
   function render(m) {

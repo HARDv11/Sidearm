@@ -1278,6 +1278,7 @@ function ytmSkin() {
     cmd: function (a, v) {
       if (a === 'like') like(); else if (a === 'shuffle') shuffle(); else if (a === 'repeat') repeat();
       else if (a === 'qplay') { var qi = queue()[v]; if (qi) playItem(qi); } else if (a === 'qmove') { queueSent = ''; moveItem(Math.floor(v / 1000), v % 1000); }
+      else if (a === 'lyrshift' && typeof v === 'number') { offset = Math.round(clamp(offset + v, -8, 8) * 10) / 10; sendLyrics(); if (view && view.lyrics) view.lyrics(); tick(); }
       else if (a === 'next' && bar) next(); else if (a === 'prev' && bar) prev();
       else if (a === 'volume' && player && typeof v === 'number') { setVolume(v); mediaReport(true); }
       else return false;

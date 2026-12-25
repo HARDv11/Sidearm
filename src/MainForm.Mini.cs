@@ -23,7 +23,7 @@ namespace Sidearm
         bool miniOn, miniGhost;
         string miniArt = "";
         // what YouTube Music last said about its song, by tab
-        sealed class YtmInfo { public string Id = "", LyricsId = ""; public List<MiniSong> Queue = new List<MiniSong>(); public bool Like; public string Repeat = "NONE", Next = ""; public double Offset; public List<KeyValuePair<double, string>> Lines = new List<KeyValuePair<double, string>>(); }
+        sealed class YtmInfo { public string Id = "", LyricsId = ""; public List<MiniSong> Queue = new List<MiniSong>(); public bool Like; public string Repeat = "NONE", Next = ""; public double Offset; public string TransFor = ""; public List<string> Trans; public List<KeyValuePair<double, string>> Lines = new List<KeyValuePair<double, string>>(); }
         readonly Dictionary<int, YtmInfo> ytm = new Dictionary<int, YtmInfo>();
         bool ytmLogged;
 
@@ -33,7 +33,9 @@ namespace Sidearm
 
         bool miniByHolster;
         /// <summary>The ghost key also belongs to a mini-player that can be clicked: ghosted, it has no other way back.</summary>
-        bool MiniCanGhost { get { return mini != null && mini.Visible && S.miniLook != "hud" && S.miniLook != "subs" && S.miniLook != "pulse"; } }
+        bool MiniCanGhost { get { return mini != null && mini.Visible && S.miniLook != "hud" && S.miniLook != "pulse"; } }
+        /// <summary>Subtitles that were told to leave every click to the game: a ghost from the start, and the ghost key brings their buttons.</summary>
+        bool GhostSubs { get { return S.miniLook == "subs" && S.subsHit == "game"; } }
 
         /// <summary>"Comes up by itself": on the holster with music playing, and away again on the draw.</summary>
         void MiniFollowsHolster(bool holstered)
@@ -43,7 +45,7 @@ namespace Sidearm
             else if (miniByHolster) { miniByHolster = false; SetMini(false); }
         }
 
-        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas") }; }
+        object YtmConfig() { return new { t = "ytm", look = S.ytmLook, motion = MotionLevel, mini = miniOn, levels = MiniWantsLevels, queue = miniOn && (S.miniLook == "island" || S.miniLook == "strip" || S.miniLook == "ear" || S.miniLook == "cas" || S.miniLook == "subs") }; }
 
         /// <summary>Every open YouTube Music tab: the look, and whether the mini-player needs its lyrics and loudness.</summary>
         void PushYtm() { foreach (var t in EveryTab.Where(IsYtm).ToList()) if (t.View != null) PostToContent(t, YtmConfig()); }
@@ -214,6 +216,27 @@ namespace Sidearm
             catch (Exception ex) { Log.Error("Lyrics translation", ex); }
         }
 
+        /// <summary>The subtitles' own translation, once a song and only when it's asked for; a line that needs none stays empty.</summary>
+        async void TranslateSubs(YtmInfo y)
+        {
+            if (!S.subsTr || S.subsForm == "word" || !(S.miniLook == "subs" || S.miniSubs) || y.Lines.Count == 0 || y.TransFor == y.LyricsId) return;
+            try
+            {
+                string id = y.LyricsId; y.TransFor = id; y.Trans = null; var lines = y.Lines.Select(l => l.Value).ToList(); var all = new List<string>();
+                if (lyricBatchDay != DateTime.UtcNow.Date) { lyricBatchDay = DateTime.UtcNow.Date; lyricBatches = 0; }
+                for (int i = 0; i < lines.Count; i += 50)
+                {
+                    if (++lyricBatches > 600) return;
+                    var some = lines.Skip(i).Take(50).ToList(); var done = await Lookup.TranslateBatch(some.Select(t => t.Length > 0 ? t : "\u266A").ToList(), S.translateTo);
+                    if (y.LyricsId != id) return;
+                    if (done == null || done.Count != some.Count) { Log.Info("Subtitles: no translation came"); return; }
+                    all.AddRange(done.Select((t, k) => some[k].Length == 0 || string.Equals((t ?? "").Trim(), some[k], StringComparison.OrdinalIgnoreCase) ? "" : t.Trim()));
+                }
+                y.Trans = all; UpdateMini();
+            }
+            catch (Exception ex) { Log.Error("Subtitles' translation", ex); }
+        }
+
         // ───────────── the window ─────────────
 
         void ToggleMini() { SetMini(!miniOn); }
@@ -262,6 +285,7 @@ namespace Sidearm
                 var x = NowPlaying;
                 if (x == null) { if (mini != null && mini.Visible) { foreach (var w in Minis()) w.Hide(); if (!Visible) RegisterGhostHotkey(AnyFloatShown()); } return; }
                 if (miniMeter == null) miniMeter = new AudioMeter(WebViewPids);
+                bool born = false;
                 if (mini == null)
                 {
                     mini = NewMini(Screen.FromControl(this).Bounds);
@@ -273,7 +297,7 @@ namespace Sidearm
                         string look = mini.Model.Look; if (what == "size") S.Set((look == "island" ? "pill" : look) + "Size", p.Size); else if (what == "wide") S.Set("stripWide", p.Wide); else S.SetRows(look, string.Join(",", p.Main), string.Join(",", p.More));
                         SaveSettingsSoon(); PushSettingsSnapshot();
                     };
-                    mini.SetLook(S.miniLook, false);
+                    mini.SetLook(S.miniLook, false); born = true;
                 }
                 foreach (var look in new[] { "subs", "pulse", "hud" })
                 {
@@ -283,7 +307,7 @@ namespace Sidearm
                     {
                         miniExtras[look] = w = NewMini(mini.Area);
                         w.Model.Cover = mini.Model.Cover; w.Model.C1 = mini.Model.C1; w.Model.C2 = mini.Model.C2; w.Model.C3 = mini.Model.C3;
-                        w.SetLook(look, false);
+                        w.Model.Aside = true; w.SetLook(look, false);
                     }
                 }
                 var tab = EveryTab.FirstOrDefault(t => t.Id == x.TabId);
@@ -293,17 +317,19 @@ namespace Sidearm
                 // the words of the song before mustn't show under this one: both ids have to agree
                 bool same = y != null && y.LyricsId.Length > 0 && (y.Id.Length == 0 || y.Id == y.LyricsId);
                 if (x.Art != miniArt) { miniArt = x.Art; LoadMiniCover(x.Art); }
+                if (same) TranslateSubs(y);
                 foreach (var w in Minis())
                 {
                     w.Motion = MotionLevel; w.Model.Hint = S.ghostHotkey;
                     w.Model.Lines = same ? y.Lines : new List<KeyValuePair<double, string>>();
-                    w.Model.Offset = same ? y.Offset : 0;
+                    w.Model.Offset = same ? y.Offset : 0; w.Model.Trans = same && S.subsTr && y.Trans != null && y.TransFor == y.LyricsId && y.Trans.Count == y.Lines.Count ? y.Trans : null;
                     w.Model.Like = y != null && y.Like; w.Model.Repeat = y != null ? y.Repeat : "NONE"; w.Model.Next = y != null ? y.Next : "";
                     w.Model.Sleep = musicSleepMin;
                     if (w == mini) { var q = y != null ? y.Queue : null; if (q != w.Model.Queue && !(q == null && w.Model.Queue.Count == 0)) ShowQueue(y); }
                     w.SetSong(x, music);
                     if (!w.Visible) { w.Show(); if (w == mini && !Visible) RegisterGhostHotkey(AnyFloatShown()); }
                 }
+                if (born && GhostSubs) SetMiniGhost(true, false);
             }
             catch (Exception ex) { Log.Error("Mini-player", ex); }
         }
@@ -432,7 +458,7 @@ namespace Sidearm
             }
             miniGhost = on;
             mini.SetLook(S.miniLook, on);
-            if (on && gameWindow != IntPtr.Zero && !Visible) Native.SetForegroundWindow(gameWindow);
+            if (on && tell && gameWindow != IntPtr.Zero && !Visible) Native.SetForegroundWindow(gameWindow);
             PushYtm();
         }
 
@@ -463,6 +489,20 @@ namespace Sidearm
                 MiniSwitch(menu.Items, "pillEdge", "Winding along the card's whole width", S.pillEdge, null);
                 MiniSwitch(menu.Items, "pillLine", "The sung line on the card", S.pillLine, null);
                 MiniSwitch(menu.Items, "pillNext", "What's next on the card", S.pillNext, null);
+            }
+            if (S.miniLook == "subs" || S.miniSubs)
+            {
+                menu.Items.Add(new ToolStripSeparator());
+                MiniPick(menu.Items, "subsForm", S.subsForm, "Subtitles", new[] { "col", "Flowing column", "kar", "Karaoke", "word", "Word by word", "tit", "Film credits", "one", "One line, as in films" });
+                MiniPick(menu.Items, "subsTone", S.subsTone, "Readable over the game", new[] { "sh", "A shadow", "dark", "A dark plate", "mica", "Frosted glass", "neon", "Neon" });
+                MiniPick(menu.Items, "subsInk", S.subsInk, "Color of the words", new[] { "white", "White", "cover", "The cover's color" });
+                MiniPick(menu.Items, "subsFont", S.subsFont, "Font", new[] { "bitter", "Bitter", "jost", "Jost" });
+                if (S.subsForm != "tit") MiniPick(menu.Items, "subsAlign", S.subsAlign, "Side", new[] { "start", "Left", "center", "Middle", "end", "Right" });
+                if (S.subsForm == "col") MiniPick(menu.Items, "subsRows", S.subsRows.ToString(), "Rows in sight", new[] { "3", "3", "5", "5", "7", "7" });
+                MiniPick(menu.Items, "subsGap", S.subsGap, "While nobody sings", new[] { "dots", "Dots until the words", "name", "The song's name", "no", "Nothing" });
+                if (S.subsForm != "word") MiniSwitch(menu.Items, "subsFill", "The words light up as they're sung", S.subsFill, null);
+                if (S.subsForm != "word") MiniSwitch(menu.Items, "subsTr", "With a translation", S.subsTr, null);
+                if (S.miniLook == "subs") MiniSwitch2(menu.Items, "subsHit", "Clicks go to the game", S.subsHit == "game", "game", "me");
             }
             if (S.miniLook == "cas")
             {
@@ -534,6 +574,14 @@ namespace Sidearm
             items.Add(it);
         }
 
+        /// <summary>A setting of two words, as a switch.</summary>
+        void MiniSwitch2(ToolStripItemCollection items, string setting, string text, bool on, string yes, string no)
+        {
+            var it = new ToolStripMenuItem(Lang.T(text)) { Checked = on };
+            it.Click += (s, e) => BeginInvoke(new Action(() => { if (S.Set(setting, on ? no : yes)) { SaveSettingsSoon(); ApplySetting(setting); PushSettingsSnapshot(); } }));
+            items.Add(it);
+        }
+
         void FillMiniLooks(ToolStripItemCollection items)
         {
             for (int i = 0; i < MiniNames.GetLength(0); i++)
@@ -558,6 +606,7 @@ namespace Sidearm
             miniGhost = false;
             if (mini != null) { mini.SetLook(S.miniLook, false); UpdateMini(); }
             if (!Visible) RegisterGhostHotkey(AnyFloatShown());
+            if (GhostSubs) SetMiniGhost(true, false);
             PushYtm();
         }
     }

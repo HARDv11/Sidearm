@@ -91,7 +91,7 @@ namespace Sidearm
             if (grab != "vol") Model.Volume = x.Volume;
             // just wound: the page may still report the old moment for a second, which made the line jump back
             double told = x.Pos + (x.Playing ? (DateTime.UtcNow - x.At).TotalSeconds * x.Rate : 0); Now();
-            bool inHand = !other && (grab == "seek" || grab == "wind" || Model.Turning || down == "seek" || down == "arm"); // the hand decides until it lets go
+            bool inHand = !other && (grab == "seek" || grab == "wind" || grab == "lines" || Model.Turning || down == "seek" || down == "arm"); // the hand decides until it lets go
             if (!inHand && (other || DateTime.UtcNow > seekHold || Math.Abs(told - Model.Pos) < 2.5)) { posBase = x.Pos; posAt = x.At; rate = x.Rate; if (other) seekHold = DateTime.MinValue; }
             else { posBase = Model.Pos; posAt = DateTime.UtcNow; }
             if (other) { songAt = DateTime.UtcNow; Model.FlipX = 0; dropAt = DateTime.UtcNow; }
@@ -104,8 +104,9 @@ namespace Sidearm
         {
             Model.Look = Array.IndexOf(MiniPaint.Looks, look) >= 0 ? look : "compact";
             if (Model.Steps && Styles != null) Model.Pill = Styles(look);
+            Model.Shown = -9; if (Model.Look == "subs") Model.Tab = "queue"; // the card holds only the queue
             Model.Pull = Model.FromW = -1; Model.HideK = Model.WideK = Model.Past = Model.FlipX = 0; idleAt = DateTime.UtcNow.AddSeconds(3);
-            Model.Ghost = ghost; if (ghost) Model.Over = false; Model.Hot = -1; Model.HotOp = ""; Model.Ph = Model.PhWas = 0; Model.PillK = 1; Model.Edit = Model.VolOpen = false; Model.Drag = Model.Bub = ""; grab = ""; Hidden(IsPill && Model.Pill.Tone == "mica"); Model.Turning = false; Model.SizeFrom = 0; down = null;
+            Model.Ghost = ghost; if (ghost) Model.Over = false; Model.Hot = -1; Model.HotOp = ""; Model.Ph = Model.PhWas = 0; Model.PillK = 1; Model.Edit = Model.VolOpen = false; Model.Drag = Model.Bub = ""; grab = ""; Hidden(Frosted); Model.Turning = false; Model.SizeFrom = 0; down = null;
             hudUntil = DateTime.UtcNow.AddSeconds(4); // so picking the arc shows it at once
             Apply();
         }
@@ -152,7 +153,8 @@ namespace Sidearm
                 int x, y;
                 if (c <= 0 || k < c || part.Substring(0, c) != look || !int.TryParse(part.Substring(c + 1, k - c - 1), out x) || !int.TryParse(part.Substring(k + 1), out y)) continue;
                 if (look == "tab") x = p.X; // stays on its edge
-                if (look == "hud" || look == "pulse" || look == "subs") continue;
+                if (look == "hud" || look == "pulse") continue;
+                if (look == "subs") { x -= size.Width / 2; y -= size.Height / 2; } // kept by their middle: they grow and shrink around it
                 // kept relative to the screen, and always reachable
                 p = new Point(Math.Max(area.X, Math.Min(area.Right - size.Width, area.X + x)), Math.Max(area.Y, Math.Min(area.Bottom - size.Height, area.Y + y)));
             }
@@ -249,7 +251,7 @@ namespace Sidearm
         {
             bool still = Motion != "full";
             int ms = 250; // a clock and a line of text need no more
-            if (Model.Look == "subs" && !still) ms = 50;
+            if (Model.Look == "subs" && !still) ms = MiniPaint.Flowing(Model) ? 30 : 45;
             else if (Model.Look == "vinyl" && (!still || Model.Turning)) ms = Model.Turning ? 15 : 30; // Windows' timers step in 15.6 ms: 33 was really 47
             else if (Model.Look == "pulse") ms = 30;
             else if (Flows) ms = Model.Pill.Form == "kar" ? 50 : 40;
@@ -263,7 +265,7 @@ namespace Sidearm
             timer.Interval = ms;
             bool hud = Model.Look == "hud" && DateTime.UtcNow < hudUntil.AddMilliseconds(200);
             bool was = timer.Enabled;
-            timer.Enabled = Visible && (Model.Playing && Model.Look != "hud" || hud || PillMoves || RecordMoves || IsPill && (Model.Ph > 0 || Model.Bub.Length > 0 || Model.Pill.Tone == "mica" || Idles && Model.HideK < 1 || Model.FlipX != 0) || Model.Look == "pulse" && Model.Level > 0.01 || DateTime.UtcNow < volUntil.AddMilliseconds(300));
+            timer.Enabled = Visible && (Model.Playing && Model.Look != "hud" || hud || PillMoves || RecordMoves || IsPill && (Model.Ph > 0 || Model.Bub.Length > 0 || Model.Pill.Tone == "mica" || Idles && Model.HideK < 1 || Model.FlipX != 0) || SubsMove || Model.Look == "pulse" && Model.Level > 0.01 || DateTime.UtcNow < volUntil.AddMilliseconds(300));
             if (timer.Enabled && !was) stepAt = DateTime.UtcNow; // the time it stood still isn't part of the movement
         }
         // the disc sliding in or out of its sleeve, the words and buttons coming or going
@@ -294,6 +296,7 @@ namespace Sidearm
                 if (left < -200) timer.Stop();
             }
             if (IsPill) PillStep(gone, now);
+            if (Model.Look == "subs") SubsStep(gone, now);
             if (Meter != null && (Model.Look == "pulse" || Model.Look == "island" || Model.Look == "strip" || Model.Look == "cas" && Model.Pill.Form == "deck")) { double v = Model.Playing ? Meter() : 0; if (v >= 0) Model.Level = v > Model.Level ? Model.Level * 0.35 + v * 0.65 : Model.Level * 0.86 + v * 0.14; }
             Model.ShowHint = Model.Ghost && Model.Hint.Length > 0 && now < hudUntil;
             Model.ShowVol = now < volUntil;
@@ -315,7 +318,7 @@ namespace Sidearm
             if (m.Look == "vinyl") return k + m.Spin.ToString("0.0") + "," + (int)(m.Frac * 400) + "," + (m.Turning ? (int)m.Pos : 0) + m.Form + m.Wax + m.Disc + m.Always + m.Dock + m.Flip + m.Up + m.SizeFrom + "," + m.Slide.ToString("0.00") + m.Show.ToString("0.00");
             if (m.Look == "hud") return k + m.Fade.ToString("0.00") + (int)m.Pos + m.Volume;
             if (m.Look == "pulse") return k + (int)(m.Level * 120);
-            if (m.Look == "subs") return k + (Motion == "full" ? (int)(m.Pos * 20) : 0);
+            if (m.Look == "subs") k += m.Pill.Key + (int)(m.Pos * (Motion == "full" ? 40 : 4)) + "," + m.Shown.ToString("0.000") + "," + m.Offset + m.BackAt + (m.Clock < 6) + (m.Trans != null ? m.Trans.GetHashCode() : 0);
             if (IsPill) k += PillKey();
             return k + (int)m.Pos;
         }
@@ -334,7 +337,7 @@ namespace Sidearm
             Model.Level = v > Model.Level ? v : Model.Level * 0.7 + v * 0.3;
         }
 
-        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); drawn = ""; stepAt = DateTime.UtcNow; keep.Enabled = Visible && Model.Pinned; if (Visible) { Place(); if (IsPill) Hidden(Model.Pill.Tone == "mica"); Pace(); if (Model.Pinned) Lift(Native.HWND_TOPMOST); } else timer.Stop(); }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); drawn = ""; stepAt = DateTime.UtcNow; keep.Enabled = Visible && Model.Pinned; if (Visible) { Place(); if (Model.Steps) Hidden(Frosted); Pace(); if (Model.Pinned) Lift(Native.HWND_TOPMOST); } else timer.Stop(); }
 
         // ───────────── the mouse ─────────────
 

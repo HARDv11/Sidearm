@@ -41,7 +41,7 @@ namespace Sidearm
         public string Line(int i) { return i >= 0 && i < Lines.Count ? (Lines[i].Value.Length > 0 ? Lines[i].Value : "\u266A") : ""; }
         public double Frac { get { return Dur > 0 ? Math.Max(0, Math.Min(1, Pos / Dur)) : 0; } }
         /// <summary>Looks that only show something: clicks always go to the game.</summary>
-        public bool Passive { get { return Look == "hud" || Look == "subs" || Look == "pulse" || Ghost; } }
+        public bool Passive { get { return Look == "hud" || Look == "pulse" || Look == "subs" && Aside || Ghost; } }
     }
 
     internal sealed class MiniZone
@@ -92,7 +92,7 @@ namespace Sidearm
             if (m.Look == "hud") { w = 460; h = 306; }
             else if (m.Look == "vinyl") return Lay(m, scale).Win;
             else if (m.Look == "tab") { w = 76; h = 386; }
-            else if (m.Look == "subs") { w = Math.Min(1180, (float)(m.Wide / scale) - 40); h = 106; }
+            else if (m.Look == "subs") return SubsWindow(m, scale);
             else if (m.Look == "pulse") return new Size(Math.Max(200, m.Wide), (int)Math.Round(56 * scale));
             else if (m.Ghost) { w = 440; h = 132; }
             else if (m.Look == "expanded") { w = 414; h = m.Lines.Count > 0 ? 366 : 268; }
@@ -183,6 +183,7 @@ namespace Sidearm
                         using (var p = new GraphicsPath()) { p.AddArc(5, 4, 14, 14, 180, 180); p.AddLines(new[] { P(19, 20), P(16, 18), P(14, 20), P(12, 18), P(10, 20), P(8, 18), P(5, 20) }); p.CloseFigure(); g.DrawPath(pen, p); }
                         break;
                     case "flip": g.FillPolygon(b, new[] { P(12, 4), P(20, 13.5f), P(4, 13.5f) }); g.FillRectangle(b, 4, 16.5f, 16, 3); break;
+                    case "list": foreach (float y in new[] { 6f, 12f, 18f }) { g.FillEllipse(b, 2.8f, y - 1.3f, 2.6f, 2.6f); g.DrawLine(pen, 9, y, 20, y); } break;
                     case "up": g.DrawLines(pen, new[] { P(6, 15), P(12, 9), P(18, 15) }); break;
                     case "down": g.DrawLines(pen, new[] { P(6, 9), P(12, 15), P(18, 9) }); break;
                     case "back10": g.DrawArc(pen, 4.5f, 5.5f, 15, 15, 285, 305); g.FillPolygon(b, new[] { P(12.6f, 1.6f), P(12.6f, 9.4f), P(6.8f, 5.5f) }); break;
@@ -424,7 +425,7 @@ namespace Sidearm
                 case "hud": Hud(g, m, size, s); break;
                 case "vinyl": Vinyl(g, m, z, size, s); break;
                 case "tab": SideTab(g, m, z, size, s); break;
-                case "subs": Subs(g, m, size, s); break;
+                case "subs": SubsLook(g, m, z, size, s); break;
                 case "pulse": Pulse(g, m, size); break;
                 default:
                     if (m.Ghost) Ghosted(g, m, size, s);
@@ -614,32 +615,6 @@ namespace Sidearm
             g.Restore(st);
             Button(g, m, z, "toggle", m.Playing ? "pause" : "play", "Play or pause", 37 * s, 311 * s, 46 * s, 21 * s, true, W);
             Button(g, m, z, "next", "next", "Next", 37 * s, 357 * s, 38 * s, 20 * s, false, m.CanNext ? W : Off);
-        }
-
-        /// <summary>Subtitles: only the words, the light moves along the line.</summary>
-        static void Subs(Graphics g, MiniModel m, Size size, float s)
-        {
-            int at = m.LineAt; string now = m.Line(at), next = m.Line(at + 1);
-            if (now.Length == 0) { if (next.Length == 0) return; now = "\u266A"; }
-            float px = 33 * s, max = size.Width - 60 * s, w0 = Wide(now, 'l', px, FontStyle.Bold);
-            if (w0 > max) { px = Math.Max(19 * s, px * max / w0); w0 = Math.Min(max, Wide(now, 'l', px, FontStyle.Bold)); }
-            double s0 = at >= 0 ? m.Lines[at].Key : 0, e = at + 1 < m.Lines.Count ? m.Lines[at + 1].Key : s0 + 5;
-            float k = at < 0 ? 0 : (float)Math.Max(0, Math.Min(1, (m.Pos + m.Offset - s0) / Math.Max(0.3, (Math.Min(e, s0 + 9) - s0) * 0.92)));
-            var plate = new RectangleF((size.Width - w0) / 2 - 20 * s, 6 * s, w0 + 40 * s, 56 * s);
-            var line = new RectangleF((size.Width - w0) / 2 - s, 6 * s, w0 + 4 * s, 55 * s);
-            // the plate, the dark outline and the next line stand still; only the light on the words moves
-            Layer(g, new List<MiniZone>(), "subs" + now + "\n" + next, new Rectangle(0, 0, size.Width, size.Height), 1, (d, dz) =>
-            {
-                using (var p = Round(plate, 14 * s)) using (var b = new SolidBrush(Color.FromArgb(120, 8, 9, 12))) d.FillPath(b, p);
-                Text(d, now, 'l', px, FontStyle.Bold, Color.FromArgb(188, 190, 198), line, StringAlignment.Center, 1.8f * s);
-                Text(d, next, 't', 20 * s, FontStyle.Italic, Color.FromArgb(225, W), new RectangleF(20 * s, 70 * s, size.Width - 40 * s, 30 * s), StringAlignment.Center, 1.5f * s);
-            });
-            Text(g, now, 'l', px, FontStyle.Bold, W, line, StringAlignment.Center, 0, w =>
-            {
-                // sung so far is white, the edge of the light carries the cover's color, the rest waits in grey
-                var rest = Color.FromArgb(188, 190, 198); float a = Math.Max(0.001f, k - 0.08f), b1 = Math.Min(0.998f, Math.Max(a + 0.0005f, k)), c1 = Math.Min(0.999f, b1 + 0.02f);
-                return new LinearGradientBrush(new RectangleF(-2, -EM * 1.5f, w + 4, EM * 3), W, rest, 0f) { InterpolationColors = new ColorBlend { Positions = new[] { 0, a, b1, c1, 1 }, Colors = new[] { k <= 0 ? rest : W, k <= 0 ? rest : W, k <= 0 || k >= 1 ? (k >= 1 ? W : rest) : m.C1, k >= 1 ? W : rest, k >= 1 ? W : rest } } };
-            });
         }
 
         static Bitmap glow; static int glowKey;

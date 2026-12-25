@@ -28,6 +28,10 @@ namespace Sidearm
         public static readonly string[] CasForms = { "play", "cas", "deck" }, Shells = { "dark", "tint", "clear", "cream", "red", "mint", "sun" }, Labels = { "cover", "paper", "stripe" }, Wins = { "time", "left", "cnt", "no" }, CasKeys = Keys.Concat(new[] { "flip" }).ToArray();
         public const string CasMain0 = "prev,back10,play,next,vol,flip"; public const int CasTop = 7;
         public string Shell = "dark", Label = "cover", Win = "time"; public bool DarkKeys, Sound = true;
+        // the subtitles (MiniSubs.cs): what keeps them readable, their color, font and side, how many rows, how a line fills, and what a pause shows
+        public static readonly string[] SubForms = { "col", "kar", "word", "tit", "one" }, SubTones = { "sh", "dark", "mica", "neon" }, Inks = { "white", "cover" }, Fonts = { "bitter", "jost" }, Aligns = { "center", "start", "end" }, Gaps = { "dots", "name", "no" }, Hits = { "me", "game" }, SubKeys = { "prev", "back10", "play", "next", "list", "like", "shuffle", "repeat", "timer", "link", "home" };
+        public const string SubsMain0 = "prev,back10,play,next,list"; public const int SubsBig = 180;
+        public string Ink = "white", Font = "bitter", Align = "center", Gap = "dots"; public int Rows = 5; public bool Fill = true, Tr;
         public string[] Known = Keys; public int MainTop = MainMax;
         public string FirstMain = Main0, FirstMore = More0; public int MoreTop = MoreMax; // what Reset goes back to, and how many the second row holds
         public string Form = "caps", Tone = "cover", Seek = "bg";
@@ -46,7 +50,7 @@ namespace Sidearm
             if (!a.Contains("play") && !b.Contains("play")) { if (a.Count >= mainTop) a.RemoveAt(a.Count - 1); a.Insert(a.Count / 2, "play"); }
             main = string.Join(",", a); more = string.Join(",", b);
         }
-        public string Key { get { return Shell + Label + Win + DarkKeys + Sound + Text + Round + Out + Idle + Time + Wind + Peek + Wide + Form + Tone + Seek + Big + Edge + Line + Next + Size + string.Join(",", End) + "/" + string.Join(",", Main) + "/" + string.Join(",", More); } }
+        public string Key { get { return Ink + Font + Align + Gap + Rows + Fill + Tr + Shell + Label + Win + DarkKeys + Sound + Text + Round + Out + Idle + Time + Wind + Peek + Wide + Form + Tone + Seek + Big + Edge + Line + Next + Size + string.Join(",", End) + "/" + string.Join(",", Main) + "/" + string.Join(",", More); } }
     }
 
     internal sealed partial class MiniModel
@@ -263,7 +267,7 @@ namespace Sidearm
 
         internal static string TipOf(string k)
         {
-            switch (k) { case "prev": return "Previous"; case "next": return "Next"; case "play": return "Play or pause"; case "back10": return "10 seconds back"; case "flip": return "The other side: lyrics and the queue"; case "like": return "Like"; case "shuffle": return "Shuffle"; case "repeat": return "Repeat"; case "timer": return "Sleep timer"; case "vol": return "Volume"; case "link": return "Copy the song's link"; case "ghost": return "Ghost: only the words, clicks go to the game"; default: return "Back to Sidearm"; }
+            switch (k) { case "prev": return "Previous"; case "next": return "Next"; case "play": return "Play or pause"; case "back10": return "10 seconds back"; case "flip": return "The other side: lyrics and the queue"; case "like": return "Like"; case "shuffle": return "Shuffle"; case "repeat": return "Repeat"; case "timer": return "Sleep timer"; case "vol": return "Volume"; case "list": return "The queue"; case "link": return "Copy the song's link"; case "ghost": return "Ghost: only the words, clicks go to the game"; default: return "Back to Sidearm"; }
         }
         static bool Works(MiniModel m, string k) { return k == "prev" ? m.CanPrev : k == "next" ? m.CanNext : k == "like" || k == "shuffle" || k == "repeat" ? m.Music : k != "back10" || m.Dur > 0; }
         static void KeyIcon(Graphics g, MiniModel m, string k, float cx, float cy, float size, Color c)
@@ -275,7 +279,7 @@ namespace Sidearm
         /// <summary>One of the card's or the capsule's buttons, around a middle.</summary>
         static void Key1(Graphics g, MiniModel m, List<MiniZone> z, string k, float cx, float cy, float d, float e, bool solid = false)
         {
-            var r = new RectangleF(cx - d / 2, cy - d / 2, d, d); bool hot = m.Hot == z.Count, lit = k == "like" && m.Like || k == "repeat" && m.Repeat != "NONE" && m.Repeat != "" || k == "timer" && m.Sleep > 0 || k == "vol" && m.VolOpen, held = m.Drag == k;
+            var r = new RectangleF(cx - d / 2, cy - d / 2, d, d); bool hot = m.Hot == z.Count, lit = k == "like" && m.Like || k == "repeat" && m.Repeat != "NONE" && m.Repeat != "" || k == "timer" && m.Sleep > 0 || k == "vol" && m.VolOpen || k == "list" && m.Ph == 2, held = m.Drag == k;
             float was = see; if (held) see *= 0.25f;
             if (solid) using (var b = new SolidBrush(D(255, hot ? Color.FromArgb(0xE2, 0xE2, 0xE2) : W))) g.FillEllipse(b, r);
             else if (hot || lit) using (var b = new SolidBrush(D(hot ? 56 : 30, W))) g.FillEllipse(b, r);
@@ -299,7 +303,7 @@ namespace Sidearm
             float e = Em(m, scale); var r = PillRect(m, win, scale);
             if (m.Look != "island")
             {
-                var on = SlimRow(m, r, e); var xt = XtOf(m, r, e); bool top = !HasMore(m) || Math.Abs(p.Y - on.Y - on.Height / 2) < Math.Abs(p.Y - xt.Y - xt.Height / 2); var at1 = top ? on : xt;
+                var on = m.Look == "subs" ? SubKeys(m, win, scale) : SlimRow(m, r, e); var xt = XtOf(m, r, e); bool top = !HasMore(m) || Math.Abs(p.Y - on.Y - on.Height / 2) < Math.Abs(p.Y - xt.Y - xt.Height / 2); var at1 = top ? on : xt;
                 if (p.X < at1.X - 2 * e || p.X > at1.Right + 2 * e || p.Y < at1.Y - 1.4f * e || p.Y > at1.Bottom + 1.4f * e) return null;
                 int n = (top ? SlimMain(m) : m.Pill.More).Count(x => x != held); return Tuple.Create(top, Math.Max(0, Math.Min(n, (int)Math.Round((p.X - at1.X) / at1.Width * n))));
             }
@@ -462,7 +466,7 @@ namespace Sidearm
 
         // ───────────── editing: the shelf under the card ─────────────
 
-        static int Cols(MiniModel m) { return m.Look != "strip" ? 8 : Math.Max(3, Math.Min(8, (int)((Math.Min(25, SlimW(m, 16)) - 0.8f) / 3))); }
+        static int Cols(MiniModel m) { return m.Look == "subs" ? 7 : m.Look != "strip" ? 8 : Math.Max(3, Math.Min(8, (int)((Math.Min(25, SlimW(m, 16)) - 0.8f) / 3))); }
         internal static List<string> OnShelf(MiniModel m) { return m.Pill.Known.Where(k => !(k == "vol" && m.Look == "cas" && m.Pill.Form != "cas") && !m.Pill.Main.Take(MainMax(m)).Contains(k) && !(HasMore(m) && m.Pill.More.Contains(k))).ToList(); }
         static float ShelfH(MiniModel m) { int n = OnShelf(m).Count; return 0.4f + 1.7f + Math.Max(1, (n + Cols(m) - 1) / Cols(m)) * 2.8f + 3.2f; }
 
