@@ -629,6 +629,7 @@ namespace Sidearm
                     PushYtm();
                     break;
                 case "shForm": case "shBack": case "shShape": case "shSide": case "shCenter": case "shInk": case "shPaper": case "shDisc": case "shVinyl": case "shSeek": case "shHide": case "shSize": case "shKeys":
+                case "kinoForm": case "kinoScr": case "kinoSub": case "kinoVelvet": case "kinoGap": case "kinoLight": case "aimForm": case "aimSee": case "aimRet": case "aimRcol": case "aimRad": case "aimGls": case "aimGap": case "aimSub": case "aimSway": case "aimAwn": case "deckForm": case "deckBody": case "deckBoom": case "deckTable": case "deckShell": case "deckLab": case "deckVfd": case "deckSub": case "deckGap":
                     RefreshInjection(); PushYtm();
                     break;
                 case "miniLook": case "miniSubs": case "miniPulse": case "miniArc":
@@ -647,10 +648,16 @@ namespace Sidearm
                 case "casForm": case "casShell": case "casLabel": case "casWin": case "casDarkKeys": case "casSound": case "casMain": case "casSize":
                 case "markForm": case "markTone": case "markPeek": case "markPaper": case "markSay": case "markMain": case "markNotes": case "markSize":
                 case "cmpForm": case "cmpTone": case "cmpPaper": case "cmpBody": case "cmpRing": case "cmpFace": case "cmpTurn": case "cmpMain": case "cmpCube": case "cmpW": case "cmpH": case "cmpSize":
+                case "arcForm": case "arcTone": case "arcSeek": case "arcRest": case "arcClock": case "arcRim": case "arcRight": case "arcCap": case "arcMain": case "arcSize":
+                case "pulseForm": case "pulseBar": case "pulseWire": case "pulseOrb": case "pulseInk": case "pulseEdge": case "pulseWhen": case "pulseDial": case "pulseCase": case "pulseTone": case "pulseSay": case "pulsePower": case "pulseLong": case "pulseMain": case "pulseSize":
+                    foreach (var x in miniExtras) if (x.Key != "subs") x.Value.SetPill(S.Style(x.Key));
+                    if (key.StartsWith("arc", StringComparison.Ordinal)) { PushYtm(); RegisterArc(); }
+                    goto case "stripForm";
                 case "stripForm": case "stripTone": case "stripSeek": case "stripText": case "stripRound": case "stripTime": case "stripThin": case "stripMain": case "stripMore": case "stripWide": case "stripSize":
                 case "earForm": case "earOut": case "earTone": case "earSeek": case "earIdle": case "earWind": case "earPeek": case "earKeys": case "earMain": case "earMore": case "earSize":
                     if (mini != null && mini.Model.Steps) { mini.SetPill(S.Style(mini.Model.Look)); if (WantThumbs) LoadThumbs(); }
                     break;
+                case "arcHotkey": RegisterArc(); break;
                 case "back10Hotkey":
                     RegisterBack10();
                     if (S.back10Hotkey.Length > 0 && NowPlaying != null && !back10Ok) Toast(S.back10Hotkey + " is taken by another app", null, null);

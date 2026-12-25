@@ -38,11 +38,12 @@ namespace Sidearm
         /// <summary>Its picture changes all the time by itself.</summary>
         bool Flows { get { if (IsTape) return Model.Playing && Motion == "full" && Model.Ph != 2; return IsStrip && Model.Playing && Motion == "full" && Model.HideK < 1 && (Model.Pill.Form == "tape" || Model.Pill.Form == "live" || Model.Pill.Form == "kar"); } }
         float EmPx { get { return MiniPaint.Em(Model, Dpi); } }
-        bool PillMoves { get { return IsPill && (Model.PillK < 1 || Model.DropK < 1 || Model.HideK != HideTo || Model.WideK != WideTo || CmpMoves || MarkMoves || (Model.Ph == 2 && Model.Tab == "words" || MiniPaint.CmpWords(Model)) && Math.Abs(Model.WordsY - Math.Max(0, Model.LineAt)) > 0.01f || grab.Length > 0); } }
+        bool PillMoves { get { return ArcMoves || PulseMoves || IsPill && (Model.PillK < 1 || Model.DropK < 1 || Model.HideK != HideTo || Model.WideK != WideTo || CmpMoves || MarkMoves || (Model.Ph == 2 && Model.Tab == "words" || MiniPaint.CmpWords(Model)) && Math.Abs(Model.WordsY - Math.Max(0, Model.LineAt)) > 0.01f || grab.Length > 0); } }
         float WideTo { get { return (IsEar ? Model.Pill.Peek : Model.Look == "island" && Model.Pill.Form == "caps") && Model.Ph == 0 && DateTime.UtcNow < wideUntil ? 1 : 0; } }
 
         public void SetPill(PillStyle p)
         {
+            if (Model.Aside && Model.Look == "pulse") p.Form = "glow"; if (Model.Aside && Model.Look == "hud") { p.Form = "aim"; p.Cap = "name"; }
             if (p.Key == Model.Pill.Key) return;
             Model.Pill = p; if (p.Tone != "mica" && Model.Back != null) { var b = Model.Back; Model.Back = null; b.Dispose(); }
             if (Model.Ph > MiniPaint.TopPh(Model)) { Model.Ph = Model.PhWas = MiniPaint.TopPh(Model); Model.PillK = 1; }
@@ -66,12 +67,14 @@ namespace Sidearm
         /// <summary>The editor beside it asks for the closed player or the open one, to show what is being changed.</summary>
         public void See(int ph)
         {
+            if (IsHud) { arcSee = ph > 0; Pace(); Step(); return; }
             if (IsCube && !Model.Edit) { int want = ph > 0 ? 90 : 0; CubeGo(want + 360 * (int)Math.Round((cubeTo - want) / 360.0), 600); return; }
             if (!IsPill || IsTape || ph == Model.Ph || ph > MiniPaint.TopPh(Model)) return; if (IsCmp && ph > 0) return;
             if (Model.Edit) Edit(false); PillTo(ph);
         }
         void Edit(bool on)
         {
+            if (IsHud || IsBeat) return;
             if (IsCmp) { CmpEdit(on); return; }
             if (IsMark && on && !MarkEdits) return;
             if (on && Model.Ph != 1) { PillTo(1); Model.PillK = 1; }
@@ -83,7 +86,7 @@ namespace Sidearm
         string Rows { get { return string.Join(",", Model.Pill.Main) + "/" + string.Join(",", Model.Pill.More); } }
         void SetRows(string rows, bool keepOld)
         {
-            var p = rows.Split('/'); string a = p[0], b = p[1]; PillStyle.Fix(ref a, ref b, Model.Pill.MoreTop, Model.Pill.MainTop, Model.Pill.Known); if (IsTape || IsSubs || IsCmp || IsMark) b = ""; if (IsCube) a = PillStyle.CubeOrder(a, Model.Pill.Face);
+            var p = rows.Split('/'); string a = p[0], b = p[1]; PillStyle.Fix(ref a, ref b, Model.Pill.MoreTop, Model.Pill.MainTop, Model.Pill.Known); if (IsTape || IsSubs || IsCmp || IsMark || IsHud || IsBeat) b = ""; if (IsCube) a = PillStyle.CubeOrder(a, Model.Pill.Face);
             if (a + "/" + b == Rows) return;
             if (keepOld) undo.Push(Rows);
             Model.Pill.Main = PillStyle.Parts(a); Model.Pill.More = PillStyle.Parts(b); Model.CanUndo = undo.Count > 0;
@@ -142,7 +145,7 @@ namespace Sidearm
                 else if (pressed && !outside && !Model.Over) { var r = MiniPaint.PillRect(Model, Size, Dpi); r.Offset(Left, Top); if (!r.Contains(MousePosition)) PillTo(0); }
                 outside = pressed;
             }
-            if (Model.Pill.Tone == "mica" && !backBusy && (now - backAt).TotalMilliseconds > (grab == "move" ? 90 : 400)) SeeBehind();
+            if (Model.Pill.Tone == "mica" && !backBusy && (now - backAt).TotalMilliseconds > (moving ? 90 : 400)) SeeBehind();
         }
 
         /// <summary>The words flow; also where nothing can be clicked.</summary>
@@ -184,6 +187,7 @@ namespace Sidearm
         /// <summary>Puts the window where the capsule belongs: grown downward from it, or upward in the lower half of the screen.</summary>
         void PlacePill(Point at)
         {
+            if (IsHud) { ArcPlace(); return; } if (IsBeat) { PulsePlace(); return; }
             if (Model.Look != "island") { PlaceSlim(at); return; }
             var size = MiniPaint.PillWindow(Model, Dpi); var pill = PillSize; int pad = (int)Math.Ceiling(MiniPaint.PadEm * EmPx);
             Model.PillUp = at.Y + pill.Height / 2 > Area.Y + Area.Height / 2;
@@ -211,7 +215,7 @@ namespace Sidearm
         /// <summary>Keeps how loud this moment of the song is: that's what the strip draws.</summary>
         void Listen()
         {
-            if (!Model.Playing || Model.Dur <= 0 || Model.Level <= 0.005 || grab == "wind" || grab == "seek") { gap = -1; return; }
+            if (!Model.Playing || Model.Dur <= 0 || Model.Level <= 0.005 || grab == "wind" || grab == "awind" || grab == "seek" || arcKey != 0) { gap = -1; return; }
             string of = Model.Title + "\n" + Model.Artist + "\n" + (int)Model.Dur; Loud l;
             if (!heard.TryGetValue(of, out l)) { if (heard.Count >= 40) heard.Remove(heard.OrderBy(p => p.Value.Used).First().Key); heard[of] = l = new Loud { V = new float[Math.Max(20, Math.Min(2400, (int)(Model.Dur * 2)))] }; }
             l.Used = DateTime.UtcNow.Ticks; Model.Heard = l.V; int i = Math.Max(0, Math.Min(l.V.Length - 1, (int)(Model.Pos / Model.Dur * l.V.Length))); float v = (float)Model.Level;
@@ -233,7 +237,7 @@ namespace Sidearm
             if (grabOp == "seek" && Model.Dur > 0) { grab = "seek"; PillWind(e.Location); }
             else if (grabOp == "vol") { grab = "vol"; PillVolume(e.Location); }
             else if (grabOp == "size") grab = "size";
-            else if (IsCmp && CmpDown(e) || IsMark && MarkDown(e.Location)) { }
+            else if (IsCmp && CmpDown(e) || IsMark && MarkDown(e.Location) || IsArc && ArcDown(e.Location) || IsPulse && PulseDown(e.Location)) { }
             else if (grabOp == "wide") { grab = "wide"; grabNum = Model.Pill.Wide; }
             else if (grabOp == "thumb") { grab = "thumb"; grabNum = Model.Volume; }
             else if (grabOp == "knob" || grabOp.StartsWith("reel", StringComparison.Ordinal)) { grab = grabOp == "knob" ? "knob" : "reel"; turned = zones[h].R; turnAt = Around(e.Location); turnV = Model.Volume; }
@@ -272,7 +276,7 @@ namespace Sidearm
             {
                 hold.Stop(); bool down1 = Math.Abs(dy) > Math.Abs(dx); int i;
                 if (Model.Edit && (grabOp.StartsWith("k:", StringComparison.Ordinal) || grabOp.StartsWith("s:", StringComparison.Ordinal))) { grab = "part"; Model.Drag = grabOp.Substring(2); }
-                else if (IsMark && MarkPull(dx, dy)) { }
+                else if (IsMark && MarkPull(dx, dy) || IsArc && ArcPull(e.Location) || IsPulse && PulsePull(dx, dy)) { }
                 else if (grabOp == "cover") { grab = "move"; moving = true; }
                 else if (grabOp == "dot") grab = "dot";
                 else if (IsCmp && CmpPull(dx, dy, e.Location)) { }
@@ -289,7 +293,7 @@ namespace Sidearm
                 else { grab = "move"; moving = true; }
                 Model.Hot = -1;
             }
-            if (IsCmp && CmpMove(dx, dy, e.Location) || IsMark && MarkMove(dx, dy, e.Location)) return;
+            if (IsCmp && CmpMove(dx, dy, e.Location) || IsMark && MarkMove(dx, dy, e.Location) || IsArc && ArcMove(e.Location) || IsPulse && PulseMove(dx, dy, e.Location)) return;
             switch (grab)
             {
                 case "seek": PillWind(e.Location); break;
@@ -326,7 +330,7 @@ namespace Sidearm
                 case "":
                     int h = Hit(e.Location); if (h == Model.Hot) return;
                     Model.Hot = h; Model.HotOp = h >= 0 ? zones[h].Op : "";
-                    Cursor = h < 0 ? Cursors.Default : Model.HotOp == "cover" ? Cursors.SizeAll : Model.HotOp == "wide" ? Cursors.SizeWE : Model.HotOp == "tile" ? Cursors.SizeNWSE : Model.HotOp == "size" ? Model.PillUp ? Cursors.SizeNESW : Cursors.SizeNWSE : Cursors.Hand;
+                    Cursor = h < 0 ? Cursors.Default : Model.HotOp == "cover" || Model.HotOp == "pcover" || Model.HotOp == "pbody" ? Cursors.SizeAll : Model.HotOp == "wide" || Model.HotOp == "plen" ? Cursors.SizeWE : Model.HotOp == "tile" ? Cursors.SizeNWSE : Model.HotOp == "size" ? Model.PillUp ? Cursors.SizeNESW : Cursors.SizeNWSE : Cursors.Hand;
                     tip.SetToolTip(this, h >= 0 && zones[h].Tip.Length > 0 ? Lang.T(zones[h].Tip) : null);
                     Step(); break;
             }
@@ -336,7 +340,7 @@ namespace Sidearm
         void PillRelease(MouseEventArgs e)
         {
             hold.Stop(); string was = grab, op = grabOp; grab = grabOp = ""; Model.Press = ""; int dx = MousePosition.X - press.X, dy = MousePosition.Y - press.Y; int h = Hit(e.Location);
-            if (IsCmp) CmpRelease(was, dx, dy); if (IsMark) MarkRelease(was, dx, dy);
+            if (IsCmp) CmpRelease(was, dx, dy); if (IsMark) MarkRelease(was, dx, dy); if (IsArc) ArcRelease(was, e.Location); if (IsPulse) PulseRelease(was, e.Location);
             switch (was)
             {
                 case "pull":
@@ -358,7 +362,7 @@ namespace Sidearm
                 case "size": var ch = PillChanged; if (ch != null) ch("size"); Apply(); break;
                 case "swipe": if (Math.Abs(dy) > 14 * Dpi) { int dir = (dy > 0) != Model.PillUp ? 1 : -1; PillTo(IsStrip ? dir > 0 ? 2 : 0 : Math.Max(IsEar ? 1 : 0, Math.Min(2, Model.Ph + dir))); } break;
                 case "dot": Model.DotX = 0; if (Math.Abs(dx) > EmPx) Fire(dx > 0 ? "next" : "prev", 0); break;
-                case "sort": case "tapes":
+                case "sort": case "tapes": case "psort":
                     int from = Model.SortFrom, to = Model.SortTo; Model.SortFrom = Model.SortTo = -1; Model.SortY = 0;
                     if (from >= 0 && from != to && from < Model.Queue.Count) { var q = Model.Queue[from]; var l = Model.Queue.ToList(); l.RemoveAt(from); l.Insert(to, q); Model.Queue = l; Model.QueueAt++; Fire("qmove", from * 1000 + to); }
                     break;
@@ -373,7 +377,7 @@ namespace Sidearm
         void PillClick(string op, Point at)
         {
             int c = op.IndexOf(':'), i; string v = c > 0 ? op.Substring(c + 1) : "";
-            if (IsCmp && CmpClick(op, v) || IsMark && MarkClick(op, v)) return;
+            if (IsCmp && CmpClick(op, v) || IsMark && MarkClick(op, v) || IsArc && ArcClick(op, v) || IsPulse && PulseClick(op, v, at)) return;
             if (op.StartsWith("k:", StringComparison.Ordinal))
             {
                 if (Model.Edit) { SetRows(Moved(Rows, v, null, 0), true); return; }

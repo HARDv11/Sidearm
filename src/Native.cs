@@ -25,6 +25,25 @@ namespace Sidearm
         /// <summary>1.0: the main mouse button is down, wherever the pointer is (the right one for people who swapped them).</summary>
         public static bool LeftButtonDown() { return (GetAsyncKeyState(GetSystemMetrics(23) != 0 ? 2 : 1) & 0x8000) != 0; }
 
+        public static bool KeyDown(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+
+        [StructLayout(LayoutKind.Sequential)] struct RawDevice { public ushort Page, Usage; public uint Flags; public IntPtr Target; }
+        [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterRawInputDevices(RawDevice[] list, uint count, uint size);
+        [DllImport("user32.dll")] static extern uint GetRawInputData(IntPtr input, uint what, byte[] data, ref uint size, uint head);
+        /// <summary>1.0: tells a window how the mouse moves even while a game has it (WM_INPUT), for the wheel around the crosshair. Only while its key is held.</summary>
+        public static bool HearMouse(IntPtr hwnd, bool on)
+        {
+            try { return RegisterRawInputDevices(new[] { new RawDevice { Page = 1, Usage = 2, Flags = on ? 0x100u : 1u, Target = on ? hwnd : IntPtr.Zero } }, 1, (uint)Marshal.SizeOf(typeof(RawDevice))) && on; }
+            catch (Exception) { return false; }
+        }
+        /// <summary>How far one WM_INPUT says it went; false for tablets and remote desktops, which tell a place instead.</summary>
+        public static bool MouseMoved(IntPtr input, out int x, out int y)
+        {
+            x = y = 0; uint head = (uint)(8 + 2 * IntPtr.Size), size = 128; var b = new byte[128];
+            uint got = GetRawInputData(input, 0x10000003, b, ref size, head); if (got == uint.MaxValue || got < head + 20 || BitConverter.ToInt32(b, 0) != 0) return false;
+            if ((BitConverter.ToUInt16(b, (int)head) & 1) != 0) return false; x = BitConverter.ToInt32(b, (int)head + 12); y = BitConverter.ToInt32(b, (int)head + 16); return true;
+        }
+
         [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
         /// <summary>1.0: keeps a window out of pictures of the screen (Windows 10 2004 and later; older ones refuse, and nothing changes).</summary>
         public static void HideFromCapture(IntPtr hwnd, bool on) { try { SetWindowDisplayAffinity(hwnd, on ? 0x11u : 0); } catch (Exception) { } }

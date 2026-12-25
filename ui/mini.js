@@ -87,8 +87,32 @@
         { known: ['play', 'back10', 'next', 'prev', 'like', 'w', 'q'], rows: [{ k: 'markNotes', t: 'The notes, from the top', max: 7 }], when: is('markForm', 'note'), ph: 0 }] },
     subs: { t: 'Subtitles', pre: 'subs', look: SUBS, keys: [{ known: ['prev', 'back10', 'play', 'next', 'list', 'like', 'shuffle', 'repeat', 'timer', 'link', 'home'], rows: [{ k: 'subsMain', t: 'Buttons after a click on the words', max: 7 }] }],
       does: [flag('subsHit', 'Clicks go to the game', { yes: 'game', no: 'me', hint: 'The ghost key brings the buttons back.' })] },
-    hud: { t: 'Arc', pre: '-', look: [{ kind: 'hint', t: "The song's name and two brackets around the crosshair, for four seconds after a new song." }] },
-    pulse: { t: 'Pulse', pre: '-', look: [{ kind: 'hint', t: 'The bottom edge glows in time with the music.' }] }
+    hud: { t: 'Arc', pre: 'arc', look: [
+      pick('arcForm', 'What it shows', ['name', "The song's name", 'words', 'Lyrics', 'queue', 'Covers of the queue', 'dial', 'A dial with a needle', 'aim', 'Around the crosshair'], { pic: 1, n: 3, h: 76 }),
+      { kind: 'hint', t: 'In a corner it is a quarter of a circle, at an edge a half, away from the edges a whole one.', when: not('arcForm', 'aim') },
+      { kind: 'hint', t: 'Every click goes to the game. Hold Alt+Q (Settings → Music sets the key) for its wheel: point at a button and let go.', when: is('arcForm', 'aim') },
+      pick('arcTone', 'Background', ['cover', 'The cover', 'mica', 'Frosted glass', 'black', 'Black', 'none', 'None'], { pic: 1, n: 4, h: 58, when: not('arcForm', 'aim') }),
+      pick('arcSeek', 'The line to wind by', ['line', 'A line', 'fat', 'A wide bar', 'tick', 'Ticks', 'wave', 'A wave'], { when: is('arcForm', 'name', 'words', 'queue') }),
+      pick('arcRim', 'Around the crosshair', ['br', 'Two brackets', 'ring', 'A thin ring', 'dots', 'Of ticks'], { pic: 1, n: 3, h: 70, when: is('arcForm', 'aim') }),
+      pick('arcRight', 'The right bracket shows', ['vol', 'Volume', 'part', 'The song too', 'no', 'Nothing'], { when: is('arcForm', 'aim') }),
+      pick('arcCap', 'Under it', ['name', "The song's name", 'words', 'The sung line', 'no', 'Nothing'], { when: is('arcForm', 'aim') }),
+      flag('arcClock', 'The time on the cover', { when: is('arcForm', 'name', 'words', 'queue') }), size('arcSize', 'Size', 60, 160, 5)],
+      keys: [{ known: KEYS.concat('list').filter(function (k) { return k !== 'ghost'; }), rows: [{ k: 'arcMain', t: 'Its buttons', max: 7 }] }],
+      does: [flag('arcRest', 'Only its cover when left alone', { yes: 'fold', no: 'full', hint: 'It opens under the pointer.', when: not('arcForm', 'aim') })] },
+    pulse: { t: 'Pulse', pre: 'pulse', look: [
+      pick('pulseForm', 'Form', ['level', 'Levels', 'line', 'A living line', 'orb', 'A living cover', 'glow', 'A glowing edge', 'vu', 'Needles'], { pic: 1, n: 3, h: 60 }),
+      pick('pulseBar', 'Drawn as', ['bars', 'Columns', 'dots', 'Dots', 'hill', 'Hills'], { pic: 1, n: 3, h: 40, when: is('pulseForm', 'level') }),
+      pick('pulseWire', 'Drawn as', ['wave', 'A wave', 'heart', 'A heartbeat', 'strings', 'Strings'], { pic: 1, n: 3, h: 40, when: is('pulseForm', 'line') }),
+      pick('pulseOrb', 'Around the cover', ['blob', 'A living shape', 'rays', 'Rays', 'ring', 'Rings'], { pic: 1, n: 3, h: 60, when: is('pulseForm', 'orb') }),
+      pick('pulseDial', 'The faces', ['cream', 'Cream', 'black', 'Black', 'cover', "The cover's color"], { pic: 1, n: 3, h: 60, when: is('pulseForm', 'vu') }),
+      pick('pulseCase', 'The case', ['dark', 'Dark', 'wood', 'Wood', 'cover', "The cover's color"], { when: is('pulseForm', 'vu') }),
+      pick('pulseEdge', 'Which edge', ['b', 'Bottom', 't', 'Top', 'l', 'Left', 'r', 'Right'], { when: is('pulseForm', 'glow') }),
+      pick('pulseWhen', 'When it glows', ['on', 'Always', 'new', 'On a new song', 'loud', 'When it gets loud'], { when: is('pulseForm', 'glow') }),
+      pick('pulseInk', 'Color', ['cover', "The cover's color", 'white', 'White'], { when: not('pulseForm', 'vu') }),
+      tone('pulseTone', 'Background of the buttons', { ph: 1 }),
+      size('pulsePower', 'How strongly it moves', 10, 100, 5), size('pulseLong', 'Length, of the screen', 24, 100, 2, { when: is('pulseForm', 'level', 'line') }), size('pulseSize', 'Size', 60, 160, 5)],
+      keys: [{ known: KEYS.filter(function (k) { return k !== 'ghost'; }), rows: [{ k: 'pulseMain', t: 'Its buttons', max: 7 }] }],
+      does: [flag('pulseSay', "Says a new song's name", { hint: 'For five seconds.' })] }
   };
   var SHELL = { t: 'Shell', pre: 'sh', look: [
     pick('shForm', 'Form', ['cover', 'Cover', 'words', 'Lyrics', 'shelf', 'Shelf', 'poster', 'Poster', 'gate', 'Gatefold'], { draw: 1, n: 3, h: 66 }),
@@ -103,8 +127,45 @@
     pick('shSeek', 'The line to wind by', ['line', 'A line', 'wave', 'A wave', 'fat', 'A wide bar'], { when: not('shForm', 'poster') }),
     flag('shHide', 'Hide the buttons when nothing moves', { hint: 'After five seconds without the mouse.' }), size('shSize', 'Size', 80, 140, 5)],
     keys: [{ known: ['prev', 'back10', 'play', 'next', 'like', 'shuffle', 'repeat', 'timer', 'link', 'ghost'], rows: [{ k: 'shKeys', t: 'Its main buttons', max: 7 }] }] };
+  // the other three looks (ui/ytm-rooms.js): each with its own scene, all with the shell's buttons, line and size
+  function room(t, pre, own) { return { t: t, pre: pre, look: own.concat(SHELL.look.slice(-2)), keys: SHELL.keys, and: ['shSeek', 'shHide', 'shSize', 'shKeys'] }; }
+  function wind(when) { return pick('shSeek', 'The line to wind by', ['line', 'A line', 'wave', 'A wave', 'fat', 'A wide bar'], { when: when }); }
+  var CINEMA = room('Cinema', 'kino', [
+    pick('kinoForm', 'Form', ['hall', 'Hall', 'plan', 'Seat plan', 'drive', 'Drive-in'], { draw: 1, n: 3, h: 66 }),
+    { kind: 'hint', t: 'The coming songs sit in the seats. Move one and the queue follows, or drop it on the screen to play it.' },
+    pick('kinoScr', 'On the screen', ['film', 'The cover, filling it', 'whole', 'The whole cover', 'words', 'Lyrics']),
+    flag('kinoSub', 'The sung line on the screen', { when: not('kinoScr', 'words') }),
+    pick('kinoVelvet', 'Seats and curtain', ['wine', 'Wine red', 'blue', 'Blue', 'tint', "The cover's color"], { when: not('kinoForm', 'drive') }),
+    pick('kinoGap', 'Between songs', ['curtain', 'The curtain closes', 'count', 'A countdown', 'no', 'Nothing']),
+    flag('kinoLight', 'The lights come up on a pause'), wind()]);
+  var SCOPE = room('Scope', 'aim', [
+    pick('aimForm', 'Form', ['scope', 'Optics', 'tir', 'Shooting gallery', 'radar', 'Radar'], { draw: 1, n: 3, h: 66 }),
+    { kind: 'hint', t: 'Turn the ring to wind and the drum on top for volume.', when: is('aimForm', 'scope') },
+    { kind: 'hint', t: 'Turn the ring to wind. The closer a song is, the sooner it plays: pull it to change that.', when: is('aimForm', 'radar') },
+    pick('aimSee', 'In the glass', ['field', 'The cover on a board', 'full', 'Only the cover'], { when: is('aimForm', 'scope') }),
+    pick('aimRet', 'The reticle', ['mil', 'Mil dots', 'cross', 'A thin cross', 'dot', 'A dot', 'chev', 'A chevron'], { when: is('aimForm', 'scope') }),
+    pick('aimRcol', 'Its color', ['red', 'Red', 'green', 'Green', 'amber', 'Amber', 'tint', "The cover's color"], { when: is('aimForm', 'scope') }),
+    pick('aimGls', 'The glass', ['day', 'Plain', 'nv', 'Night vision', 'th', 'Thermal'], { when: is('aimForm', 'scope') }),
+    pick('aimRad', "The radar's color", ['green', 'Green', 'amber', 'Amber', 'red', 'Red', 'tint', "The cover's color"], { when: is('aimForm', 'radar') }),
+    pick('aimAwn', 'The awning', ['red', 'Red', 'blue', 'Blue', 'tint', "The cover's color"], { when: is('aimForm', 'tir') }),
+    pick('aimGap', 'A new song', ['shot', 'With a shot', 'aim', 'The aim just moves over'], { when: not('aimForm', 'radar') }),
+    flag('aimSway', 'The view sways a little', { when: is('aimForm', 'scope') }),
+    flag('aimSub', 'The sung line'), wind(is('aimForm', 'tir'))]);
+  var RADIO = room('Cassette', 'deck', [
+    pick('deckForm', 'Form', ['deck', 'Deck', 'boom', 'Boombox', 'card', 'Handwritten card'], { draw: 1, n: 3, h: 66 }),
+    { kind: 'hint', t: 'Turn a reel to wind. The counter winds too: pull it up or down.', when: is('deckForm', 'deck') },
+    { kind: 'hint', t: 'Turn a reel to wind.', when: not('deckForm', 'deck') },
+    pick('deckBody', "The deck's body", ['black', 'Black', 'silver', 'Silver', 'cream', 'Cream'], { when: is('deckForm', 'deck') }),
+    pick('deckBoom', "The boombox's body", ['silver', 'Silver', 'red', 'Red', 'tint', "The cover's color"], { when: is('deckForm', 'boom') }),
+    pick('deckTable', 'The table', ['wood', 'Wood', 'dark', 'Dark wood', 'denim', 'Denim'], { when: is('deckForm', 'card') }),
+    pick('deckShell', "The tape's shell", ['clear', 'See-through', 'solid', "The cover's color", 'black', 'Black']),
+    pick('deckLab', 'Its label', ['art', 'With the cover', 'paper', 'Paper']),
+    pick('deckVfd', 'The display', ['teal', 'Teal', 'amber', 'Amber', 'red', 'Red'], { when: not('deckForm', 'card') }),
+    flag('deckSub', 'The sung line on the display', { when: not('deckForm', 'card') }),
+    flag('deckGap', 'The tape is changed between songs', { yes: 'eject', no: 'no' }), wind(not('deckForm', 'boom'))]);
+  var ROOMS = { shell: SHELL, scope: SCOPE, cinema: CINEMA, radio: RADIO };
   var ORDER = ['island', 'compact', 'vinyl', 'cas', 'strip', 'ear', 'tab', 'subs', 'hud', 'pulse'];
-  var YTM = pick('ytmLook', 'YouTube Music looks like', ['shell', 'Shell', 'scope', 'Scope', 'cinema', 'Cinema', 'radio', 'Cassette deck', 'off', 'Plain YouTube Music']);
+  var YTM = pick('ytmLook', 'YouTube Music looks like', ['shell', 'Shell', 'scope', 'Scope', 'cinema', 'Cinema', 'radio', 'Cassette', 'off', 'Plain YouTube Music']);
 
   var NAMES = { prev: 'Previous', back10: '10 seconds back', play: 'Pause', next: 'Next', like: 'Like', shuffle: 'Shuffle', repeat: 'Repeat', timer: 'Sleep timer', vol: 'Volume', link: "Copy the song's link", ghost: 'Ghost', home: 'Back to Sidearm', flip: 'Turn it over', list: 'The queue', eq: 'Bars', time: 'Time', w: 'Lyrics', q: 'The queue' };
   // a dash in front: drawn with a line
@@ -140,12 +201,12 @@
     var old = undo.pop(); if (!old) return;
     Object.assign(S, old); send({ t: 'set', all: old }); draw();
   }
-  function look() { return tab === 'ytm' ? SHELL : LOOKS[S.miniLook] || LOOKS.compact; }
+  function look() { return tab === 'ytm' ? ROOMS[S.ytmLook] || SHELL : LOOKS[S.miniLook] || LOOKS.compact; }
   function list(k) { return String(S[k] || '').split(',').filter(Boolean); }
   function ours(pre) { return Object.keys(S).filter(function (k) { return k.indexOf(pre) === 0 && /[A-Z]/.test(k.charAt(pre.length)); }); }
   /** Everything of this look, for "as it was at first". The record's settings share their prefix with the general ones. */
   function firstOf(x) {
-    var all = {}, keys = x === LOOKS.vinyl ? ['miniForm', 'miniWax', 'miniShow', 'miniSide', 'miniDisc', 'miniEdge'] : ours(x.pre);
+    var all = {}, keys = x === LOOKS.vinyl ? ['miniForm', 'miniWax', 'miniShow', 'miniSide', 'miniDisc', 'miniEdge'] : ours(x.pre).concat(x.and || []);
     keys.forEach(function (k) { all[k] = D[k]; }); return all;
   }
 
@@ -186,7 +247,7 @@
     out.push(box); return out;
   }
 
-  // the shell's five forms, drawn small in the song's colors
+  // the shell's five forms and the other looks' three each, drawn small in the song's colors
   function art(x, y, s, r) { return '<rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" rx="' + (r || 0) + '" fill="' + M.c[1] + '"/><circle cx="' + (x + s * 0.62) + '" cy="' + (y + s * 0.4) + '" r="' + s * 0.2 + '" fill="' + M.c[2] + '"/><path d="M' + x + ' ' + (y + s * 0.72) + 'h' + s + 'v' + s * 0.28 + 'h-' + s + 'z" fill="' + M.c[0] + '"/>'; }
   function bars(x, y, all, c) { return all.map(function (w, i) { return '<rect x="' + x + '" y="' + (y + i * 8) + '" width="' + w + '" height="3.5" rx="1.7" fill="' + (c || '#fff') + '" opacity="' + (i === 1 ? 1 : 0.45) + '"/>'; }).join(''); }
   function card(inside, c) { return '<svg viewBox="0 0 110 66" preserveAspectRatio="xMidYMid slice"><rect width="110" height="66" fill="' + (c || '#17161d') + '"/>' + (c ? '' : '<rect width="110" height="66" fill="' + M.c[0] + '" opacity=".3"/>') + inside + '</svg>'; }
@@ -195,8 +256,22 @@
     words: function () { return card(bars(14, 14, [60, 82, 50, 70, 44]) + art(84, 46, 14, 3)); },
     shelf: function () { return card(art(35, 8, 40, 3) + [8, 17, 26, 80, 89, 98].map(function (x, i) { return '<rect x="' + x + '" y="12" width="6" height="34" rx="1" fill="' + M.c[i % 3] + '" opacity=".75"/>'; }).join('') + bars(40, 52, [30])); },
     poster: function () { return card('<path d="M8 58V20l16 38V20M34 20h16v38H34zM60 20h16M68 20v38M86 58V20h16M86 38h12" fill="none" stroke="#17120a" stroke-width="7"/>' + '<rect x="8" y="7" width="94" height="4" fill="#17120a"/>', M.c[0]); },
-    gate: function () { return card('<rect x="7" y="8" width="47" height="50" fill="#efe6d2"/><rect x="56" y="8" width="47" height="50" fill="#efe6d2"/>' + art(12, 14, 37) + '<circle cx="80" cy="33" r="19" fill="#1b1a20"/><circle cx="80" cy="33" r="7" fill="' + M.c[0] + '"/><circle cx="80" cy="33" r="1.5" fill="#efe6d2"/>', '#3a332c'); }
+    gate: function () { return card('<rect x="7" y="8" width="47" height="50" fill="#efe6d2"/><rect x="56" y="8" width="47" height="50" fill="#efe6d2"/>' + art(12, 14, 37) + '<circle cx="80" cy="33" r="19" fill="#1b1a20"/><circle cx="80" cy="33" r="7" fill="' + M.c[0] + '"/><circle cx="80" cy="33" r="1.5" fill="#efe6d2"/>', '#3a332c'); },
+    hall: function () { return card(film(27, 6, 56, 28) + '<path d="M20 4h7v32h-7zM83 4h7v32h-7z" fill="#7d1f2b"/>' + seats([[30, 39, 6, 9], [22, 48, 7, 10], [12, 58, 8, 11.5]], '#8c2433'), '#1a1218'); },
+    plan: function () { return card(film(35, 5, 40, 20) + seats([[19, 30, 8, 9.5], [19, 41, 8, 9.5], [19, 52, 8, 9.5]], '#a02a38'), '#120e12'); },
+    drive: function () { return card(film(29, 6, 52, 26) + '<path d="M44 38L14 64M55 38v26M66 38L96 64M36 45h38" stroke="#fff" stroke-width="1.4" opacity=".6"/>' + '<rect x="27" y="47" width="14" height="7" rx="2" fill="' + M.c[0] + '"/><rect x="67" y="47" width="14" height="7" rx="2" fill="' + M.c[2] + '"/>', '#1b2145'); },
+    scope: function () { return card('<circle cx="55" cy="33" r="28" fill="#2c2f2a"/><circle cx="55" cy="33" r="22" fill="#7f9f63"/>' + art(43, 21, 24) + '<path d="M55 11v44M33 33h44" stroke="#ff4a36" stroke-width="1.2"/>', '#15110f'); },
+    tir: function () { return card([0, 1, 2, 3, 4, 5].map(function (i) { return '<path d="M' + i * 18.4 + ' 0h18.4v10a9.2 6 0 0 1-18.4 0z" fill="' + (i % 2 ? '#c6352b' : '#f5ecd9') + '"/>'; }).join('') + target(32, 40, 19) + target(68, 36, 8) + target(87, 36, 8) + '<path d="M58 45h40v3H58z" fill="#8a5a2c"/>', '#1f4a48'); },
+    radar: function () { return card('<g fill="none" stroke="#5fff7a" stroke-width="1"><circle cx="55" cy="33" r="27" fill="#04110a"/><circle cx="55" cy="33" r="17" opacity=".5"/></g><path d="M55 33L82 33A27 27 0 0 1 72 54z" fill="#5fff7a" opacity=".4"/>' + [[55, 33, 7], [40, 22, 4], [70, 20, 4], [47, 50, 4]].map(function (q, i) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + q[2] + '" fill="' + M.c[i % 3] + '"/>'; }).join(''), '#141210'); },
+    deck: function () { return card(tape(8, 20, 58) + '<rect x="8" y="6" width="26" height="11" rx="2" fill="#f0b957"/><rect x="38" y="6" width="26" height="11" rx="2" fill="#f0b957"/>' + [8, 24, 40].map(function (y) { return '<rect x="72" y="' + y + '" width="31" height="12" rx="1.5" fill="#fbf5e6"/>'; }).join(''), '#262321'); },
+    boom: function () { return card('<path d="M24 18V8h62v10" fill="none" stroke="#17130f" stroke-width="3"/><rect x="5" y="17" width="100" height="42" rx="4" fill="#c3c1bc"/><circle cx="23" cy="38" r="14" fill="#1b1a1a"/><circle cx="87" cy="38" r="14" fill="#1b1a1a"/>' + tape(41, 30, 28), '#4a3552'); },
+    card: function () { return card(art(9, 7, 38, 1) + tape(16, 34, 36) + '<rect x="60" y="6" width="43" height="54" fill="#fbf6e8"/>' + bars(65, 15, [30, 22, 33, 26, 18], '#23304f'), '#7a4b26'); }
   };
+
+  function film(x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + M.c[0] + '"/><path d="M' + x + ' ' + (y + h) + 'L' + (x + w) + ' ' + y + 'v' + h + 'z" fill="' + M.c[1] + '"/><circle cx="' + (x + w * 0.62) + '" cy="' + (y + h * 0.4) + '" r="' + h * 0.22 + '" fill="' + M.c[2] + '"/>'; }
+  function seats(rows, c) { return rows.map(function (q) { var o = ''; for (var i = 0; i < 6 + (q[2] > 7 ? 2 : 0); i++) o += '<rect x="' + (q[0] + i * q[3]) + '" y="' + q[1] + '" width="' + (q[3] - 1.6) + '" height="7" rx="2" fill="' + c + '"/>'; return o; }).join(''); }
+  function target(x, y, r) { return ['#f5ecd9', '#c6352b', '#f5ecd9', M.c[0]].map(function (c, i) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r * (1 - i * 0.16) + '" fill="' + c + '"/>'; }).join(''); }
+  function tape(x, y, w) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + w / 58 + ')"><rect width="58" height="37" rx="3" fill="#5c594f"/><rect x="4" y="4" width="50" height="22" rx="2" fill="' + M.c[1] + '"/><rect x="4" y="4" width="50" height="6" fill="#fbf5e6"/><rect x="14" y="13" width="30" height="10" rx="5" fill="#1b1614"/><circle cx="20" cy="18" r="3.6" fill="#f3efe6"/><circle cx="38" cy="18" r="3.6" fill="#f3efe6"/></g>'; }
 
   function drawKeys(x) {
     var out = [], any = false;
@@ -252,7 +327,7 @@
       out = out.concat(draw_(YTM));
       if (!M.ytm) out.push(foot([['open', 'Open YouTube Music', function () { send({ t: 'do', v: 'music' }); }]]));
     }
-    if (tab === 'mini' || S.ytmLook === 'shell') {
+    if (tab === 'mini' || S.ytmLook !== 'off') {
       var cuts = [['look', 'Look'], ['keys', 'Buttons']]; if (tab === 'mini') cuts.push(['does', 'The rest']); if (!cuts.some(function (c) { return c[0] === cut; })) cut = 'look';
       var seg = el('div', 'me-cut'); seg.setAttribute('role', 'tablist');
       cuts.forEach(function (c) { var b = btn('c-' + c[0], '', c[1], function () { cut = c[0]; $('body').scrollTop = 0; see(cut === 'keys' ? 1 : 0); draw(); }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', c[0] === cut); seg.appendChild(b); });
@@ -392,7 +467,7 @@
     else if (m.t === 'picsdone') { asked = ''; ask(); }
   });
   // for the tests: all that can be read in it
-  window.MINI = { looks: LOOKS, shell: SHELL, ytm: YTM, names: NAMES, words: ['Undo', 'Close', 'Mini-player', 'Look', 'Buttons', 'The rest', 'Not used', 'It has no buttons.', 'Drag the buttons where you want them. A click puts one in or takes it out.', 'Drag it onto another one to swap them',
+  window.MINI = { looks: LOOKS, shell: SHELL, rooms: [SCOPE, CINEMA, RADIO], ytm: YTM, names: NAMES, words: ['Undo', 'Close', 'Mini-player', 'Look', 'Buttons', 'The rest', 'Not used', 'It has no buttons.', 'Drag the buttons where you want them. A click puts one in or takes it out.', 'Drag it onto another one to swap them',
     'The pause always stays', 'As it was at first', 'Any mini-player', 'Keep over other windows', 'Off, any window can cover it.', 'Comes up by itself', 'When you holster Sidearm with music playing; it goes away when you draw.', 'Subtitles beside it', 'The pulse beside it', 'The arc on a new song',
     'The subtitles beside it', 'Turn the mini-player off', 'Leave it on the screen', 'Ghost: clicks go to the game', 'Open YouTube Music'] };
   send({ t: 'ready' });

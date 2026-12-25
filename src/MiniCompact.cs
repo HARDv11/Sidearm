@@ -74,7 +74,7 @@ namespace Sidearm
         }
         internal static bool CmpWords(MiniModel m) { return MarkWords(m) || m.Look == "compact" && (m.Pill.Form == "cube" ? FaceOf(m.Cube) == 2 : m.Tab == "words" && (m.Pill.Form == "tile" ? TilePages(m) : m.Ph == 2)); }
         /// <summary>It shows covers of the queue.</summary>
-        internal static bool CmpQueue(MiniModel m) { return MarkQueue(m) || m.Look == "compact" && (m.Pill.Form == "tile" ? TilePages(m) && m.Tab == "queue" : m.Pill.Form == "whl" ? m.Pick >= 0 : m.Pill.Form != "tick" || m.Ph == 2); }
+        internal static bool CmpQueue(MiniModel m) { return m.Look == "hud" && m.Pill.Form == "queue" || m.Look == "pulse" || MarkQueue(m) || m.Look == "compact" && (m.Pill.Form == "tile" ? TilePages(m) && m.Tab == "queue" : m.Pill.Form == "whl" ? m.Pick >= 0 : m.Pill.Form != "tick" || m.Ph == 2); }
 
         static void CmpTabs(Graphics g, MiniModel m, List<MiniZone> z, RectangleF r, float e, bool less)
         {
@@ -98,7 +98,7 @@ namespace Sidearm
         /// <summary>A button in any ink; plate = what the pause (or every button over a cover) lies on.</summary>
         static void CmpKey(Graphics g, MiniModel m, List<MiniZone> z, string k, float cx, float cy, float d, float icon, float e, Color ink, Color plate, Color inPlate, bool all = false)
         {
-            bool play = k == "play" || all, lit = k == "like" && m.Like || k == "repeat" && m.Repeat != "NONE" && m.Repeat != "" || k == "timer" && m.Sleep > 0, hot = m.Hot == z.Count, held = m.Drag == k; float was = see; if (held) see *= 0.25f;
+            bool play = k == "play" || all, lit = k == "like" && m.Like || k == "repeat" && m.Repeat != "NONE" && m.Repeat != "" || k == "timer" && m.Sleep > 0 || k == "vol" && m.VolOpen, hot = m.Hot == z.Count, held = m.Drag == k; float was = see; if (held) see *= 0.25f;
             var r = new RectangleF(cx - d / 2, cy - d / 2, d, d); if (play) using (var b = new SolidBrush(D(plate.A, hot ? Blend(plate, inPlate, 0.12f) : plate))) g.FillEllipse(b, r); else if (hot || lit || m.Edit) using (var b = new SolidBrush(D(hot ? 56 : 32, ink))) g.FillEllipse(b, r);
             var c = play ? inPlate : ink; bool light = c.R + c.G + c.B > 380; KeyIcon(g, m, k, cx, cy, k == "back10" ? icon * 1.13f : icon, !Works(m, k) ? A(95, c) : lit && light ? m.C3 : c);
             if (m.Drag.Length > 0 && !held && m.Pill.Form == "cube" && r.Contains(m.DragAt)) using (var pen = new Pen(D(255, W), 0.15f * e)) g.DrawEllipse(pen, RectangleF.Inflate(r, 0.1f * e, 0.1f * e));

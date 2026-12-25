@@ -173,7 +173,7 @@
     if (capturing !== this) return;
     e.preventDefault();
     if (e.key === 'Escape') { this.blur(); return; }
-    if ((e.key === 'Backspace' || e.key === 'Delete') && name === 'back10Hotkey') { S[name] = ''; set(name, ''); this.blur(); return; }
+    if ((e.key === 'Backspace' || e.key === 'Delete') && (name === 'back10Hotkey' || name === 'arcHotkey')) { S[name] = ''; set(name, ''); this.blur(); return; }
     var code = e.code, key = null;
     if (/^Key[A-Z]$/.test(code)) key = code.slice(3);
     else if (/^Digit\d$/.test(code)) key = code.slice(5);
@@ -187,7 +187,7 @@
     if (e.shiftKey) mods.push('Shift');
     if (!mods.length && !/^F\d/.test(key)) { this.textContent = 'Add Ctrl, Alt or Shift'; return; }
     var combo = mods.concat([key]).join('+');
-    var taken = ['hotkey', 'ghostHotkey', 'quickHotkey', 'back10Hotkey'].some(function (k) { return k !== name && S[k] && S[k].toLowerCase() === combo.toLowerCase(); });
+    var taken = ['hotkey', 'ghostHotkey', 'quickHotkey', 'back10Hotkey', 'arcHotkey'].some(function (k) { return k !== name && S[k] && S[k].toLowerCase() === combo.toLowerCase(); });
     if (taken) { this.textContent = 'Already used'; return; }
     capturing = null;
     this.classList.remove('rec');

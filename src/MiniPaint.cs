@@ -41,7 +41,7 @@ namespace Sidearm
         public string Line(int i) { return i >= 0 && i < Lines.Count ? (Lines[i].Value.Length > 0 ? Lines[i].Value : "\u266A") : ""; }
         public double Frac { get { return Dur > 0 ? Math.Max(0, Math.Min(1, Pos / Dur)) : 0; } }
         /// <summary>Looks that only show something: clicks always go to the game.</summary>
-        public bool Passive { get { return Look == "hud" || Look == "pulse" || Look == "subs" && Aside || Ghost; } }
+        public bool Passive { get { return Look == "hud" && (Aside || Pill.Form == "aim") || Look == "pulse" && (Aside || Pill.Form == "glow" && !Near) || Look == "subs" && Aside || Ghost; } }
     }
 
     internal sealed class MiniZone
@@ -89,10 +89,10 @@ namespace Sidearm
         public static Size Want(MiniModel m, double scale)
         {
             float w, h;
-            if (m.Look == "hud") { w = 460; h = 306; }
+            if (m.Look == "hud" && !m.Ghost) return ArcBounds(m, m.Arc, new Rectangle(0, 0, m.Wide, m.High), scale).Size;
             else if (m.Look == "vinyl") return Lay(m, scale).Win;
             else if (m.Look == "subs") return SubsWindow(m, scale);
-            else if (m.Look == "pulse") return new Size(Math.Max(200, m.Wide), (int)Math.Round(56 * scale));
+            else if (m.Look == "pulse" && !m.Ghost) return PulseLay(m, new Rectangle(0, 0, m.Wide, m.High), 0.5, 0.5, 0.5, scale).Size;
             else if (m.Ghost) { w = 440; h = 132; }
             else return PillWindow(m, scale);
             return new Size((int)Math.Round(w * scale), (int)Math.Round(h * scale));
@@ -419,10 +419,10 @@ namespace Sidearm
             g.CompositingQuality = CompositingQuality.HighSpeed; g.InterpolationMode = InterpolationMode.HighQualityBilinear; // everything is cut to its size beforehand
             switch (m.Look)
             {
-                case "hud": Hud(g, m, size, s); break;
+                case "hud": ArcLook(g, m, z, size, s); break;
                 case "vinyl": Vinyl(g, m, z, size, s); break;
                 case "subs": SubsLook(g, m, z, size, s); break;
-                case "pulse": Pulse(g, m, size); break;
+                case "pulse": PulseLook(g, m, z, size, s); break;
                 default:
                     if (m.Ghost) Ghosted(g, m, size, s);
                     else if (m.Look == "island") PillLook(g, m, z, size, s);
@@ -486,60 +486,5 @@ namespace Sidearm
 
         static float Mix(float a, float b, float k) { return a + (b - a) * k; }
         static RectangleF Mix(RectangleF a, RectangleF b, float k) { return new RectangleF(Mix(a.X, b.X, k), Mix(a.Y, b.Y, k), Mix(a.Width, b.Width, k), Mix(a.Height, b.Height, k)); }
-
-        /// <summary>Two brackets around the game's crosshair, like a sight: the song on the left, the volume on the right. Up for a
-        /// few seconds when the song changes, with its name under them; the middle stays clear.</summary>
-        static void Hud(Graphics g, MiniModel m, Size size, float s)
-        {
-            if (m.Fade <= 0.01) return;
-            int a = (int)(255 * Math.Min(1, m.Fade));
-            float cx = size.Width / 2f, cy = 128 * s, r = 104 * s, half = 38;
-            var box = new RectangleF(cx - r, cy - r, 2 * r, 2 * r);
-            Action<float, float, float, Color> arc = (from, sweep, w, c) => { using (var pen = new Pen(c, w * s) { StartCap = LineCap.Round, EndCap = LineCap.Round }) if (Math.Abs(sweep) > 0.3f) g.DrawArc(pen, box, from, sweep); };
-            arc(180 + half, -2 * half, 7, Color.FromArgb(a * 110 / 255, 0, 0, 0)); arc(-half, 2 * half, 7, Color.FromArgb(a * 110 / 255, 0, 0, 0));
-            arc(180 + half, -2 * half, 3.4f, Color.FromArgb(a * 80 / 255, W)); arc(-half, 2 * half, 3.4f, Color.FromArgb(a * 80 / 255, W));
-            arc(180 - half, (float)(2 * half * m.Frac), 4, A(a, m.C1));             // both fill upward
-            if (m.Volume >= 0) arc(half, -2 * half * m.Volume / 100f, 4, A(a * 235 / 255, W));
-            float e = 1.4f * s, tx = cx - r - 66 * s;
-            Text(g, Time(m.Pos), 'l', 14 * s, FontStyle.Bold, Color.FromArgb(a, W), new RectangleF(tx, cy - 10 * s, 56 * s, 20 * s), StringAlignment.Far, e);
-            if (m.Volume >= 0) Text(g, m.Volume + "%", 'l', 14 * s, FontStyle.Bold, Color.FromArgb(a, W), new RectangleF(cx + r + 12 * s, cy - 10 * s, 56 * s, 20 * s), StringAlignment.Near, e);
-            // the song's plate, under the brackets
-            float px = 18 * s, tw = Math.Min(size.Width - 90 * s, Math.Max(Wide(m.Title, 't', px, FontStyle.Bold), Wide(m.Artist, 't', 14.5f * s, FontStyle.Regular)) + 2 * s), w0 = tw + 76 * s;
-            var pl = new RectangleF(cx - w0 / 2, 244 * s, w0, 58 * s);
-            using (var p = Round(pl, 14 * s)) using (var b = new SolidBrush(Color.FromArgb(a * 175 / 255, 12, 13, 17))) g.FillPath(b, p);
-            if (m.Fade > 0.5) Cover(g, m, new RectangleF(pl.X + 7 * s, pl.Y + 7 * s, 44 * s, 44 * s), 9 * s);
-            Text(g, m.Title, 't', px, FontStyle.Bold, Color.FromArgb(a, W), new RectangleF(pl.X + 62 * s, pl.Y + 7 * s, tw, 24 * s));
-            Text(g, m.Artist, 't', 14.5f * s, FontStyle.Regular, A(a, m.C3), new RectangleF(pl.X + 62 * s, pl.Y + 31 * s, tw, 20 * s));
-        }
-
-        /// <summary>A bookmark on the screen's left edge, like Raven's.</summary>
-
-        static Bitmap glow; static int glowKey;
-        /// <summary>The screen's bottom edge breathes with the sound: one soft picture, stretched and dimmed by the level.</summary>
-        static void Pulse(Graphics g, MiniModel m, Size size)
-        {
-            float lv = (float)Math.Max(0, Math.Min(1, m.Level)); int key = m.C1.ToArgb() ^ m.C2.ToArgb() * 3 ^ m.C3.ToArgb() * 7;
-            const int gw = 240, gh = 32;
-            if (glow == null || key != glowKey)
-            {
-                if (glow != null) glow.Dispose();
-                glow = new Bitmap(gw, gh, System.Drawing.Imaging.PixelFormat.Format32bppArgb); glowKey = key;
-                Func<int, int, double, int> mix = (a, b, t) => (int)(a + (b - a) * t);
-                for (int x = 0; x < gw; x++)
-                {
-                    double u = x / (gw - 1.0) * 2, t = u < 1 ? u : u - 1; var a = u < 1 ? m.C2 : m.C1; var b = u < 1 ? m.C1 : m.C3;
-                    double side = Math.Pow(Math.Sin(Math.PI * (x + 0.5) / gw), 0.6);
-                    for (int y = 0; y < gh; y++) { double d = (y + 1.0) / gh; glow.SetPixel(x, y, Color.FromArgb((int)(255 * side * Math.Pow(d, 1.6)), mix(a.R, b.R, t), mix(a.G, b.G, t), mix(a.B, b.B, t))); }
-                }
-            }
-            float h = size.Height * (0.22f + 0.78f * lv), dim = 0.35f + 0.65f * lv;
-            using (var at = new System.Drawing.Imaging.ImageAttributes())
-            {
-                at.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = dim }); at.SetWrapMode(WrapMode.TileFlipXY);
-                var q = g.InterpolationMode; g.InterpolationMode = InterpolationMode.Bilinear;
-                g.DrawImage(glow, new Rectangle(0, size.Height - (int)h, size.Width, (int)Math.Ceiling(h)), 0, 0, gw, gh, GraphicsUnit.Pixel, at);
-                g.InterpolationMode = q;
-            }
-        }
     }
 }

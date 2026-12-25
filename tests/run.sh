@@ -54,6 +54,12 @@ echo "== mini-player (1.0)"
 mcs -nologo -sdk:4.5 -main:MiniTest -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Web.Extensions.dll -r:System.Core.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
   -r:lib/Microsoft.Web.WebView2.Core.dll -r:lib/Microsoft.Web.WebView2.WinForms.dll src/*.cs tests/shell/MiniTest.cs -out:"$W/MiniTest.exe" 2>&1 | grep -i ' error ' || true
 (cd "$W" && SIDEARM_UI="$ROOT/ui" mono MiniTest.exe | tail -5)
+if command -v xvfb-run >/dev/null; then # it makes a window, so it needs a display
+  echo "== the arc and the pulse (1.0)"
+  mcs -nologo -sdk:4.5 -main:ArcPulseTest -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Web.Extensions.dll -r:System.Core.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
+    -r:lib/Microsoft.Web.WebView2.Core.dll -r:lib/Microsoft.Web.WebView2.WinForms.dll src/*.cs tests/shell/ArcPulseTest.cs -out:"$W/ArcPulseTest.exe" 2>&1 | grep -i ' error ' || true
+  (cd "$W" && SIDEARM_UI="$ROOT/ui" xvfb-run -a -s "-screen 0 1920x1080x24" mono ArcPulseTest.exe | tail -1)
+fi
 # Raven end to end needs the post office: a local one from server/ (wrangler dev), if it can start
 echo "== Raven end to end (local post office)"
 PO=""

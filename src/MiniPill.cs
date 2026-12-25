@@ -45,6 +45,12 @@ namespace Sidearm
         // the bookmark (MiniMark.cs): the notes' paper is Paper, what stands beside the runner is Say, the notes themselves are End, and Peek shows the tapes' names
         public static readonly string[] MarkForms = { "spine", "shelf", "rib", "note", "line" }, NotePapers = { "mix", "tint" }, Says = { "ten", "line", "no" }, Peeks = { "tips", "all" }, NoteKeys = { "play", "back10", "next", "prev", "like", "w", "q" };
         public const string Notes0 = "play,back10,next,w,q"; public string Say = "ten";
+        // the arc (MiniArc.cs): Idle "fold" = only its cover when left alone, Time = the clock on the cover; around the crosshair its outline, what the right bracket shows and what's said under it
+        public static readonly string[] ArcForms = { "name", "words", "queue", "dial", "aim" }, ArcTones = { "cover", "mica", "black", "none" }, ArcSeeks = { "line", "fat", "tick", "wave" }, ArcRests = { "full", "fold" }, Rims = { "br", "ring", "dots" }, Rights = { "vol", "part", "no" }, Caps = { "name", "words", "no" }, ArcKeys = { "prev", "back10", "play", "next", "like", "vol", "list", "shuffle", "repeat", "timer", "link", "home" };
+        public const string ArcMain0 = "prev,back10,play,next,like"; public string Rim = "br", Side = "vol", Cap = "name";
+        // the pulse (MiniPulse.cs): how the levels, the line and the cover's outline are drawn, the glow's side of the screen and when it's there, the needles' face (Body is their case), how strongly it all moves; Peek says a new song's name
+        public static readonly string[] PulseForms = { "level", "line", "orb", "glow", "vu" }, Bars = { "bars", "dots", "hill" }, Wires = { "wave", "heart", "strings" }, Orbs = { "blob", "rays", "ring" }, PulseInks = { "cover", "white" }, Edges = { "b", "t", "l", "r" }, Whens = { "on", "new", "loud" }, Dials = { "cream", "black", "cover" }, Cases = { "dark", "wood", "cover" }, PulseKeys = { "prev", "back10", "play", "next", "like", "vol", "shuffle", "repeat", "timer", "link", "home" };
+        public const string PulseMain0 = "prev,back10,play,next,like,vol"; public string Bar = "bars", Wire = "wave", Orb = "blob", When = "on", Dial = "cream"; public int Power = 60;
         public string[] Known = Keys; public int MainTop = MainMax;
         public string FirstMain = Main0, FirstMore = More0; public int MoreTop = MoreMax; // what Reset goes back to, and how many the second row holds
         public string Form = "caps", Tone = "cover", Seek = "bg";
@@ -63,7 +69,7 @@ namespace Sidearm
             if (!a.Contains("play") && !b.Contains("play")) { if (a.Count >= mainTop) a.RemoveAt(a.Count - 1); a.Insert(a.Count / 2, "play"); }
             main = string.Join(",", a); more = string.Join(",", b);
         }
-        public string Key { get { return Say + Paper + Body + RingDo + Face + Turn + W + "x" + H + Ink + Font + Align + Gap + Rows + Fill + Tr + Shell + Label + Win + DarkKeys + Sound + Text + Round + Out + Idle + Time + Wind + Peek + Wide + Form + Tone + Seek + Big + Edge + Line + Next + Size + string.Join(",", End) + "/" + string.Join(",", Main) + "/" + string.Join(",", More); } }
+        public string Key { get { return Rim + Side + Cap + Bar + Wire + Orb + When + Dial + Power + Say + Paper + Body + RingDo + Face + Turn + W + "x" + H + Ink + Font + Align + Gap + Rows + Fill + Tr + Shell + Label + Win + DarkKeys + Sound + Text + Round + Out + Idle + Time + Wind + Peek + Wide + Form + Tone + Seek + Big + Edge + Line + Next + Size + string.Join(",", End) + "/" + string.Join(",", Main) + "/" + string.Join(",", More); } }
     }
 
     internal sealed partial class MiniModel
