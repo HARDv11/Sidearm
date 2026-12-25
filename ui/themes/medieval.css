@@ -53,10 +53,11 @@
   /* a page of a book: a thin rule inside the edge */
   :scope .home[data-frame="solid"] .card:not(.is-sticky, .is-scroll) { box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4px rgba(var(--accent-rgb), .3), 0 1px 2px rgba(70, 40, 10, .18), 0 8px 20px -6px rgba(70, 40, 10, .32); }
   /* titles start with a red letter */
-  :scope .home :is(.b-head h2, .notes-head h2, .rvh-head h2) { font: 700 20px/1 var(--font-title); letter-spacing: .01em; color: var(--text); }
-  :scope .home :is(.b-head h2, .notes-head h2)::first-letter, :scope .home .rvh-head h2 span::first-letter { color: var(--accent); font-size: 1.3em; }
+  :scope .home :is(.b-head h2, .notes-head h2, .rvh-head h2, .b-drawings .dr-head h3) { font: 700 20px/1 var(--font-title); letter-spacing: .01em; color: var(--text); }
+  :scope .home :is(.b-head h2, .notes-head h2, .b-drawings .dr-head h3)::first-letter, :scope .home .rvh-head h2 span::first-letter { color: var(--accent); font-size: 1.3em; }
   :scope .home .rvh-head h2 svg { color: var(--accent); }
   :scope .nt h1, :scope h1 { font: 700 46px/1 var(--font-title); letter-spacing: .02em; text-indent: 0; }
+  :scope .home .b-search:is(.is-line, .is-under) > .se-field { background: color-mix(in srgb, var(--panel) 86%, transparent); padding: 0 12px; }
   :scope .is-line h1 { font-size: 34px; }
   @container (max-width: 290px) { :scope .nt .b-emblem h1 { font-size: 34px; letter-spacing: 0; text-indent: 0; } }
   @container (max-width: 160px) { :scope .nt .b-emblem h1 { font-size: 27px; } }
