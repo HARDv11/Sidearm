@@ -204,6 +204,7 @@ namespace Sidearm
                 Model.Flip = Model.Side == "left" || Model.Side != "right" && at.X + w / 2 > Area.X + Area.Width / 2; // the disc looks toward the middle of the screen
                 Model.Up = Model.Form == "tray" && at.Y + h + MiniPaint.Lay(Model, Dpi).Grow > Area.Bottom;
             }
+            if (Model.List || Model.ListK > 0) Model.ListAt = ListAt(at, new SizeF(w, h));
             var k = MiniPaint.Lay(Model, Dpi);
             var b = new Rectangle(new Point(at.X - (int)k.Body.X, at.Y - (int)k.Body.Y), k.Win);
             if (b != Bounds) Bounds = b;
@@ -270,7 +271,7 @@ namespace Sidearm
         // the disc sliding in or out of its sleeve, the words and buttons coming or going
         float SlideTo { get { return Model.Form == "sleeve" && Model.Dock.Length == 0 && (!Model.Playing || DateTime.UtcNow < swapUntil) ? 1 : 0; } }
         float ShowTo { get { return !Model.Ghost && (Model.Over || down != null || MenuOpen) ? 1 : 0; } }
-        bool RecordMoves { get { return Model.Look == "vinyl" && (Model.Slide != SlideTo || Model.Show != ShowTo || DateTime.UtcNow < swapUntil); } }
+        bool RecordMoves { get { return Model.Look == "vinyl" && (Model.Slide != SlideTo || Model.Show != ShowTo || DateTime.UtcNow < swapUntil) || ListMoves; } }
         static float Toward(float v, float to, double step) { return (float)(v < to ? Math.Min(to, v + step) : Math.Max(to, v - step)); }
 
         void Step()
@@ -281,6 +282,7 @@ namespace Sidearm
             if (Model.Look == "vinyl" && Model.Playing && !Model.Waiting && !Model.Turning && Motion == "full") Model.Spin = (float)((Model.Spin + 40 * gone) % 360); // calm: a real 33 looked frantic this small
             if (Model.Look == "vinyl")
             {
+                ListStep(gone, now);
                 if (RecordMoves)
                 {
                     bool jump = Motion == "off";
@@ -315,7 +317,7 @@ namespace Sidearm
         {
             var m = Model;
             string k = m.Look + m.Ghost + m.ShowHint + m.Over + m.Pinned + m.Hot + m.HotOp + (m.ShowVol ? m.Volume : -1) + m.Turning + m.Playing + m.Like + m.Repeat + m.LineAt + m.Title + "|" + (m.Cover != null ? m.Cover.GetHashCode() : 0) + "|" + m.C1.ToArgb() + Width + "x" + Height;
-            if (m.Look == "vinyl") return k + m.Spin.ToString("0.0") + "," + (int)(m.Frac * 400) + "," + (m.Turning ? (int)m.Pos : 0) + m.Form + m.Wax + m.Disc + m.Always + m.Dock + m.Flip + m.Up + m.SizeFrom + "," + m.Slide.ToString("0.00") + m.Show.ToString("0.00");
+            if (m.Look == "vinyl") return k + m.Spin.ToString("0.0") + "," + (int)(m.Frac * 400) + "," + (m.Turning ? (int)m.Pos : 0) + m.Form + m.Wax + m.Disc + m.Always + m.Dock + m.Flip + m.Up + m.SizeFrom + "," + m.Slide.ToString("0.00") + m.Show.ToString("0.00") + m.Bub + m.List + (m.ListK > 0 ? m.ListK.ToString("0.00") + m.ScrollY.ToString("0.00") + "," + m.SortFrom + "," + m.SortTo + "," + m.SortY + "," + m.QueueAt : "");
             if (IsHud) return k + ArcWords() + (int)m.Pos;
             if (IsBeat) return k + PulseWords() + (int)m.Pos;
             if (m.Look == "subs") k += m.Pill.Key + (int)(m.Pos * (Motion == "full" ? 40 : 4)) + "," + m.Shown.ToString("0.000") + "," + m.Offset + m.BackAt + (m.Clock < 6) + (m.Trans != null ? m.Trans.GetHashCode() : 0);
@@ -429,6 +431,7 @@ namespace Sidearm
         {
             base.OnMouseMove(e);
             if (IsPill) { PillMove(e); return; }
+            if (IsRecord && ListMove()) return;
             if (down == "seek") { Seek(e.Location); return; }
             if (down == "turn") { Turn(e.Location); return; }
             if (down == "arm") { if (Math.Abs(MousePosition.X - press.X) + Math.Abs(MousePosition.Y - press.Y) > 3) MoveArm(e.Location); return; }
@@ -465,7 +468,7 @@ namespace Sidearm
             if (e.Button == MouseButtons.Right) { if (Model.Edit) Edit(false); Fire("menu", 0); return; }
             if (e.Button != MouseButtons.Left) return;
             if (IsPill) { PillRelease(e); return; }
-            string was = down; down = null;
+            string was = down; down = null; if (IsRecord && ListUp(was, e.Location)) return;
             if (was == "size")
             {
                 Model.SizeFrom = 0; var at = RecordAt;
@@ -503,7 +506,12 @@ namespace Sidearm
                 Pace(); Step(); return;
             }
             int h = Hit(e.Location);
-            if (!string.IsNullOrEmpty(was) && h >= 0 && zones[h].Op == was) Fire(was, 0);
+            if (!string.IsNullOrEmpty(was) && h >= 0 && zones[h].Op == was)
+            {
+                if (IsRecord && was == "list") OpenList(!Model.List);
+                else if (IsRecord && was == "back10") { if (Model.Dur > 0) { Now(); Wound(Model.Pos - 10); seekHold = DateTime.UtcNow.AddSeconds(2); Fire("skip", -10); RecordBack(10); } }
+                else Fire(was, 0);
+            }
         }
 
         protected override void OnMouseWheel(MouseEventArgs e) 
@@ -514,6 +522,7 @@ namespace Sidearm
                 int d = Fits(Model.Disc + (e.Delta > 0 ? 12 : -12)); if (d == Model.Disc) return;
                 Model.Disc = d; Fire("disc", d); Apply(); return;
             }
+            if (IsRecord) { int h = Hit(e.Location); if (h >= 0 && OfList(zones[h].Op)) { Model.ScrollY = Scrolled(Model.ScrollY - Math.Sign(e.Delta) * MiniPaint.RowEm); Step(); return; } }
             if (IsPill && PillWheel(e)) return;
             Fire("volume", e.Delta > 0 ? 5 : -5);
         }

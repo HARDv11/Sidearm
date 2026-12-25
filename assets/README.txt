@@ -41,8 +41,8 @@ NEW IN 1.0
                         anywhere, the wheel is the volume, right-click for its editor: ten looks
                         with pictures, their forms, colors and buttons, changed live (subtitles, the pulse and the
                         arc can come along with any of them), it stays over other windows, the record
-                        (four forms, five kinds of vinyl, any size) turns by hand to wind the song and
-                        hides half behind the edge of the screen, ghost mode leaves only the words. For games in a window or borderless
+                        (four forms, five kinds of vinyl, any size) turns by hand to wind the song,
+                        opens its queue beside it and hides half behind the edge of the screen, ghost mode leaves only the words. For games in a window or borderless
                         (Windows shows nothing over exclusive full screen)
   The compact player    five forms: a tile of any size, a showcase of covers, a cube turned by hand, a ticket
                         with a stub to tear off, a click wheel

@@ -25,7 +25,7 @@ class ArcPulseTest {
   }
   static void Run(string step, int n) { for (int i = 0; i < n; i++) Do(step, 0.03, DateTime.UtcNow); }
   static List<MiniZone> Shot(string name, double k = 1) {
-    var sz = p.Bounds.Size; List<MiniZone> z; var m = p.Model; m.Pos = 83; Check(name + " is on its screen", p.Area.Contains(p.Bounds), p.Bounds);
+    var sz = p.Bounds.Size; List<MiniZone> z; var m = p.Model; m.Pos = 83; Check(name + " is on its screen", m.Look == "vinyl" || p.Area.Contains(p.Bounds), p.Bounds);
     using (var b = new Bitmap(sz.Width, sz.Height, PixelFormat.Format32bppPArgb)) {
       using (var g = Graphics.FromImage(b)) { g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; z = MiniPaint.Draw(g, m, sz, 1); }
       int seen = 0; for (int y = 0; y < sz.Height; y += 5) for (int x = 0; x < sz.Width; x += 5) if (b.GetPixel(x, y).A > 60) seen++; Check(name + " draws something", seen > 40, seen);
@@ -38,7 +38,20 @@ class ArcPulseTest {
   static void Pull(string op, Point from, Point to) { Set("grabOp", op); Set("grab", "wait"); Do("Now"); bool arc = p.Model.Look == "hud"; if (!(bool)Do(arc ? "ArcDown" : "PulseDown", from)) { if (arc) Do("ArcPull", to); else Do("PulsePull", to.X - from.X, to.Y - from.Y); } }
   static void Drop(Point at) { string was = Get<string>("grab"); Set("grab", ""); Do(p.Model.Look == "hud" ? "ArcRelease" : "PulseRelease", was, at); }
 
+  static void Click(string op) { var z = Shot("rec-click"); int i = z.FindIndex(x => x.Op == op); Check("there is " + op, i >= 0); if (i < 0) return; Set("zones", z); Set("down", op); var c = z[i].R; Do("OnMouseUp", new System.Windows.Forms.MouseEventArgs(System.Windows.Forms.MouseButtons.Left, 1, (int)(c.X + c.Width / 2), (int)(c.Y + c.Height / 2), 0)); }
+  static void ListPull(string op, int dy) { var at = System.Windows.Forms.Control.MousePosition; Set("down", op); Set("grab", ""); Set("press", new Point(at.X, at.Y - dy)); Do("ListMove"); }
+
   static void Main() {
+    // the record: ten seconds back and the queue beside it
+    foreach (var f in MiniPaint.Forms) foreach (var at in new[] { "20,20", "1700,20", "20,800", "1700,850", "800,400" }) {
+      Make("vinyl", "", "vinyl:" + at); p.Model.Form = f; p.Model.Over = true; p.Model.Show = 1; var body = p.Bounds; Do("OpenList", true); p.Model.ListK = 1; Do("Place"); var z = Shot("rec-" + f + "-" + at.Replace(',', '-'));
+      Check("the whole queue is on the screen " + f + at, z.Any(x => x.Op == "panel" && p.Area.Contains(Rectangle.Round(new RectangleF(x.R.X + p.Left, x.R.Y + p.Top, x.R.Width, x.R.Height)))));
+      Check("and not over the record's buttons " + f + at, z.Where(x => x.Op == "back10" || x.Op == "toggle" || x.Op == "list").All(x => !z.First(y => y.Op == "panel").R.IntersectsWith(x.R))); Check("the song that plays is in sight", z.Any(x => x.Op == "q:4"));
+    }
+    Make("vinyl", "", "vinyl:800,400"); p.Model.Over = true; p.Model.Show = 1; Do("Apply"); Click("back10"); Click("back10"); Check("twice is twenty", fired.Count(x => x == "skip -10") == 2 && p.Model.Bub.Contains("20") && Math.Abs(p.Model.Pos - 63) < 10.5, p.Model.Bub + p.Model.Pos + string.Join(";", fired));
+    Run("ListStep", 40); Check("the disc has turned back", Get<float>("backSpin") == 0); Click("list"); Check("the queue opens", p.Model.List && fired.Contains("queue 0")); Run("ListStep", 20); Check("smoothly", p.Model.ListK == 1); Click("q:4"); Check("a click plays", fired.Contains("qplay 4"), string.Join(";", fired));
+    p.Model.ScrollY = 0; ListPull("q:3", -60); Check("the queue scrolls", p.Model.ScrollY > 3, p.Model.ScrollY); Do("ListUp", "q:3", new Point(1, 1)); Check("and doesn't play", !fired.Contains("qplay 3"));
+    ListPull("qh:1", 110); Do("ListUp", "qh:1", new Point(1, 1)); Check("the handle sorts", fired.Contains("qmove 1003") && p.Model.Queue[3].Title == "Пісня 1", string.Join(";", fired)); Click("list"); Run("ListStep", 20); Check("and it closes", !p.Model.List && p.Model.ListK == 0);
     // the arc: what it is depends on where it stands
     foreach (var w in new[] { "0,0=lt", "1000,0=rt", "0,1000=lb", "1000,1000=rb", "500,0=t", "500,1000=b", "0,500=l", "1000,500=r", "500,500=o" }) {
       var q = w.Split('='); foreach (var f in PillStyle.ArcForms.Take(4)) { Make("hud", "arcForm=" + f, "hud:" + q[0]); Check(f + " at " + w, p.Model.Arc.K == q[1], p.Model.Arc.K); var z = Shot("arc-" + f + "-" + q[1]);

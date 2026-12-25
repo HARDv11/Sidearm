@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace Sidearm
@@ -20,7 +21,7 @@ namespace Sidearm
         /// <summary>Where the record's parts are in its window, in pixels. Body is what you see at rest; the rest of the window is for shadows and what slides out.</summary>
         internal sealed class Rec
         {
-            public float U, S, Cx, Cy, Grow; public Size Win; public RectangleF Body;
+            public float U, S, Cx, Cy, Grow; public Size Win; public RectangleF Body, List;
             public float R { get { return 50 * U; } }
         }
 
@@ -45,8 +46,11 @@ namespace Sidearm
             else if (m.Form == "deck") { w = 166 * u; h = 112 * u + Math.Max(48 * s, 27 * u); }
             else if (m.Form == "disc") w = h = 100 * u;
             else { w = 150 * u; h = 104 * u; }
+            var ls = ListSize(m, scale); bool list = m.List || m.ListK > 0; float sh = 14 * s;
+            if (list) { l = Math.Max(l, sh - m.ListAt.X); t = Math.Max(t, sh - m.ListAt.Y); r = Math.Max(r, m.ListAt.X + ls.Width + sh - w); b = Math.Max(b, m.ListAt.Y + ls.Height + sh - h); }
             l = (float)Math.Ceiling(l); t = (float)Math.Ceiling(t); w = (float)Math.Round(w); h = (float)Math.Round(h);
             k.Body = new RectangleF(l, t, w, h); k.Win = new Size((int)Math.Ceiling(l + w + r), (int)Math.Ceiling(t + h + b));
+            if (list) k.List = new RectangleF(l + m.ListAt.X, t + m.ListAt.Y, ls.Width, ls.Height);
             float cx = 50, cy = 50;
             if (m.Dock == "l") cx = 4; else if (m.Dock == "t") cy = 4;
             else if (m.Dock.Length > 0) { }
@@ -56,6 +60,10 @@ namespace Sidearm
             k.Cx = l + cx * u; k.Cy = t + cy * u;
             return k;
         }
+
+        /// <summary>The queue beside the record: up to five songs in sight.</summary>
+        internal static SizeF ListSize(MiniModel m, double scale) { float e = (float)(16 * scale); return new SizeF((float)Math.Round(17.5f * e), (float)Math.Round((ListRows(m) * RowEm + 0.9f) * e)); }
+        internal static int ListRows(MiniModel m) { return Math.Max(2, Math.Min(5, m.Queue.Count)); }
 
         // the tonearm: its pivot, its length, and the needle's way from the rim to the label
         const float ArmX = 147, ArmY = 19, ArmLen = 84, ArmOut = 47, ArmWay = 17;
@@ -196,21 +204,56 @@ namespace Sidearm
             if (m.Frac > 0.004) arc(W, w, (float)(2 * half * m.Frac));
         }
 
-        /// <summary>Previous, play, next, together: the pause is where the hand already is.</summary>
-        static void Three(Graphics g, MiniModel m, List<MiniZone> z, float cx, float cy, float u, float s)
+        /// <summary>Previous, ten seconds back, play, next, together, in as much room as there is.</summary>
+        static void Keys(Graphics g, MiniModel m, List<MiniZone> z, float cx, float cy, float room, float u, float s)
         {
-            float b = Math.Max(30 * s, 17 * u), p = Math.Max(36 * s, 21 * u), step = (b + p) / 2 + 3 * u;
-            Button(g, m, z, "prev", "prev", "Previous", cx - step, cy, b, b * 0.58f, false, m.CanPrev ? W : Off);
-            Button(g, m, z, "toggle", m.Playing ? "pause" : "play", "", cx, cy, p, p * 0.52f, true, W);
-            Button(g, m, z, "next", "next", "Next", cx + step, cy, b, b * 0.58f, false, m.CanNext ? W : Off);
+            float b, p, gap, w = KeysWide(room, u, s, out b, out p, out gap), x = cx - w / 2;
+            Button(g, m, z, "prev", "prev", "Previous", x + b / 2, cy, b, b * 0.58f, false, m.CanPrev ? W : Off); x += b + gap;
+            Button(g, m, z, "back10", "back10", "10 seconds back", x + b / 2, cy, b, b * 0.66f, false, m.Dur > 0 ? W : Off); x += b + gap;
+            Button(g, m, z, "toggle", m.Playing ? "pause" : "play", "", x + p / 2, cy, p, p * 0.52f, true, W); x += p + gap;
+            Button(g, m, z, "next", "next", "Next", x + b / 2, cy, b, b * 0.58f, false, m.CanNext ? W : Off);
         }
-        static float ThreeWide(float u, float s) { return Math.Max(30 * s, 17 * u) * 2 + Math.Max(36 * s, 21 * u) + 6 * u; }
+        static float KeysWide(float room, float u, float s, out float b, out float p, out float gap)
+        {
+            p = Math.Min(Math.Max(36 * s, 21 * u), room * 0.3f); gap = (room < 130 * s ? 1.2f : 2.4f) * u; b = Math.Min(Math.Max(30 * s, 17 * u), (room - p - 3 * gap) / 3); return 3 * b + p + 3 * gap;
+        }
+        static float KeysWide(float room, float u, float s) { float b, p, gap; return KeysWide(room, u, s, out b, out p, out gap); }
+
+        /// <summary>Opens the queue: a small round button where the form has a free corner.</summary>
+        static void ListKey(Graphics g, MiniModel m, List<MiniZone> z, float cx, float cy, float d)
+        {
+            if (!m.Music && !m.List) return;
+            using (var br = new SolidBrush(D(m.List ? 255 : 170, m.List ? W : Color.FromArgb(11, 10, 16)))) g.FillEllipse(br, cx - d / 2, cy - d / 2, d, d);
+            Button(g, m, z, "list", "list", "The queue", cx, cy, d, d * 0.56f, false, m.List ? Color.FromArgb(0x11, 0x14, 0x16) : W);
+        }
+
+        /// <summary>The queue beside the record, with covers: click a song to play it, pull its handle to sort, pull the rest to scroll.</summary>
+        static void RecordList(Graphics g, MiniModel m, List<MiniZone> z, Rec k, Rectangle all)
+        {
+            if (k.List.IsEmpty || m.ListK <= 0) return;
+            float s = k.S, e = 16 * s, c = 0.9f * e; var r = k.List; var none = new List<MiniZone>();
+            Action<Graphics> plate = d =>
+            {
+                Shadow(d, r, c, 9 * s, 3 * s);
+                using (var p = Round(r, c))
+                {
+                    using (var b = new LinearGradientBrush(RectangleF.Inflate(r, 1, 1), Blend(m.C2, Color.FromArgb(16, 14, 20), 0.62f), Blend(m.C2, Color.FromArgb(16, 14, 20), 0.86f), 90f)) d.FillPath(b, p);
+                    using (var pen = new Pen(Color.FromArgb(52, W), Math.Max(1, s))) d.DrawPath(pen, p);
+                }
+            };
+            Action<Graphics, List<MiniZone>> songs = (d, dz) => { var i = RectangleF.Inflate(r, 0, -0.45f * e); var st = d.Save(); d.SetClip(i, CombineMode.Intersect); Songs(d, m, dz, i, e); d.Restore(st); };
+            string key = "reclist" + r + ArtKey(m);
+            if (m.ListK < 1) { Layer(g, none, key + m.QueueAt + m.ScrollY + m.Queue.Count(q => q.Pic != null) + m.Playing, all, Math.Min(1, m.ListK), (d, dz) => { plate(d); songs(d, dz); }); return; }
+            Layer(g, none, key, all, 1, (d, dz) => plate(d));
+            songs(g, z);
+            z.Add(new MiniZone { R = r, Op = "panel", Tip = "" });
+        }
 
         static void Vinyl(Graphics g, MiniModel m, List<MiniZone> z, Size size, float s)
         {
             var k = Lay(m, s); float u = k.U, px = TextPx(u, s), show = m.Always ? 1 : m.Show; var o = k.Body; bool live = m.Over || m.Always;
             var all = new Rectangle(0, 0, size.Width, size.Height);
-            string words = m.Title + "\n" + m.Artist + ArtKey(m) + m.CanPrev + m.CanNext + m.Playing + m.Hot;
+            string words = m.Title + "\n" + m.Artist + ArtKey(m) + m.CanPrev + m.CanNext + m.Playing + m.Hot + m.Music + m.List + (m.Dur > 0);
             Action<Graphics, float, float, float, StringAlignment> name = (d, x, y, w, al) =>
             {
                 Text(d, m.Title, 't', px, FontStyle.Bold, W, new RectangleF(x, y, w, px * 1.3f), al);
@@ -239,7 +282,8 @@ namespace Sidearm
                     var line = new RectangleF(x, by, w, bar);
                     if (show > 0.02f)
                     {
-                        Layer(g, live ? z : new List<MiniZone>(), "trayinfo" + words + m.Up, all, m.Always ? 1 : Math.Max(0, show * 2 - 1), (d, dz) => { name(d, x, top, w, StringAlignment.Center); Three(d, m, dz, k.Cx, by + bar + 3 * u + Math.Max(36 * s, 21 * u) / 2, u, s); });
+                        Layer(g, live ? z : new List<MiniZone>(), "trayinfo" + words + m.Up, all, m.Always ? 1 : Math.Max(0, show * 2 - 1), (d, dz) => { name(d, x, top, w, StringAlignment.Center); Keys(d, m, dz, k.Cx, by + bar + 3 * u + Math.Max(36 * s, 21 * u) / 2, o.Width - 12 * u, u, s); });
+                        Layer(g, live ? z : new List<MiniZone>(), "traylist" + words, all, show, (d, dz) => ListKey(d, m, dz, o.Right - 13.5f * u, o.Y + 13.5f * u, Math.Max(26 * s, 17 * u)));
                         if (show > 0.9f) Bar(g, m, line, W, Color.FromArgb(70, W));
                         if (live) z.Add(new MiniZone { R = RectangleF.Inflate(line, 0, 6 * s), Op = "seek", Tip = "" });
                     }
@@ -257,9 +301,9 @@ namespace Sidearm
                             using (var pen = new Pen(Color.FromArgb(50, W), Math.Max(1, s))) d.DrawPath(pen, p);
                         }
                         using (var b = new SolidBrush(Color.FromArgb(50, 0, 0, 0))) d.FillEllipse(b, k.Cx - 51.5f * u, k.Cy - 50.5f * u, 103 * u, 103 * u);
-                        float y = o.Y + 109 * u, h = o.Bottom - 3 * u - y, tw = ThreeWide(u, s), x = o.X + 9 * u;
+                        float y = o.Y + 109 * u, h = o.Bottom - 3 * u - y, tw = KeysWide(98 * u, u, s), x = o.X + 9 * u;
                         name(d, x, y + h / 2 - px * 1.25f, o.Width - tw - 19 * u, StringAlignment.Near);
-                        Three(d, m, dz, o.Right - 6 * u - tw / 2, y + h / 2, u, s);
+                        Keys(d, m, dz, o.Right - 6 * u - tw / 2, y + h / 2, 98 * u, u, s); ListKey(d, m, dz, o.X + 119 * u, o.Y + 97 * u, Math.Max(26 * s, 17 * u));
                     });
                     Disc(g, m, k.Cx, k.Cy, u, s, false);
                     float turn = m.Playing || m.Turning ? ArmAt(m.Frac) : 96, ax = o.X + ArmX * u, ay = o.Y + ArmY * u;
@@ -286,8 +330,9 @@ namespace Sidearm
                             float q = 41 * u; using (var b = new SolidBrush(Color.FromArgb(196, 11, 10, 16))) d.FillEllipse(b, k.Cx - q, k.Cy - q, 2 * q, 2 * q);
                             float half = Math.Max(36 * s, 21 * u) / 2 + 2 * u, tw = 60 * u;
                             Text(d, m.Title, 't', px, FontStyle.Bold, W, new RectangleF(k.Cx - tw / 2, k.Cy - half - px * 1.35f, tw, px * 1.3f), StringAlignment.Center);
-                            Text(d, m.Artist, 't', px * 0.9f, FontStyle.Regular, Soft1, new RectangleF(k.Cx - tw / 2, k.Cy + half, tw, px * 1.3f), StringAlignment.Center);
-                            Three(d, m, dz, k.Cx, k.Cy, u, s);
+                            float ld = Math.Max(24 * s, 15 * u), ly = k.Cy + 40 * u - ld / 2; bool both = !(m.Music || m.List) || ly - ld / 2 > k.Cy + half + px * 1.2f; // a small disc has no room for the artist and the queue's button
+                            if (both) Text(d, m.Artist, 't', px * 0.9f, FontStyle.Regular, Soft1, new RectangleF(k.Cx - tw / 2, k.Cy + half, tw, px * 1.3f), StringAlignment.Center);
+                            Keys(d, m, dz, k.Cx, k.Cy, 86 * u, u, s); ListKey(d, m, dz, k.Cx, ly, ld);
                         });
                     Turnable(z, k, null);
                     break;
@@ -312,17 +357,18 @@ namespace Sidearm
                                 d.SetClip(new RectangleF(c.X, c.Bottom - need * 1.5f + 1, c.Width, need * 1.5f)); d.FillPath(b, p); d.ResetClip();
                             }
                             name(d, c.X + 7 * u, y - px * 2.5f - 2 * u, c.Width - 14 * u, StringAlignment.Near);
-                            Three(d, m, dz, c.X + c.Width / 2, y + b3 / 2, u, s);
+                            Keys(d, m, dz, c.X + c.Width / 2, y + b3 / 2, c.Width - 8 * u, u, s); float ld = Math.Max(26 * s, 17 * u); ListKey(d, m, dz, m.Flip ? c.Right - 4 * u - ld / 2 : c.X + 4 * u + ld / 2, c.Y + 4 * u + ld / 2, ld);
                         });
                     Turnable(z, k, p => !c.Contains(p));
                     break;
                 }
             }
             if (m.Dock.Length == 0) Grip(g, m, z, k);
-            if (m.Turning)
+            RecordList(g, m, z, k, all);
+            if (m.Turning || m.Bub.Length > 0)
             {
                 // the hand is winding: where in the song it is now
-                string t = Time(m.Pos) + (m.Dock.Length > 0 ? "" : " / " + Time(m.Dur)); float tp = 17 * s, w = Wide(t, 'l', tp, FontStyle.Bold) + 28 * s;
+                string t = !m.Turning ? m.Bub : Time(m.Pos) + (m.Dock.Length > 0 ? "" : " / " + Time(m.Dur)); float tp = 17 * s, w = Wide(t, 'l', tp, FontStyle.Bold) + 28 * s;
                 var pill = new RectangleF(Math.Max(2, Math.Min(size.Width - w - 2, o.X + (o.Width - w) / 2)), k.Cy - 17 * s, w, 34 * s);
                 using (var p = Round(pill, 17 * s)) using (var b = new SolidBrush(Color.FromArgb(235, 16, 17, 22))) g.FillPath(b, p);
                 Text(g, t, 'l', tp, FontStyle.Bold, W, pill, StringAlignment.Center);
@@ -365,18 +411,19 @@ namespace Sidearm
             Rim(g, m, k, mid, 72);
             Layer(g, z, "dock" + m.Dock + words, all, 1, (d, dz) =>
             {
-                float b = Math.Max(28 * s, 17 * u), p = Math.Max(34 * s, 20 * u), turn = m.Dock == "r" || m.Dock == "t" ? 46 : -46;
-                Func<float, PointF> at = a => { double q = (mid + a) * Math.PI / 180, r = Math.Max(34 * u, 0); return new PointF(k.Cx + (float)(Math.Cos(q) * r), k.Cy + (float)(Math.Sin(q) * r)); };
+                // five along the half in sight: they get smaller before they touch
+                float ring = 35 * u, step = 33, chord = 2 * ring * (float)Math.Sin(step * Math.PI / 360), b = Math.Min(Math.Max(28 * s, 17 * u), chord * 0.88f), p = Math.Min(Math.Max(34 * s, 20 * u), chord * 1.12f), turn = m.Dock == "r" || m.Dock == "t" ? step : -step;
+                Func<float, PointF> at = a => { double q = (mid + a) * Math.PI / 180, r = ring; return new PointF(k.Cx + (float)(Math.Cos(q) * r), k.Cy + (float)(Math.Sin(q) * r)); };
                 Action<string, string, string, float, bool> one = (op, icon, tip, a, can) =>
                 {
                     var c = at(a); using (var br = new SolidBrush(Color.FromArgb(184, 11, 10, 16))) d.FillEllipse(br, c.X - b / 2, c.Y - b / 2, b, b);
                     Button(d, m, dz, op, icon, tip, c.X, c.Y, b, b * 0.58f, false, can ? W : Off);
                 };
-                one("prev", "prev", "Previous", turn, m.CanPrev);
+                one("prev", "prev", "Previous", 2 * turn, m.CanPrev); one("back10", "back10", "10 seconds back", turn, m.Dur > 0);
                 var o = at(0); Button(d, m, dz, "toggle", m.Playing ? "pause" : "play", "", o.X, o.Y, p, p * 0.52f, true, W);
-                one("next", "next", "Next", -turn, m.CanNext);
+                one("next", "next", "Next", -turn, m.CanNext); var lq = at(-2 * turn); ListKey(d, m, dz, lq.X, lq.Y, b);
             });
-            if (show > 0.02f)
+            if (show > 0.02f && k.List.IsEmpty)
             {
                 float px = 15 * s, w = Math.Min(240 * s, Math.Max(Wide(m.Title, 't', px, FontStyle.Bold), Wide(m.Artist, 't', 13.5f * s, FontStyle.Regular)) + 30 * s), h = 54 * s, off = (1 - show) * 10 * s; var o = k.Body;
                 var r = m.Dock == "l" ? new RectangleF(o.Right + 8 * s, k.Cy - h / 2, w, h) : m.Dock == "r" ? new RectangleF(o.X - 8 * s - w, k.Cy - h / 2, w, h) : new RectangleF(k.Cx - w / 2, m.Dock == "t" ? o.Bottom + 8 * s : o.Y - 8 * s - h, w, h);

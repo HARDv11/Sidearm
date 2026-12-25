@@ -15,11 +15,14 @@ class MiniTest {
     using (var g = Graphics.FromImage(b)) { using (var br = new LinearGradientBrush(new Rectangle(0, 0, 226, 226), Color.FromArgb(230, 120, 60), Color.FromArgb(40, 60, 140), 60f)) g.FillRectangle(br, 0, 0, 226, 226); g.FillEllipse(Brushes.Gold, 120, 30, 60, 60); }
     return b;
   }
+  static void Songs(MiniModel x, Bitmap cover) {
+    foreach (var n in new[] { "Ранковий туман|Паперові Кораблі", "Дощ на Подолі|Ліхтарі", "Кава о третій ночі|Тиха Пошта", "Плівка|Ліхтарі", "Останній трамвай|Тиха Пошта", "Сніг у травні|Паперові Кораблі" }) x.Queue.Add(new MiniSong { Title = n.Split('|')[0], By = n.Split('|')[1], Now = x.Queue.Count == 0, Pic = x.Queue.Count < 4 ? cover : null });
+  }
   static void Pill(MiniModel x, string look, double k, Bitmap cover) {
     var q = (look + "////").Split('/'); if (!look.StartsWith("p/")) q = "p/0/caps/cover/bg".Split('/'); string how = q[4]; var ps = x.Pill;
     ps.Form = q[2]; ps.Tone = q[3]; ps.Seek = how.Split('+')[0]; ps.Big = ps.Edge = ps.Line = how.Contains("+big"); if (how.Contains("+play")) ps.End = PillStyle.Parts("play,time");
     x.Ph = x.PhWas = int.Parse(q[1]); if (how.Contains("+half")) { x.PhWas = x.Ph - 1; x.PillK = 0.35f; } x.WideK = how.Contains("+new") ? 1 : 0; x.Edit = how.Contains("+edit"); x.VolOpen = how.Contains("+vol"); x.PillUp = how.Contains("+up"); x.Tab = how.Contains("+queue") ? "queue" : "words"; x.Next = "Дощ на Подолі"; x.Over = true;
-    foreach (var n in new[] { "Ранковий туман|Паперові Кораблі", "Дощ на Подолі|Ліхтарі", "Кава о третій ночі|Тиха Пошта", "Плівка|Ліхтарі", "Останній трамвай|Тиха Пошта", "Сніг у травні|Паперові Кораблі" }) x.Queue.Add(new MiniSong { Title = n.Split('|')[0], By = n.Split('|')[1], Now = x.Queue.Count == 0, Pic = x.Queue.Count < 4 ? cover : null });
+    Songs(x, cover);
     if (how.Contains("+sort")) { x.SortFrom = 0; x.SortTo = 1; x.SortY = (float)(50 * k); } if (ps.Tone == "mica") x.Back = MiniPaint.Blur(cover, new RectangleF(0, 0, 226, 226));
     if (how == "rim+new" || how == "bg+big") { x.Bub = "1:23 / 3:34"; x.BubAt = new PointF((float)(200 * k), (float)(60 * k)); }
     var win = MiniPaint.PillWindow(x, k); float e = MiniPaint.Em(x, k); x.PillX = (float)((win.Width - MiniPaint.PillAll(x) * e) / 2 / k); x.PillY = (float)(((x.PillUp ? win.Height - (MiniPaint.PillH + MiniPaint.PadEm) * e : MiniPaint.PadEm * e)) / k);
@@ -120,6 +123,7 @@ class MiniTest {
     foreach (var f in MiniPaint.Forms) records.AddRange(new[] { "r/" + f + "/tint/187/rest", "r/" + f + "/marble/187/over", "r/" + f + "/holo/300/always", "r/" + f + "/clear/120/over", "r/" + f + "/black/187/flip" });
     foreach (var f in "lrtb") records.AddRange(new[] { "r/sleeve/tint/187/" + f, "r/sleeve/holo/120/" + f + "+" });
     records.AddRange(new[] { "r/sleeve/tint/187/paused", "r/deck/tint/187/turning", "r/tray/tint/187/up" });
+    foreach (var f in MiniPaint.Forms) records.AddRange(new[] { "r/" + f + "/tint/187/queue", "r/" + f + "/tint/120/queue" }); records.AddRange(new[] { "r/sleeve/holo/187/queue+l", "r/disc/tint/187/queue+sort", "r/deck/tint/187/queue+half", "r/deck/tint/187/queue+scroll", "r/tray/tint/187/back" });
     // the pill: every phase, form and way to wind; editing; on the way
     var pills = new[] { "p/0/caps/cover/bg", "p/0/line/black/line", "p/0/two/cover/rim", "p/0/caps/mica/rim+new", "p/0/caps/cover/bg+play", "p/1/caps/cover/bg", "p/1/caps/cover/bg+big", "p/1/caps/mica/bg+vol", "p/1/caps/black/bg+edit", "p/1/caps/cover/bg+edit+big+up", "p/2/caps/cover/bg", "p/2/caps/cover/bg+queue", "p/2/caps/mica/bg+queue+sort+up", "p/1/caps/cover/bg+half", "p/2/caps/cover/bg+half", "p/1/two/cover/bg+half" };
     // its buttons: nothing twice, the pause always there, a full row takes no more
@@ -174,7 +178,8 @@ class MiniTest {
       foreach (var k in new[] { 1.0, 1.5 }) {
         var x = Model(look == "ghost" ? "compact" : look == "bare" || look.StartsWith("m/") ? "compact" : look.StartsWith("r/") ? "vinyl" : look.StartsWith("p/") ? "island" : look.StartsWith("s/") ? "strip" : look.StartsWith("e/") ? "ear" : look.StartsWith("c/") ? "cas" : look.StartsWith("t/") ? "subs" : look.StartsWith("b/") ? "tab" : look);
         if (x.Look == "vinyl") { x.Over = true; x.Show = 1; }
-        if (look.StartsWith("r/")) { var q = look.Split('/'); string how = q[4]; x.Form = q[1]; x.Wax = q[2]; x.Disc = int.Parse(q[3]); x.Always = how == "always"; x.Flip = how == "flip"; x.Up = how == "up"; x.Turning = how == "turning"; if (how == "rest" || how == "flip" || how.Length == 1) { x.Over = false; x.Show = 0; } if (how == "paused") { x.Playing = false; x.Slide = 1; } if ("lrtb".IndexOf(how[0]) >= 0 && how.Length < 3) x.Dock = how.Substring(0, 1); }
+        if (look.StartsWith("r/")) { var q = look.Split('/'); string how = q[4]; x.Form = q[1]; x.Wax = q[2]; x.Disc = int.Parse(q[3]); x.Always = how == "always"; x.Flip = how == "flip"; x.Up = how == "up"; x.Turning = how == "turning"; if (how == "rest" || how == "flip" || how.Length == 1) { x.Over = false; x.Show = 0; } if (how == "paused") { x.Playing = false; x.Slide = 1; } if ("lrtb".IndexOf(how[0]) >= 0 && how.Length < 3) x.Dock = how.Substring(0, 1);
+          if (how == "back") x.Bub = "\u221220 с"; if (how.StartsWith("queue")) { Songs(x, cover); x.List = true; x.ListK = how.Contains("half") ? 0.5f : 1; x.ListAt = how.EndsWith("+l") ? new PointF(-290 * (float)k, -20) : new PointF(330 * (float)k, -20); if (how.Contains("sort")) { x.SortFrom = 2; x.SortTo = 3; x.SortY = 40 * (float)k; } if (how.Contains("scroll")) x.ScrollY = 2; } }
         x.Ghost = look == "ghost"; x.Volume = 65; if (x.Look == "compact" && !x.Ghost) Cmp(x, look, k, cover); if (x.Look == "tab") Mark(x, look, k, cover); if (x.Look == "island") Pill(x, look, k, cover); if (x.Look == "cas") Cas(x, look, k, cover); if (x.Look == "subs") Sub(x, look, k, cover); if (x.Look == "strip" || x.Look == "ear") Slim(x, look, k, cover); if (look == "turning") { x.Turning = true; x.Look = "vinyl"; } if (look == "volume") { x.Look = "vinyl"; x.Show = 1; x.ShowVol = x.Over = true; } if (look == "bare") { x.Lines.Clear(); x.Music = false; }
         x.Cover = cover; x.C1 = pal[0]; x.C2 = pal[1]; x.C3 = pal[2];
         var sz = MiniPaint.Want(x, k); List<MiniZone> zones;
@@ -191,6 +196,12 @@ class MiniTest {
           } else Check(look + " draws something", seen > 5, seen);
           bool passive = x.Passive;
           Check(look + (passive ? " has no buttons" : " can be paused"), passive ? zones.Count == 0 : (x.Look == "strip" || x.Look == "ear" || x.Look == "cas" || x.Look == "subs" || x.Look == "compact" || x.Look == "tab") && (x.HideK > 0 || x.PillK < 1 || x.Pull >= 0 || zones.Any(z => z.Op == "k:play" || z.Op.StartsWith("k:")) || zones.Any(z => z.Op == "knob" || z.Op == "note:play") || x.Swing != 0 || x.Look == "compact" && (x.Pill.Form == "cube" && x.Cube != 90 || x.Ph == 2)) || x.Look == "island" && (x.Ph == 0 && !x.Pill.End.Contains("play") || x.PillK < 1) || x.Look == "subs" && x.Ph == 0 && zones.Any(z => z.Op == "words") || zones.Any(z => z.Op == "k:play" || z.Op == "dot") || !x.Over && !x.Always && x.Look == "vinyl" || zones.Any(z => z.Op == "toggle"));
+          if (look.StartsWith("r/") && x.Over) { // four main buttons and the queue's own, none on another
+            var ops = new[] { "prev", "back10", "toggle", "next", "list" }; var at = zones.Where(z => ops.Contains(z.Op)).ToList(); bool apart = true;
+            for (int i = 0; i < at.Count; i++) for (int j = 0; j < i; j++) { double dx = at[i].R.X + at[i].R.Width / 2 - at[j].R.X - at[j].R.Width / 2, dy = at[i].R.Y + at[i].R.Height / 2 - at[j].R.Y - at[j].R.Height / 2; if (Math.Sqrt(dx * dx + dy * dy) < (at[i].R.Width + at[j].R.Width) / 2 - 1) apart = false; }
+            Check(look + " has ten seconds back and the queue", at.Count == 5 && apart && at.All(z => z.R.Width >= 20 * k), string.Join(" ", at.Select(z => z.Op + (int)z.R.Width)) + apart);
+            if (look.Contains("queue") && !look.Contains("half")) Check(look + " lists songs", zones.Count(z => z.Op.StartsWith("q:")) >= 4 && zones.Any(z => z.Op == "qh:1"));
+          }
           Check(look + " buttons inside", zones.All(z => z.R.X >= -1 && z.R.Y >= -1 && z.R.Right <= sz.Width + 1 && z.R.Bottom <= sz.Height + 1));
           if (shots != null) bmp.Save(Path.Combine(shots, look.Replace('/', '-') + (k > 1 ? "@1.5" : "") + ".png"), ImageFormat.Png);
         }

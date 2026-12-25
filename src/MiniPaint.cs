@@ -205,6 +205,7 @@ namespace Sidearm
             if (solid) using (var b = new SolidBrush(D(255, hot ? Color.FromArgb(0xE2, 0xE2, 0xE2) : W))) g.FillEllipse(b, r);
             else if (hot) using (var b = new SolidBrush(D(56, W))) g.FillEllipse(b, r);
             float nudge = icon == "play" ? ic * 0.04f : 0;
+            if (icon == "back10") Text(g, "10", 'l', ic * 0.36f, FontStyle.Bold, ink, new RectangleF(cx - ic, cy - ic * 0.44f, ic * 2, ic), StringAlignment.Center);
             Icon(g, icon, new RectangleF(cx - ic / 2 + nudge, cy - ic / 2, ic, ic), solid ? Color.FromArgb(0x11, 0x14, 0x16) : ink);
             z.Add(new MiniZone { R = r, Op = op, Tip = tip });
         }

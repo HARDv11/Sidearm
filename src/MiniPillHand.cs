@@ -363,8 +363,7 @@ namespace Sidearm
                 case "swipe": if (Math.Abs(dy) > 14 * Dpi) { int dir = (dy > 0) != Model.PillUp ? 1 : -1; PillTo(IsStrip ? dir > 0 ? 2 : 0 : Math.Max(IsEar ? 1 : 0, Math.Min(2, Model.Ph + dir))); } break;
                 case "dot": Model.DotX = 0; if (Math.Abs(dx) > EmPx) Fire(dx > 0 ? "next" : "prev", 0); break;
                 case "sort": case "tapes": case "psort":
-                    int from = Model.SortFrom, to = Model.SortTo; Model.SortFrom = Model.SortTo = -1; Model.SortY = 0;
-                    if (from >= 0 && from != to && from < Model.Queue.Count) { var q = Model.Queue[from]; var l = Model.Queue.ToList(); l.RemoveAt(from); l.Insert(to, q); Model.Queue = l; Model.QueueAt++; Fire("qmove", from * 1000 + to); }
+                    Sorted();
                     break;
                 case "part":
                     string key = Model.Drag; var d = MiniPaint.DropAt(Model, Size, Dpi, e.Location, key); Model.Drag = ""; if (IsCube) { if (d != null) CubeSwap(key, d.Item2); break; }
@@ -430,6 +429,7 @@ namespace Sidearm
         {
             if (Model.Dur <= 0) return;
             Now(); Wound(Model.Pos + s); seekHold = DateTime.UtcNow.AddSeconds(2);
+            if (IsRecord && s < 0) RecordBack(-s);
             if (IsPill) { ten = DateTime.UtcNow < tenAt ? ten - s : -s; tenAt = DateTime.UtcNow.AddMilliseconds(900); var r = MiniPaint.PillRect(Model, Size, Dpi); Bub("\u2212" + ten + " " + Lang.T("s"), new Point((int)(r.X + r.Width / 2), (int)(r.Y + 3 * EmPx)), 900); }
             Step();
         }

@@ -74,7 +74,7 @@ namespace Sidearm
         }
         internal static bool CmpWords(MiniModel m) { return MarkWords(m) || m.Look == "compact" && (m.Pill.Form == "cube" ? FaceOf(m.Cube) == 2 : m.Tab == "words" && (m.Pill.Form == "tile" ? TilePages(m) : m.Ph == 2)); }
         /// <summary>It shows covers of the queue.</summary>
-        internal static bool CmpQueue(MiniModel m) { return m.Look == "hud" && m.Pill.Form == "queue" || m.Look == "pulse" || MarkQueue(m) || m.Look == "compact" && (m.Pill.Form == "tile" ? TilePages(m) && m.Tab == "queue" : m.Pill.Form == "whl" ? m.Pick >= 0 : m.Pill.Form != "tick" || m.Ph == 2); }
+        internal static bool CmpQueue(MiniModel m) { return m.Look == "vinyl" && m.List || m.Look == "hud" && m.Pill.Form == "queue" || m.Look == "pulse" || MarkQueue(m) || m.Look == "compact" && (m.Pill.Form == "tile" ? TilePages(m) && m.Tab == "queue" : m.Pill.Form == "whl" ? m.Pick >= 0 : m.Pill.Form != "tick" || m.Ph == 2); }
 
         static void CmpTabs(Graphics g, MiniModel m, List<MiniZone> z, RectangleF r, float e, bool less)
         {

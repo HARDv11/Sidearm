@@ -87,6 +87,7 @@ namespace Sidearm
         public float DotX;                         // the second drop, pulled sideways
         public int Sleep;                          // the sleep timer, in minutes; 0 = off
         public List<MiniSong> Queue = new List<MiniSong>();
+        public bool List; public float ListK; public PointF ListAt; // the record's queue: open, how far, and where from the record's upper left
         public int QueueAt;                        // counts up when the queue or one of its pictures changes
         public Bitmap Back; public int BackAt;     // the game behind it, blurred (mica)
         public bool CanUndo;

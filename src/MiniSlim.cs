@@ -105,7 +105,7 @@ namespace Sidearm
             var t = TabsOf(m, r, e);
             return m.PillUp ? RectangleF.FromLTRB(t.X, r.Y + 0.4f * e, t.Right, Math.Max(r.Y + 0.4f * e, t.Y - 0.1f * e)) : RectangleF.FromLTRB(t.X, t.Bottom + 0.1f * e, t.Right, Math.Max(t.Bottom + 0.1f * e, r.Bottom - 0.4f * e));
         }
-        static float SlimPageEm(MiniModel m) { return m.Look == "compact" ? CmpPageEm(m) : m.Look == "tab" ? MarkPageEm(m) : m.Look == "cas" ? PaperH - 3.4f : m.Look == "subs" ? SubQueue - 0.4f : SlimPh(m, 2) - SlimH(m) - (HasMore(m) ? XtH : 0) - 3.5f; }
+        static float SlimPageEm(MiniModel m) { return m.Look == "vinyl" ? ListRows(m) * RowEm : m.Look == "compact" ? CmpPageEm(m) : m.Look == "tab" ? MarkPageEm(m) : m.Look == "cas" ? PaperH - 3.4f : m.Look == "subs" ? SubQueue - 0.4f : SlimPh(m, 2) - SlimH(m) - (HasMore(m) ? XtH : 0) - 3.5f; }
 
         // ───────────── the shape ─────────────
 
