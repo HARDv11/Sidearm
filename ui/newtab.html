@@ -2,44 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New tab</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('sidearm.theme')||'dark'}catch(e){}</script>
 <script src="look.js"></script>
 <script>try{if(localStorage.getItem('sidearm.lang')==='uk')document.write('<script src="lang/uk.js"><\/script>')}catch(e){}</script>
 <script src="i18n.js"></script>
 <link rel="stylesheet" href="sidearm.css">
+<link rel="stylesheet" href="home.css">
 </head>
 <body class="newtab">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="rvh-wing" viewBox="0 0 49 52"><path fill="currentColor" d="M19.9767 50.9765C30.1062 51.7595 43.0724 46.3271 48.0343 26.689C37.8531 23.9082 12.6427 12.0489 0.270828 0C-0.0203096 2.40424 -0.0492685 4.48545 0.0552561 6.22643C0.315037 10.5534 3.00547 14.1405 6.54663 16.6405C11.2753 19.9788 18.945 24.757 28.4015 28.3571C11.6717 24.1886 9.99749 23.6146 2.27084 18.9995C2.27084 19.4432 2.28943 19.88 2.32342 20.3077C2.76514 25.8675 7.18006 30.0705 12.4631 31.8582C17.657 33.6158 23.5875 34.8544 27.6436 35.4756C19.7708 37.4995 10.8353 34.644 6.83533 34.144C6.93729 34.6847 7.061 35.1997 7.20135 35.6891C8.67099 40.8134 14.173 43.1603 19.5037 43.1984C22.7664 43.2218 26.217 42.8508 30.2707 41.4996C23.7708 46.9994 17.7305 46.3334 13.2708 45.9994C13.8242 49.0819 16.8543 50.7352 19.9767 50.9765Z"/></symbol></svg>
+<button type="button" class="nt-edit" id="edit" title="Edit this page (E)" aria-label="Edit this page (E)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.4 4.2a1.9 1.9 0 0 1 2.7 0l.7.7a1.9 1.9 0 0 1 0 2.7L8.6 18.8z"/><path d="M14 6.6l3.4 3.4"/></svg><span>Edit</span></button>
 <main class="nt">
-  <section class="nt-hero">
-    <svg class="scope" viewBox="0 0 100 100" aria-hidden="true">
-      <circle class="ring2" cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1"/>
-      <circle cx="50" cy="50" r="28" fill="none" stroke="currentColor" stroke-width="3"/>
-      <path d="M50 6v26M50 68v26M6 50h26M68 50h26" stroke="currentColor" stroke-width="3"/>
-      <circle cx="50" cy="50" r="3" fill="currentColor"/>
-      <path class="sweep" d="M50 50L50 4A46 46 0 0 1 82.5 17.5z" fill="currentColor" opacity=".08"/>
-    </svg>
-    <h1>Sidearm</h1>
-    <p class="tag">Switching to your sidearm is faster than opening a browser.</p>
-  </section>
-
-  <section class="nt-dock" id="dock" hidden>
-    <div class="pins" id="pins" aria-label="Pinned sites"></div>
-    <section class="rvh" id="rvh" hidden aria-label="Raven"></section>
-    <div class="notes">
-      <div class="notes-head">
-        <h2>Notes</h2>
-        <span class="notes-hint"><kbd>n</kbd> + text in the bar adds a line</span>
-        <span class="notes-state" id="notesState"></span>
-      </div>
-      <textarea id="notes" spellcheck="true" rows="4" placeholder="Builds, codes, what to buy next… It saves by itself."></textarea>
-      <div class="drawings" id="drawings">
-        <div class="dr-head"><h3>Drawings</h3><span class="notes-hint"><kbd>Alt + S</kbd> a screenshot to mark up</span><button type="button" class="dr-all" id="drAll" hidden>All</button></div>
-        <div class="dr-row" id="drRow"></div>
-      </div>
-    </div>
-  </section>
+  <!-- 1.0: the blocks go here (home.js); what they are is in blocks.js, where they stand in home-layout.js -->
+  <div class="home" id="home"></div>
 
   <p class="nt-scroll">Field manual below <span>&darr;</span></p>
 
@@ -53,190 +29,9 @@
   </section>
 </main>
 
-<script>
-/* 0.8: pinned sites and notes. They live in Sidearm's data folder (pins.json, notes.txt), so the page asks the shell. */
-(function () {
-  var wv = window.chrome && window.chrome.webview;
-  if (!wv) return; // opened in an ordinary browser: just the manual
-  var dock = document.getElementById('dock'), pinsBox = document.getElementById('pins');
-  var notes = document.getElementById('notes'), state = document.getElementById('notesState');
-  var MAX = 12, pins = [], got = false, dirty = false, saveTimer = 0, dragFrom = -1;
-  function T(x) { return window.SidearmI18n ? window.SidearmI18n.T(x) : x; }
-  function post(m) { try { wv.postMessage(m); } catch (e) {} }
-  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
-
-  function savePins() { post({ t: 'pins-set', list: pins }); renderPins(); }
-
-  function renderPins() {
-    pinsBox.textContent = '';
-    pins.forEach(function (p, i) {
-      var a = el('a', 'pin');
-      a.href = p.url; a.title = p.title + '\n' + host(p.url); a.draggable = true;
-      var ico = el('span', 'ico');
-      var letter = el('b', null, (p.title || host(p.url)).trim().charAt(0).toUpperCase());
-      ico.appendChild(letter);
-      if (p.icon) {
-        var img = new Image();
-        img.alt = ''; img.referrerPolicy = 'no-referrer';
-        img.onload = function () { if (img.naturalWidth > 1) { ico.classList.add('has-img'); } };
-        img.onerror = function () { img.remove(); };
-        img.src = p.icon;
-        ico.appendChild(img);
-      }
-      a.appendChild(ico);
-      var nm = el('span', 'nm', p.title); nm.dataset.raw = ''; a.appendChild(nm);
-      var x = el('button', 'x', '\u00d7'); x.type = 'button'; x.title = 'Remove from the start page';
-      x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pins.splice(i, 1); savePins(); });
-      a.appendChild(x);
-      a.addEventListener('dragstart', function (e) { dragFrom = i; a.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', p.url); });
-      a.addEventListener('dragend', function () { dragFrom = -1; a.classList.remove('dragging'); pinsBox.querySelectorAll('.over').forEach(function (n) { n.classList.remove('over'); }); });
-      a.addEventListener('dragover', function (e) { if (dragFrom < 0) return; e.preventDefault(); a.classList.add('over'); });
-      a.addEventListener('dragleave', function () { a.classList.remove('over'); });
-      a.addEventListener('drop', function (e) {
-        e.preventDefault();
-        if (dragFrom < 0 || dragFrom === i) return;
-        var moved = pins.splice(dragFrom, 1)[0];
-        pins.splice(i, 0, moved);
-        dragFrom = -1;
-        savePins();
-      });
-      pinsBox.appendChild(a);
-    });
-    if (pins.length < MAX) pinsBox.appendChild(addTile());
-  }
-
-  function addTile() {
-    var box = el('div', 'pin add');
-    var b = el('button', 'plus'); b.type = 'button'; b.title = 'Pin a site';
-    b.appendChild(el('span', 'ico', '+'));
-    b.appendChild(el('span', 'nm', 'Add'));
-    box.appendChild(b);
-    b.addEventListener('click', function () {
-      box.classList.add('editing');
-      var f = el('form', 'pin-form');
-      var inp = el('input'); inp.type = 'text'; inp.placeholder = 'Address, e.g. wikipedia.org'; inp.spellcheck = false; inp.autocomplete = 'off';
-      f.appendChild(inp);
-      f.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var v = inp.value.trim();
-        if (!v) { renderPins(); return; }
-        var url = /^https?:\/\//i.test(v) ? v : 'https://' + v;
-        var origin = ''; try { origin = new URL(url).origin; } catch (x) { inp.classList.add('bad'); return; }
-        pins.push({ title: '', url: url, icon: origin + '/favicon.ico' });
-        savePins();
-      });
-      inp.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); renderPins(); } });
-      inp.addEventListener('blur', function () { setTimeout(function () { if (box.isConnected && !inp.value.trim()) renderPins(); }, 150); });
-      box.textContent = '';
-      box.appendChild(f);
-      inp.focus();
-    });
-    return box;
-  }
-
-  // notes: one free-text box, saved a moment after you stop typing
-  function fit() { notes.style.height = 'auto'; notes.style.height = Math.min(notes.scrollHeight + 2, 420) + 'px'; }
-  notes.addEventListener('input', function () {
-    dirty = true; fit();
-    state.textContent = ''; state.classList.remove('on');
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(saveNotes, 600);
-  });
-  notes.addEventListener('blur', function () { if (dirty) { clearTimeout(saveTimer); saveNotes(); } });
-  notes.addEventListener('keydown', function (e) { if (e.key === 'Escape') e.stopPropagation(); }, true);
-  function saveNotes() {
-    dirty = false;
-    post({ t: 'notes-set', text: notes.value });
-    state.textContent = T('Saved'); state.classList.add('on');
-    setTimeout(function () { state.classList.remove('on'); }, 1400);
-  }
-  window.addEventListener('beforeunload', function () { if (dirty) saveNotes(); });
-
-  wv.addEventListener('message', function (e) {
-    var m = e.data;
-    if (!m || typeof m !== 'object') return;
-    if (m.t === 'pins') {
-      pins = (m.list || []).slice(0, MAX);
-      if (!pinsBox.querySelector('.pin-form input:focus')) renderPins();
-      reveal();
-    } else if (m.t === 'notes') {
-      // a line added from the bar: take it, unless you're typing here right now
-      if (!(dirty && document.activeElement === notes)) { notes.value = m.text || ''; dirty = false; fit(); }
-      reveal();
-    }
-  });
-  // 0.9: Raven's unread messages, above the notes (pinned friends first; Settings → Raven)
-  var rvh = document.getElementById('rvh');
-  function avatar(n, size) {
-    var w = el('span', 'rv-av'); w.style.width = w.style.height = size + 'px';
-    var img = new Image(); img.alt = ''; img.src = 'avatars/' + (n >= 0 && n <= 4 ? n : 0) + '.webp';
-    var big = Math.round(size / 0.68); img.style.width = img.style.height = big + 'px'; img.style.left = img.style.top = Math.round((size - big) / 2) + 'px';
-    w.appendChild(img); return w;
-  }
-  function hm(ms) { var d = new Date(ms), p = function (x) { return (x < 10 ? '0' : '') + x; }; return d.toDateString() === new Date().toDateString() ? p(d.getHours()) + ':' + p(d.getMinutes()) : p(d.getDate()) + '.' + p(d.getMonth() + 1); }
-  function renderRaven(r) {
-    if (!r || !r.on || (!r.list.length && !r.requests)) { rvh.hidden = true; rvh.textContent = ''; return; }
-    rvh.hidden = false; rvh.textContent = '';
-    var head = el('div', 'rvh-head');
-    var h2 = el('h2');
-    h2.innerHTML = '<svg viewBox="0 0 49 52" aria-hidden="true"><use href="#rvh-wing"/></svg>';
-    h2.appendChild(el('span', null, r.title || 'Raven'));
-    head.appendChild(h2);
-    if (r.total) head.appendChild(el('span', 'rvh-count', T(r.total === 1 ? '1 unread' : r.total + ' unread')));
-    if (r.requests) head.appendChild(el('span', 'rvh-count', T(r.requests === 1 ? '1 friend request' : r.requests + ' friend requests')));
-    var all = el('button', 'rvh-all', 'All chats'); all.type = 'button';
-    all.addEventListener('click', function () { post({ t: 'raven-open', key: '*' }); });
-    head.appendChild(all);
-    rvh.appendChild(head);
-    r.list.forEach(function (f) {
-      var row = el('button', 'rvh-row'); row.type = 'button';
-      row.addEventListener('click', function () { post({ t: 'raven-open', key: f.key }); });
-      row.appendChild(avatar(f.av, 40));
-      var t = el('span', 'rvh-t');
-      var n = el('span', 'rvh-n');
-      var nm = el('strong', null, f.name); nm.dataset.raw = ''; n.appendChild(nm);
-      var at = el('span', 'rvh-at', hm(f.at)); at.dataset.raw = ''; n.appendChild(at);
-      t.appendChild(n);
-      var tx = el('span', 'rvh-text', f.text || ''); tx.dataset.raw = '';
-      if (f.url) { var hs = el('span', 'host', (f.text ? ' · ' : '') + host(f.url)); tx.appendChild(hs); }
-      t.appendChild(tx);
-      row.appendChild(t);
-      row.appendChild(el('span', 'rvh-dot'));
-      rvh.appendChild(row);
-    });
-  }
-  wv.addEventListener('message', function (e) { if (e.data && e.data.t === 'raven-home') renderRaven(e.data.raven); });
-
-  // 0.9.5: drawings and marked-up screenshots, kept with the notes (data\notes\drawings)
-  var drRow = document.getElementById('drRow'), drAll = document.getElementById('drAll'), drShowAll = false;
-  function renderDrawings(list, total) {
-    drRow.textContent = '';
-    var add = el('button', 'dr-tile dr-new'); add.type = 'button'; add.title = T('A blank sheet');
-    add.innerHTML = '<span>+</span>';
-    add.appendChild(el('small', null, 'New drawing'));
-    add.addEventListener('click', function () { post({ t: 'drawings-open', id: null }); });
-    drRow.appendChild(add);
-    (list || []).forEach(function (d) {
-      var b = el('button', 'dr-tile'); b.type = 'button';
-      if (d.thumb) b.style.backgroundImage = 'url("' + d.thumb + '")';
-      var cap = el('span', 'dr-cap', d.title || hm(d.updated)); cap.dataset.raw = '';
-      b.title = (d.title ? d.title + ' · ' : '') + new Date(d.updated).toLocaleString();
-      b.appendChild(cap);
-      if (d.shot) b.appendChild(el('i', 'dr-shot'));
-      b.addEventListener('click', function () { post({ t: 'drawings-open', id: d.id }); });
-      drRow.appendChild(b);
-    });
-    drAll.hidden = !(total > (list || []).length) && !drShowAll;
-    drAll.textContent = drShowAll ? T('Fewer') : T('All') + ' · ' + total;
-  }
-  drAll.addEventListener('click', function () { drShowAll = !drShowAll; post({ t: 'drawings-get', all: drShowAll }); });
-  wv.addEventListener('message', function (e) { if (e.data && e.data.t === 'drawings') renderDrawings(e.data.list, e.data.total); });
-
-  function reveal() { if (!got) { got = true; dock.hidden = false; fit(); } }
-  post({ t: 'home-get' });
-})();
-</script>
+<script src="home-layout.js"></script>
+<script src="blocks.js"></script>
+<script src="home.js"></script>
 
 <script>
 (function () {
@@ -265,6 +60,14 @@
 
   // [keys, what it does]. "|" separates alternative keys.
   var G = [
+    ['This page: the Workshop', [
+      ['E|the pencil at the top', 'Edit this page: move its blocks, change how each one looks, add others'],
+      ['Drag a block', 'Up or down to move it · at the left or right side of another one, to stand beside it · onto the sheet, to put it away (it keeps its settings)'],
+      ['Drag the line between two', 'A third, a half or two thirds of the width'],
+      ['Click a block', 'Its styles and switches; the page shows a style while the pointer is on it'],
+      ['Arrows|Delete', 'With a block chosen: move it, put it away'],
+      ['Ctrl + Z|Ctrl + Y', 'One change back or forward'],
+    ]],
     ['Draw & holster', [
       [HK, 'Draw or holster Sidearm, even over a borderless game'],
       [HK + ' twice', 'Search whatever is on your clipboard'],

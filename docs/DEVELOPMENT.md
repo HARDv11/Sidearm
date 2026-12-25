@@ -87,7 +87,7 @@ The shell is one `MainForm` split into partial classes by concern. The UI is sta
 | `src/MainForm.Tools.cs` | 0.7: quick bar glue and its hotkey, timers, exchange-rate push, video pop-out, in-place translation batches, uBlock Origin Lite switching |
 | `src/QuickBar.cs`, `src/VideoWindow.cs` | The quick bar window (borderless, topmost, hides on focus loss and hands focus back) and the video pop-out window (tool window, opacity in its system menu) |
 | `src/MainForm.Paint.cs` | 0.8: makes sure the strip paints after a draw (`NudgeAfterShow`, the `painted` handshake, `KickView`) |
-| `src/MainForm.Home.cs` | 0.8: the start page's notes (`data\notes.txt`, `AppendNote` for `n …`) and pinned sites (`data\pins.json`, `PinPage`) |
+| `src/MainForm.Home.cs` | 0.8: the start page's notes (`data\notes.txt`, `AppendNote` for `n …`) and pinned sites (`data\pins.json`, `PinPage`). 1.0: its layout (`data\home.json`; `CleanHomeLayout` checks only the shape) and what its blocks ask for |
 | `src/Shortcuts.cs` | 0.8.1: `Sidearm.lnk` on the desktop and in Start (IShellLink), and moving them along when a new copy starts in another folder. Sidearm is a tool window with no taskbar button, so these are how it gets pinned |
 | `src/CrashCheck.cs` | 0.8.1: a `running.txt` note in `data\` while Sidearm runs; if it's still there at the next start, Windows' crash record (Application Error / .NET Runtime) is copied into the log |
 | `src/ClipHistory.cs`, `src/MainForm.Clips.cs` | 0.9: clipboard history (`cb`, Alt + V). Memory only; no clipboard listener, see the gotcha |
@@ -115,7 +115,11 @@ The shell is one `MainForm` split into partial classes by concern. The UI is sta
 | `ui/pop.html` | Host page for YouTube and Twitch embeds in the video pop-out (they refuse to play without a referrer or `parent`) |
 | `ui/inject.js` | Runs in every page: keys, look-up card, cosmetic hiding, fog, force dark, Glance links, gestures (directions and shapes), image viewer, page language, video detection, in-place translation; 0.9.5: the scroll joystick, the Alt + drag box and its list, the screenshot picker |
 | `ui/look.js` | Accent, gradient tint and grain from the user's colors, shared by strip, start page and settings |
-| `ui/newtab.html` | Start page: pinned sites, notes and the Field manual |
+| `ui/newtab.html` | Start page: the blocks (below) and the Field manual |
+| `ui/home-layout.js` | 1.0, the Workshop: the start page's layout as plain data (rows of one or two blocks, styles, the look, four ready layouts) and every change to it. No DOM, runs in Node |
+| `ui/blocks.js` | 1.0: the blocks themselves, `SidearmBlocks.add(type, { name, about, icon, styles, opts, on, make })`, plus the themes and fonts. A new block, style or theme goes here; the editor, its small pictures and the cleaning pick it up by themselves |
+| `ui/home.js`, `ui/home.css` | 1.0: puts the layout on the page, hands blocks their data from the shell, one shared clock (none while the page is hidden) |
+| `ui/workshop.js`, `ui/workshop.css` | 1.0: the editor, loaded only when you press the pencil or E: dragging, the seam between two blocks, the sheet, undo |
 | `ui/settings.html`, `settings.js` | Settings page (talks to the shell with `settings-*` messages) |
 | `ui/reader.js`, `ui/vendor/` | Reader overlay around Mozilla Readability 0.6.0 |
 | `ui/sidearm.css`, `ui/fonts/` | The whole theme; NV Bitter, NV Jost, Sourcerer (OFL) |
@@ -165,6 +169,7 @@ Everything talks through WebView2 web messages: pages call `chrome.webview.postM
 | `claude`, `search` | active | Ask AI or search a selected word; throttled to one per 1.5 s |
 | `fog-done`, `reader-none` | active | Results to show as toasts |
 | `settings-get`, `-set`, `-bangs`, `-action` | settings page only | Settings changes |
+| `home-layout-set` (`layout`), `home-run` (`text`, `newTab`), `home-media` (`a`: toggle, next, prev), `home-timer` (`op`, `seconds`, `label`, `id`) | start page only | 1.0: keep the layout; what the search, music and timer blocks do. The shell sends `home-layout`, `home-now` and `home-timers` |
 | `home-get`, `notes-set`, `pins-set` | start page only (`IsStartPage`) | 0.8: read the notes and pins, save the notes box, save the pin list (cleaned: http(s) only, at most 12) |
 | `lookup-off` | active | 0.8: Alt held over a word on a site where look-up is switched off; the shell offers to turn it back on |
 | `yt-ad` | any tab | 0.8: the YouTube ad skipper did its thing (logged once) |
@@ -211,6 +216,7 @@ Everything the user can change lives in `data\settings.json`, and the settings p
 | `sites.json` | Per-site choices: `allowAds`, `autoFog`, `forceDark`, `readerSize`, `noLookup`, `autoTranslate` |
 | `zoom.json` | Per-site zoom (`wikipedia.org`); per-host entries from before 0.8 still win for their host |
 | `notes.txt` | 0.8: the start page's notes box (amnesia mode doesn't touch it) |
+| `home.json` | 1.0: the start page's layout, `{ v, rows: [{ b: [ids], r }], blocks: { id: { style, … } }, look }`; missing = the page as it always was |
 | `pins.json` | 0.8: pinned sites, `[{ title, url, icon }]`; missing = the two examples |
 | `raven\identity.json` | 0.9: Raven's keys (two P-256 key pairs as JWK, made by `raven-core.js`). Whoever has this file can write as you. Not DPAPI-protected on purpose: CryptUnprotectData is what password stealers call, and scanners judge by it |
 | `raven\friends.json` | 0.9: friends (`key`, `dh`, `name`, `alias`, `av`, `pinned`, `status`: friend / waiting / request, the four words, `unread`) |

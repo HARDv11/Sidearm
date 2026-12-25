@@ -9,6 +9,8 @@ ROOT=$PWD
 echo "== command bar (query.js)"
 node tests/query.test.js | tail -1
 node tests/money-timer.test.js | tail -1
+echo "== the start page's layout (home-layout.js)"
+node tests/home-layout.test.js | tail -1
 echo "== page script key (inject.js)"
 node tests/pagekey.test.js | tail -1
 echo "== shapes (gestures, the magic pen)"
@@ -20,7 +22,7 @@ cp build/Sidearm/Sidearm.exe build/Sidearm/*.dll "$W"/
 echo "== clean links"
 mcs -nologo src/CleanLinks.cs tests/shell/CleanLinksTest.cs -out:"$W/CleanLinksTest.exe" 2>&1 | grep -v warning || true
 mono "$W/CleanLinksTest.exe" | tail -1
-for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest MessagesTest ProvingGroundTest Next098Test MotionSoundTest NowPlayingTest; do
+for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest MessagesTest ProvingGroundTest Next098Test MotionSoundTest NowPlayingTest HomeLayoutTest; do
   mcs -nologo -r:"$W/Sidearm.exe" -r:System.Core.dll -r:System.Drawing.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll -r:System.Web.Extensions.dll \
     tests/shell/$t.cs -out:"$W/$t.exe" 2>&1 | grep -v warning || true
 done
@@ -49,6 +51,8 @@ echo "== motion setting and sounds (1.0)"
 mono MotionSoundTest.exe | tail -3
 echo "== now playing (1.0)"
 mono NowPlayingTest.exe | tail -3
+echo "== the start page's layout file (1.0)"
+mono HomeLayoutTest.exe | tail -3
 cd "$ROOT"
 echo "== mini-player (1.0)"
 mcs -nologo -sdk:4.5 -main:MiniTest -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Web.Extensions.dll -r:System.Core.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
@@ -87,6 +91,8 @@ if [ "$1" = "ui" ]; then
   node tests/ui/ytm-ui-test.js uk | grep '"errors"'
   node tests/ui/mini-ui-test.js en | tail -1
   node tests/ui/mini-ui-test.js uk | tail -1
+  node tests/ui/home-ui-test.js en | tail -3
+  node tests/ui/home-ui-test.js uk light | tail -3
   node tests/ui/map-joy-test.js | grep '"errors"'
   kill "$(cat "$W/http.pid")" 2>/dev/null || true
 fi

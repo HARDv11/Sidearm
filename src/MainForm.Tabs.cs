@@ -650,7 +650,7 @@ namespace Sidearm
             // the start page keeps its notes and pinned sites through the shell; web pages can't touch them
             // 0.9.8: each of these also needs the tab itself to be on Sidearm's page (IsOwnTop). The sender's address
             // alone isn't enough: a site could put our page in a frame, and the answers go to the tab's top page.
-            if (t == "home-get" || t == "raven-open" || t.StartsWith("notes-", StringComparison.Ordinal) || t.StartsWith("pins-", StringComparison.Ordinal) || t.StartsWith("drawings-", StringComparison.Ordinal))
+            if (t == "raven-open" || t.StartsWith("home-", StringComparison.Ordinal) || t.StartsWith("notes-", StringComparison.Ordinal) || t.StartsWith("pins-", StringComparison.Ordinal) || t.StartsWith("drawings-", StringComparison.Ordinal))
             {
                 if (IsStartPage(e.Source) && IsOwnTop(tab, t)) OnHomeMessage(tab, m);
                 return;

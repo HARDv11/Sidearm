@@ -31,10 +31,33 @@ namespace Sidearm
                 switch (t)
                 {
                     case "home-get":
+                        PostToContent(tab, new { t = "home-layout", layout = ReadHomeLayout() }); // first, so the page is built once
                         PostToContent(tab, new { t = "notes", text = ReadNotes() });
                         PostToContent(tab, new { t = "pins", list = ReadPins() });
                         PostToContent(tab, new { t = "raven-home", raven = RavenHomeView() });
                         PostToContent(tab, new { t = "drawings", list = DrawingsView(12), total = DrawStore.List().Count });
+                        PostToContent(tab, new { t = "home-now", now = NowPlayingMessage() });
+                        PostToContent(tab, new { t = "home-timers", list = TimersView() });
+                        break;
+                    case "home-layout-set":
+                        object l;
+                        m.TryGetValue("layout", out l);
+                        var layout = CleanHomeLayout(l);
+                        if (layout == null) break;
+                        WriteHomeLayout(layout);
+                        PushToHome(new { t = "home-layout", layout = layout }, tab);
+                        break;
+                    case "home-run": // the search block: the same as typing it in the command bar
+                        string typed = (Json.Str(m, "text") ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+                        if (typed.Length > 400) typed = typed.Substring(0, 400);
+                        if (typed.Length > 0) PostToUi(new { type = "runQuery", text = typed, newTab = Json.Bool(m, "newTab") });
+                        break;
+                    case "home-media":
+                        string a = Json.Str(m, "a");
+                        if (a == "toggle" || a == "next" || a == "prev") OnMediaCommand(m);
+                        break;
+                    case "home-timer":
+                        OnTimerMessage(m);
                         break;
                     case "drawings-get":
                         PostToContent(tab, new { t = "drawings", list = DrawingsView(Json.Bool(m, "all") ? DrawStore.MaxDrawings : 12), total = DrawStore.List().Count });
@@ -69,6 +92,82 @@ namespace Sidearm
                 }
             }
             catch (Exception ex) { Log.Error("Start page: " + t, ex); }
+        }
+
+        // ── 1.0, the Workshop: the page's layout (ui/home-layout.js) in data\home.json ──
+
+        const int MaxHomeLayout = 32 * 1024, MaxHomeRows = 24;
+        static string HomeLayoutPath { get { return Path.Combine(Program.DataDir, "home.json"); } }
+
+        static Dictionary<string, object> ReadHomeLayout()
+        {
+            try { return File.Exists(HomeLayoutPath) ? CleanHomeLayout(Json.ParseAny(File.ReadAllText(HomeLayoutPath, Encoding.UTF8))) : null; }
+            catch (Exception ex) { Log.Error("home.json", ex); return null; } // null = the page as it always was
+        }
+
+        static void WriteHomeLayout(Dictionary<string, object> layout)
+        {
+            try { Files.WriteSafe(HomeLayoutPath, Json.Pretty(Json.Serialize(layout))); }
+            catch (Exception ex) { Log.Error("Save the start page's layout", ex); }
+        }
+
+        static readonly System.Text.RegularExpressions.Regex BlockId = new System.Text.RegularExpressions.Regex("^[a-z]{1,16}(-[0-9]{1,2})?\\z");
+        static readonly System.Text.RegularExpressions.Regex OptionName = new System.Text.RegularExpressions.Regex("^[A-Za-z][A-Za-z0-9]{0,23}\\z");
+
+        /// <summary>
+        /// Only the shape is checked here: rows of one or two block names, and short plain values for blocks and the look.
+        /// Which blocks and styles exist is the page's business (home-layout.js), so a new block needs nothing in the shell.
+        /// null = not a layout.
+        /// </summary>
+        static Dictionary<string, object> CleanHomeLayout(object raw)
+        {
+            var d = raw as Dictionary<string, object>;
+            object x;
+            if (d == null || !d.TryGetValue("rows", out x) || x is string || !(x is System.Collections.IEnumerable)) return null;
+            var rows = new List<object>();
+            foreach (var o in (System.Collections.IEnumerable)x)
+            {
+                var r = o as Dictionary<string, object>;
+                object b;
+                if (r == null || rows.Count >= MaxHomeRows || !r.TryGetValue("b", out b) || b is string || !(b is System.Collections.IEnumerable)) continue;
+                var ids = ((System.Collections.IEnumerable)b).OfType<string>().Where(s => BlockId.IsMatch(s)).Take(2).ToList();
+                if (ids.Count == 0) continue;
+                var row = new Dictionary<string, object> { { "b", ids } };
+                if (ids.Count == 2) { int share = (int)Json.Num(r, "r", 50); row["r"] = share == 33 || share == 67 ? share : 50; }
+                rows.Add(row);
+            }
+            var blocks = new Dictionary<string, object>();
+            object bl, look;
+            d.TryGetValue("blocks", out bl);
+            if (bl is Dictionary<string, object>)
+                foreach (var kv in (Dictionary<string, object>)bl)
+                {
+                    var own = PlainValues(kv.Value);
+                    if (BlockId.IsMatch(kv.Key) && own.Count > 0 && blocks.Count < 200) blocks[kv.Key] = own;
+                }
+            d.TryGetValue("look", out look);
+            var clean = new Dictionary<string, object> { { "v", 1 }, { "rows", rows }, { "blocks", blocks }, { "look", PlainValues(look) } };
+            return Json.Serialize(clean).Length > MaxHomeLayout ? null : clean;
+        }
+
+        static Dictionary<string, object> PlainValues(object raw)
+        {
+            var r = new Dictionary<string, object>();
+            var d = raw as Dictionary<string, object>;
+            if (d == null) return r;
+            foreach (var kv in d)
+            {
+                var s = kv.Value as string;
+                bool ok = s != null ? s.Length <= 300 : kv.Value is bool || kv.Value is int || kv.Value is long || kv.Value is double || kv.Value is decimal;
+                if (ok && OptionName.IsMatch(kv.Key) && r.Count < 40) r[kv.Key] = kv.Value;
+            }
+            return r;
+        }
+
+        /// <summary>A message for every open start page.</summary>
+        void PushToHome(object msg, Tab except)
+        {
+            foreach (var t in tabs) if (t != except && t.View != null && t.IsNewTab) PostToContent(t, msg);
         }
 
         // ── notes ──

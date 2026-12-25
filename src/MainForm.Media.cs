@@ -130,6 +130,7 @@ namespace Sidearm
             if (json == lastNowPlaying) return;
             lastNowPlaying = json;
             PostToUi(msg);
+            PushToHome(new { t = "home-now", now = msg }, null);
         }
 
         /// <summary>The strip's (later the island's and the mini-player's) buttons: play/pause, next, previous, seek.</summary>

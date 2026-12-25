@@ -194,10 +194,16 @@ namespace Sidearm
         void PushTimers()
         {
             long now = (long)(DateTime.UtcNow - Epoch).TotalMilliseconds;
-            var list = timers.Select(t => new { id = t.Id, label = t.Label, ends = (long)(t.Ends - Epoch).TotalMilliseconds }).ToList();
+            var list = TimersView();
             var msg = new { type = "timers", now = now, list = list };
             PostToUi(msg);
             PostToQuick(msg);
+            PushToHome(new { t = "home-timers", list = list }, null);
+        }
+
+        System.Collections.IList TimersView()
+        {
+            return timers.Select(t => new { id = t.Id, label = t.Label, ends = (long)(t.Ends - Epoch).TotalMilliseconds, secs = t.Seconds }).ToList();
         }
 
         static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);

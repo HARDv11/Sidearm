@@ -1063,7 +1063,7 @@
         el.input.value = m.text || '';
         state.focusValue = '';
         update(false);
-        run(el.input.value, false);
+        run(el.input.value, !!m.newTab);
         break;
       case 'drawn':
         // animation frames only run for a view that really paints: answering from one tells the shell
