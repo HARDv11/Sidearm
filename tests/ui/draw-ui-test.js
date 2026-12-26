@@ -24,9 +24,9 @@ function injectScript(extra) {
   const conf = Object.assign({
     lookup: false, theme: THEME, middleGlance: true, accent: cfg.accent, onAccent: '#17120a',
     gestures: { L: 'back', R: 'forward', U: 'top', D: 'close', UD: 'reload', DR: 'home', DL: 'newTab', '@circle': 'shot', '@circleBack': 'draw', '@square': 'popPage', '@triangle': 'reader', '@check': 'send', '@z': 'ghost', '@zigzag': 'mute' },
-    myGestures: [], joy: { on: true, speed: 5, key: 'Alt+J' }, selColor: '', ravenTitle: 'Raven', dict: null, fontBase: BASE + 'fonts/'
+    myGestures: [], joy: { on: true, speed: 5, key: 'Alt+J' }, trail: { look: LANG === 'uk' ? 'rune' : 'ember', color2: '', motion: 'full' }, selColor: '', ravenTitle: 'Raven', dict: null, fontBase: BASE + 'fonts/'
   }, extra || {});
-  return fs.readFileSync(path.join(UI, 'inject.js'), 'utf8').replace('/*SIDEARM_CFG*/{}', JSON.stringify(conf)).replace('/*SIDEARM_SHAPES*/', shapes);
+  return fs.readFileSync(path.join(UI, 'inject.js'), 'utf8').replace('/*SIDEARM_CFG*/{}', JSON.stringify(conf)).replace('/*SIDEARM_SHAPES*/', shapes).replace('/*SIDEARM_TRAIL*/', () => fs.readFileSync(path.join(UI, 'gesture-trail.js'), 'utf8').split('/*EXPORT*/')[0]);
 }
 
 const FIXTURE = `<!doctype html><html><head><meta charset="utf-8"><title>Mods for Helldivers</title>
@@ -132,6 +132,11 @@ a.file{display:block;margin:6px 0;color:#1a5fb4}.tall{height:2400px;background:l
   await p.screenshot({ path: OUT + 'gesture-square-' + tag + '.png' });
   await p.mouse.up({ button: 'right' });
   await p.waitForTimeout(80);
+  // 1.0: the finish plays, then nothing of the line stays on the page
+  results.gestLineShown = await p.evaluate(() => document.querySelectorAll('sidearm-gesture').length);
+  await p.waitForTimeout(1900);
+  results.gestLineLeft = await p.evaluate(() => document.querySelectorAll('sidearm-gesture').length);
+  if (results.gestLineShown !== 1 || results.gestLineLeft !== 0) errors.push('gesture line: ' + results.gestLineShown + ' shown, ' + results.gestLineLeft + ' left');
   results.gestSquare = await p.evaluate(() => (window.__posted.filter(m => m.t === 'gesture').slice(-1)[0] || {}).a);
 
   // 0.9.8: a web map that pans with any button and cancels pointerdown (no mouse events reach the page script

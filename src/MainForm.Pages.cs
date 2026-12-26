@@ -271,6 +271,7 @@ namespace Sidearm
                 joy = JoyCfg(),
                 player = PlayerCfg(),
                 media = MediaCfg(),
+                trail = TrailCfg(),
                 selColor = S.selectColor ?? "",
                 ravenTitle = RavenTitle,
                 dict = Lang.Code == "en" ? null : Lang.Page,
@@ -279,11 +280,14 @@ namespace Sidearm
                 fog = Sites.Where(x => x.autoFog),
                 noLookup = Sites.Where(x => x.noLookup)
             });
-            return injectJs.Replace("/*SIDEARM_CFG*/{}", cfg).Replace("/*SIDEARM_SHAPES*/", shapesJs).Replace("/*SIDEARM_YTM*/", ytmJs).Replace("/*SIDEARM_PLAYER*/", playerJs).Replace("/*SIDEARM_STRIKE*/", strikeJs);
+            return injectJs.Replace("/*SIDEARM_CFG*/{}", cfg).Replace("/*SIDEARM_SHAPES*/", shapesJs).Replace("/*SIDEARM_TRAIL*/", trailJs).Replace("/*SIDEARM_YTM*/", ytmJs).Replace("/*SIDEARM_PLAYER*/", playerJs).Replace("/*SIDEARM_STRIKE*/", strikeJs);
         }
 
         /// <summary>0.9.5: the joystick's settings for the pages.</summary>
         object JoyCfg() { return new { on = S.joystick, speed = S.joystickSpeed, key = S.joystickKey ?? "" }; }
+
+        /// <summary>1.0: how a gesture's line looks: its look, your second color, how much moves.</summary>
+        object TrailCfg() { return new { look = S.gestureTrail, color2 = S.accent2 ?? "", motion = MotionLevel }; }
 
         /// <summary>Your own gestures as the pages use them: name, action and the 32 points.</summary>
         List<object> MyGesturesForPages()
@@ -308,7 +312,7 @@ namespace Sidearm
                     t.InjectId = await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
                     var site = Sites.Get(t.PageHost);
                     PostToContent(t, new { t = "cfg", lookup = S.lookup && !site.noLookup, siteOff = S.lookup && site.noLookup, dbl = S.lookupOnDoubleClick, gestures = S.gestures ? S.GestureMap() : null,
-                        myGestures = S.gestures ? MyGesturesForPages() : null, joy = JoyCfg(), selColor = S.selectColor ?? "", media = MediaCfg() });
+                        myGestures = S.gestures ? MyGesturesForPages() : null, joy = JoyCfg(), trail = TrailCfg(), selColor = S.selectColor ?? "", media = MediaCfg() });
                 }
                 catch (Exception ex) { Log.Error("Refresh injection", ex); }
             }
@@ -611,7 +615,7 @@ namespace Sidearm
                 case "gestures": case "gestureLeft": case "gestureRight": case "gestureUp": case "gestureDown":
                 case "gestureUpDown": case "gestureDownRight": case "gestureDownLeft":
                 case "gestureCircle": case "gestureCircleBack": case "gestureSquare": case "gestureTriangle": case "gestureCheck":
-                case "gestureZ": case "gestureZigzag": case "myGestures":
+                case "gestureZ": case "gestureZigzag": case "myGestures": case "gestureTrail":
                 case "joystick": case "joystickSpeed": case "joystickKey": case "selectColor":
                     RefreshInjection();
                     PushTabs();
@@ -625,7 +629,7 @@ namespace Sidearm
                 case "screens": case "motion": case "island": case "islandAnim": case "islandAnimRaven": case "islandAnimShot": case "islandAnimDownload": case "islandAnimCopied": case "islandAnimTimer":
                     SendInit(); // the strip saves it, and the open start pages and settings follow (look.js)
                     if (key == "screens") { RefreshInjection(); PushPlayer(); }
-                    if (key == "motion") { PushPlayer(); PushYtm(); foreach (var w in Minis()) { w.Motion = MotionLevel; w.Apply(); } }
+                    if (key == "motion") { RefreshInjection(); PushPlayer(); PushYtm(); foreach (var w in Minis()) { w.Motion = MotionLevel; w.Apply(); } }
                     break;
                 case "ytmLook":
                     foreach (var y in EveryTab.Where(IsYtm)) { y.ZoomHost = null; ApplySiteZoom(y); }

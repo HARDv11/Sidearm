@@ -143,7 +143,7 @@ namespace Sidearm
                         try { BeginInvoke(new Action(ApplyTheme)); } catch (Exception) { }
                     // 1.0: Windows' animation effects switched while Motion follows it
                     else if (S.motion == "auto" && (e.Category == UserPreferenceCategory.Accessibility || e.Category == UserPreferenceCategory.General))
-                        try { BeginInvoke(new Action(SendInit)); } catch (Exception) { }
+                        try { BeginInvoke(new Action(() => { SendInit(); RefreshInjection(); })); } catch (Exception) { }
                 };
             }
             BackColor = FrameColor;
