@@ -2404,6 +2404,7 @@ window.SIDEARM_UK = {
 "Play": "Увімкнути",
 "Play next": "Наступною",
 "Out": "Прибрати",
-"No translation came, trying again": "Переклад не прийшов, пробую ще раз"
+"No translation came, trying again": "Переклад не прийшов, пробую ще раз",
+"500 kg": "500 кг"
 }
 };

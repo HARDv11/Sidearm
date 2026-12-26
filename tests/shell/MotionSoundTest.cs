@@ -53,6 +53,17 @@ class MotionSoundTest {
     Check("timer as loud as before (~0.23)", Math.Abs(timer / 32767.0 - 0.232) < 0.02, timer / 32767.0);
     foreach (var n in new[] { "tick", "tickLow", "on", "off", "note" })
       Check(n + ": at least 9 dB under the timer", Peak(M(n, 60)) * 2.8 < timer, Peak(M(n, 60)));
+    // ── the secret on the arrow keys: long tracks, never harsh, as long as the picture, and not for the pages to ask for ──
+    foreach (var n in new[] { "strike-full", "strike-calm", "strike-off" }) {
+      var a = M(n, 60); int p = Peak(a);
+      Check(n + ": heavier than the timer at most by half", p > 0.1 * 32767 && p < 0.36 * 32767, p / 32767.0);
+      Check(n + ": silent at 0, never cut off at 100", Peak(M(n, 0)) == 0 && Peak(M(n, 100)) < 0.91 * 32767, Peak(M(n, 100)));
+      Check(n + ": ends quietly", a.Skip(a.Length - 60).Max(x => Math.Abs((int)x)) < 200);
+      Check(n + ": not in the list", Array.IndexOf(names, n) < 0);
+    }
+    Check("strike-full lasts as long as the picture", Math.Abs(M("strike-full", 60).Length / 22050.0 - 7.3) < 0.05);
+    if (Environment.GetEnvironmentVariable("SOUNDS") != null) foreach (var n in new[] { "codeKey", "codeDone", "strike-full", "strike-calm", "strike-off" })
+      System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("SOUNDS"), n + ".wav"), (byte[])wav.Invoke(null, new object[] { M(n, 60) }));
     Console.WriteLine(fails == 0 ? "motion and sounds: all passed" : fails + " FAILED");
     Environment.Exit(fails == 0 ? 0 : 1);
   }
