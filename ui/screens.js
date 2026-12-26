@@ -25,7 +25,10 @@
       ['board', 'Board', 'Stickers with pins: move them about']] },
     draw: { name: 'Drawing page', usual: { alpha: 'side', medieval: 'below', military: 'side' }, looks: [
       ['side', 'Bar at the side', 'The tools in a column on the left'], ['below', 'Pencil case', 'The tools stand in a tray under the sheet'],
-      ['float', 'Capsule', 'The sheet on the whole window, the tools in a capsule you can move']] }
+      ['float', 'Capsule', 'The sheet on the whole window, the tools in a capsule you can move']] },
+    keys: { name: 'Keys', usual: { alpha: 'list', medieval: 'moments', military: 'board' }, looks: [
+      ['list', 'List', 'Everything there is, by sections'], ['board', 'Keyboard', 'The lit keys do something: press one'],
+      ['moments', 'By the moment', 'What helps in a game, with a guide, on a page of files']] }
   };
   // small drawings of the looks, 96 × 68; a = the accent, l = lines, f = a filled part
   var PICS = {
@@ -49,7 +52,10 @@
     'notes.board': '<rect class="l" x="8" y="7" width="80" height="55" rx="3"/><g transform="rotate(-6 27 28)"><rect class="on" x="17" y="17" width="21" height="22"/><circle class="b" cx="27" cy="18" r="2.500"/></g><g transform="rotate(5 55 30)"><rect class="f" x="45" y="18" width="21" height="22"/><circle class="b" cx="55" cy="19" r="2.500"/></g><g transform="rotate(-3 70 48)"><rect class="f" x="60" y="37" width="21" height="20"/><circle class="b" cx="70" cy="38" r="2.500"/></g>',
     'draw.side': '<rect class="f" x="8" y="7" width="14" height="55" rx="3"/><circle class="b" cx="15" cy="15" r="3.500"/><path class="l" d="M12 26h6M12 34h6M12 42h6M12 50h6"/><rect class="l" x="28" y="12" width="60" height="44" rx="2"/><path class="a" d="M36 44c10-24 18 8 26-8s10-10 18-14"/>',
     'draw.below': '<rect class="l" x="12" y="7" width="72" height="34" rx="2"/><path class="a" d="M22 32c12-22 22 8 32-8s12-8 20-10"/><path class="f" d="M22 62V52l3-5 3 5v10zM34 62V52l3-5 3 5v10zM58 62V52l3-5 3 5v10zM70 62V52l3-5 3 5v10z"/><path class="on" d="M45 62V49l4-6 4 6v13z"/><path class="l" d="M8 62h80"/>',
-    'draw.float': '<rect class="l" x="6" y="6" width="84" height="56" rx="2"/><path class="a" d="M16 36c14-28 26 10 38-8s14-10 24-12"/><rect class="on" x="24" y="46" width="48" height="12" rx="6"/><circle class="b" cx="34" cy="52" r="2.500"/><circle class="f" cx="44" cy="52" r="2.500"/><circle class="f" cx="53" cy="52" r="2.500"/><circle class="f" cx="62" cy="52" r="2.500"/>'
+    'draw.float': '<rect class="l" x="6" y="6" width="84" height="56" rx="2"/><path class="a" d="M16 36c14-28 26 10 38-8s14-10 24-12"/><rect class="on" x="24" y="46" width="48" height="12" rx="6"/><circle class="b" cx="34" cy="52" r="2.500"/><circle class="f" cx="44" cy="52" r="2.500"/><circle class="f" cx="53" cy="52" r="2.500"/><circle class="f" cx="62" cy="52" r="2.500"/>',
+    'keys.list': '<path class="l" d="M10 12h14M10 24h14M10 36h14M10 48h14"/><rect class="on" x="34" y="8" width="14" height="10" rx="2.500"/><rect class="f" x="34" y="24" width="20" height="10" rx="2.500"/><rect class="f" x="34" y="40" width="11" height="10" rx="2.500"/><path class="l" d="M56 13h30M62 29h24M54 45h32"/>',
+    'keys.board': '<rect class="l" x="6" y="14" width="84" height="42" rx="4"/>' + [0, 1, 2].map(function (r) { return [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<rect class="' + (r === 1 && i === 3 || r === 0 && i === 5 || r === 2 && i === 1 ? 'b' : 'f') + '" x="' + (12 + i * 10.500) + '" y="' + (20 + r * 10.500) + '" width="8" height="8" rx="1.500"/>'; }).join(''); }).join(''),
+    'keys.moments': '<rect class="on" x="8" y="8" width="37" height="30" rx="4"/><circle class="b" cx="16" cy="16" r="3.500"/><path class="l" d="M14 25h24M14 31h16M57 25h24M57 31h12"/><rect class="l" x="51" y="8" width="37" height="30" rx="4"/><circle class="f" cx="59" cy="16" r="3.500"/><rect class="l" x="8" y="44" width="37" height="18" rx="4"/><rect class="l" x="51" y="44" width="37" height="18" rx="4"/>'
   };
 
   function read() {

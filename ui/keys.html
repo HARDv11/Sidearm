@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('sidearm.theme')||'dark'}catch(e){}</script>
+<script src="look.js"></script>
+<script src="screens.js" data-screen="keys"></script>
+<script>try{if(localStorage.getItem('sidearm.lang')==='uk')document.write('<script src="lang/uk.js"><\/script>')}catch(e){}</script>
+<script src="i18n.js"></script>
+<title>Keys</title>
+<link rel="stylesheet" href="sidearm.css">
+<link rel="stylesheet" href="screens.css">
+<link rel="stylesheet" href="keys.css">
+</head>
+<body class="keys-page">
+<header class="kp-top">
+  <h1>Keys</h1>
+  <label class="kp-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><input id="find" type="search" spellcheck="false" autocomplete="off" placeholder="What do you want to do?" aria-label="Search the keys"></label>
+</header>
+<main id="page" class="kp"></main>
+<script src="manual.js"></script>
+<script src="keys.js"></script>
+</body>
+</html>

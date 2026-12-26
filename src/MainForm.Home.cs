@@ -38,6 +38,20 @@ namespace Sidearm
         /// <summary>The notes page asks for less than the start page may.</summary>
         internal static bool NotesPageMay(string t) { return t == "notes-get" || t == "notes-set" || t == "drawings-get" || t == "drawings-open" || t == "home-screens-set"; }
 
+        // ── 1.0: every key on a page (ui\keys.html) ──
+
+        static string KeysUrl { get { return UiOrigin + "keys.html"; } }
+        internal static bool IsKeysPage(string url) { return url != null && url.StartsWith(KeysUrl, StringComparison.OrdinalIgnoreCase); }
+        /// <summary>It only reads what the strip keeps in localStorage; it may pick its look and open the settings, where the keys are changed.</summary>
+        internal static bool KeysPageMay(string t, Dictionary<string, object> m) { return t == "home-screens-set" || t == "home-open" && Json.Str(m, "page") == "settings"; }
+
+        void OpenKeysPage()
+        {
+            var open = tabs.FirstOrDefault(x => IsKeysPage(x.Url));
+            if (!Visible) Draw();
+            if (open != null) Forget(ActivateTab(open, true)); else Navigate(KeysUrl, true);
+        }
+
         void PushNotes(Tab except)
         {
             string text = null;
@@ -89,7 +103,7 @@ namespace Sidearm
                         if (set) { ApplySetting("accent"); S.Save(); }
                         break;
                     case "home-open": // Workshop → Screens → Open
-                        if (Json.Str(m, "page") == "settings") OpenSettingsPage(); else if (Json.Str(m, "page") == "notes") OpenNotesPage(); else if (Json.Str(m, "page") == "draw") OpenDrawing(null); else if (Json.Str(m, "page") == "raven") OpenRaven("list", null, null); else if (Json.Str(m, "page") == "search") { FocusBar(true); PostToUi(new { type = "prefill", text = Lang.Code == "uk" ? "100 доларів" : "100 usd" }); }
+                        if (Json.Str(m, "page") == "settings") OpenSettingsPage(); else if (Json.Str(m, "page") == "notes") OpenNotesPage(); else if (Json.Str(m, "page") == "draw") OpenDrawing(null); else if (Json.Str(m, "page") == "keys") OpenKeysPage(); else if (Json.Str(m, "page") == "raven") OpenRaven("list", null, null); else if (Json.Str(m, "page") == "search") { FocusBar(true); PostToUi(new { type = "prefill", text = Lang.Code == "uk" ? "100 доларів" : "100 usd" }); }
                         break;
                     case "home-screens-set": // the Workshop's looks for the other screens
                         if (S.Set("screens", Json.Str(m, "value") ?? "")) { ApplySetting("screens"); S.Save(); }

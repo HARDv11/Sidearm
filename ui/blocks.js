@@ -895,7 +895,7 @@
           box.appendChild(button('chip', 'Another one', null, function () { n += 1 + Math.floor(Math.random() * (m.tips.length - 1)); me.draw(style); }));
           return;
         }
-        if (style === 'list') box.appendChild(head('Keys'));
+        if (style === 'list') { var h = head('Keys'), n1 = h.querySelector('h2') || h; if (!ctx.mini) { n1.title = 'Every key on a page of its own'; n1.style.cursor = 'pointer'; n1.addEventListener('click', function () { if (!box.closest('.editing')) ctx.post({ t: 'home-open', page: 'keys' }); }); } box.appendChild(h); }
         m.keys.slice(0, style === 'row' ? 4 : 7).forEach(function (k) { var r = el('div', 'ky'); r.appendChild(keycaps(k[0])); r.appendChild(el('span', 'ky-t', k[1])); box.appendChild(r); });
       } };
     }
