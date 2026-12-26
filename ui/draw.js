@@ -16,6 +16,7 @@
   var redoStack = [], id = null, fresh = true, bgUrl = '', bgImg = null, saved = false, dirty = false, cfg = {}, then = '';
   var tool = 'pen', sizeIx = 1, color = '#e5484d', rainbow = false, magic = true, stamp = 'reticle';
   var zoom = 1, inkScale = 1, unit = 1;
+  var look = 'side', edge = 'bottom'; // 1.0: draw-looks.css
   var stage = $('stage'), sheet = $('sheet'), ink = $('ink'), live = $('live'), bgEl = $('bg');
   var ictx = ink.getContext('2d'), lctx = live.getContext('2d');
   $('title').placeholder = T('Untitled drawing'); // the title box is yours, so the page translator leaves it alone
@@ -95,10 +96,11 @@
   // ───────────── zoom and layout ─────────────
 
   function fit() {
-    var r = stage.getBoundingClientRect();
-    var z = Math.min((r.width - 56) / doc.w, (r.height - 56) / doc.h);
+    var r = stage.getBoundingClientRect(), s = getComputedStyle($('wrap')); // the room around the sheet is the look's (28 px a side as a rule)
+    var x = parseFloat(s.paddingLeft) + parseFloat(s.paddingRight), y = parseFloat(s.paddingTop) + parseFloat(s.paddingBottom);
+    var z = Math.min((r.width - x) / doc.w, (r.height - y) / doc.h);
     // a screenshot much taller than the window is fitted to the width and scrolls
-    if (doc.h / doc.w > 2.2) z = (r.width - 56) / doc.w;
+    if (doc.h / doc.w > 2.2) z = (r.width - x) / doc.w;
     // never bigger than real size (a screenshot's pixels are the screen's)
     var most = bgUrl ? 1 / (window.devicePixelRatio || 1) : 1;
     setZoom(Math.max(0.05, Math.min(z, most)));
@@ -383,7 +385,7 @@
     if (e.pointerType === 'pen' && t !== 'marker') it.pr = 1; // widths per point, from the pen's pressure
     cur = { it: it, last: null, t: performance.now(), shift: e.shiftKey, w: it.size, pen: e.pointerType === 'pen', sx: 0, sy: 0 };
     addPoint(e, p);
-    $('empty').classList.add('gone');
+    $('empty').classList.add('gone'); document.body.classList.add('inking');
   });
 
   function insideSheet(e) { var r = sheetRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }
@@ -439,7 +441,7 @@
     if (panning) { panning = null; stage.classList.remove('panning'); return; }
     if (!cur) return;
     var c = cur, it = c.it;
-    cur = null;
+    cur = null; document.body.classList.remove('inking');
     clearLive();
     var shaped = null;
     if (magic && !c.shift && (it.tool === 'pen' || it.tool === 'marker') && it.pts.length > 3) {
@@ -519,6 +521,7 @@
     var tip = document.createElement('small'); tip.textContent = T('The wheel over the sheet changes the size');
     stampsTray.appendChild(tip);
     document.body.appendChild(stampsTray);
+    if (look !== 'side') beside(stampsTray, btn);
   }
 
   // ── text ──
@@ -657,7 +660,7 @@
   // ── send to a friend ──
 
   var pop = null;
-  function closePops() { if (pop) { pop.remove(); pop = null; } toggleStamps(false); }
+  function closePops() { if (pop) { pop.remove(); pop = null; } toggleStamps(false); palette(false); }
   function openSend(key) {
     closePops();
     var friends = cfg.raven || [];
@@ -696,7 +699,7 @@
     pop.appendChild(go);
     var note = document.createElement('p'); note.className = 'note'; note.textContent = T('Sent as a sharp WebP, end-to-end encrypted');
     pop.appendChild(note);
-    var br = $('send').getBoundingClientRect();
+    var br = $($('send').offsetWidth ? 'send' : 'more').getBoundingClientRect();
     pop.style.right = Math.max(8, innerWidth - br.right) + 'px'; pop.style.top = br.bottom + 8 + 'px';
     document.body.appendChild(pop);
     if (chosen) setTimeout(function () { cap.focus(); }, 0);
@@ -722,6 +725,12 @@
     if (pop) { closePops(); return; }
     pop = document.createElement('div'); pop.className = 'dw-pop dw-menu';
     function item(label, fn, cls) { var b = document.createElement('button'); b.textContent = T(label); if (cls) b.className = cls; b.addEventListener('click', fn); pop.appendChild(b); return b; }
+    // a narrow window has no room for these beside the title
+    if (!$('copy').offsetWidth) {
+      item('Copy', function () { closePops(); $('copy').click(); }); item('Save file', function () { closePops(); $('file').click(); });
+      if (!$('send').hidden) item('To a friend', function () { closePops(); $('send').click(); });
+      pop.appendChild(document.createElement('hr'));
+    }
     if (!bgUrl) item(doc.dots ? 'Plain paper' : 'Dotted paper', function () { doc.dots = !doc.dots; sheet.classList.toggle('dots', doc.dots); setDirty(true); closePops(); });
     item('Clear the drawing', function () { if (!doc.items.length) return closePops(); redoStack = doc.items.slice().reverse(); doc.items = []; renderAll(); updateUndo(); setDirty(true); closePops(); toast(T('Cleared. Ctrl+Z brings it back')); });
     item('Open the pictures folder', function () { send({ t: 'draw-folder' }); closePops(); });
@@ -738,6 +747,7 @@
   document.addEventListener('pointerdown', function (e) {
     if (pop && !pop.contains(e.target) && e.target !== $('more') && !$('more').contains(e.target) && e.target !== $('send') && !$('send').contains(e.target)) closePops();
     if (stampsTray && !stampsTray.contains(e.target) && !e.target.closest('[data-tool="stamp"]')) toggleStamps(false);
+    if (!e.target.closest('#sizes, #colors, #dot')) palette(false);
   }, true);
 
   var toastTimer = 0;
@@ -773,6 +783,7 @@
       b.addEventListener('click', function () { sizeIx = i; renderSizes(); });
       box.appendChild(b);
     });
+    paintDot();
   }
   function renderColors() {
     var box = $('colors'); box.innerHTML = '';
@@ -789,10 +800,51 @@
       b.addEventListener('click', function () { if (c === 'pick') return; if (c === 'rainbow') rainbow = !rainbow; else { color = c; rainbow = false; } mark(); });
       box.appendChild(b);
     });
-    function mark() { box.querySelectorAll('.dw-color').forEach(function (x) { x.classList.toggle('on', x.dataset.c === 'rainbow' ? rainbow : !rainbow && (x.dataset.c === color || x.dataset.c === 'pick' && COLORS.indexOf(color) < 0)); }); }
+    function mark() { box.querySelectorAll('.dw-color').forEach(function (x) { x.classList.toggle('on', x.dataset.c === 'rainbow' ? rainbow : !rainbow && (x.dataset.c === color || x.dataset.c === 'pick' && COLORS.indexOf(color) < 0)); }); paintDot(); }
     mark();
   }
   renderSizes(); renderColors();
+
+  // ───────────── 1.0: the looks (screens.js): the column at the side, the pencil case below, the capsule ─────────────
+
+  /** The capsule's one dot stands for the size and the color; a click opens both. */
+  function paintDot() {
+    var i = $('dot').firstChild, px = [8, 13, 19][sizeIx]; i.style.width = i.style.height = px + 'px';
+    i.style.background = rainbow ? 'conic-gradient(#ff4d4d, #ffb84d, #f7f04d, #4dff88, #4dc9ff, #8c6bff, #ff4dd2, #ff4d4d)' : currentColor();
+  }
+  function palette(show) { $('tools').classList.toggle('pal', show); $('dot').setAttribute('aria-expanded', show ? 'true' : 'false'); }
+  $('dot').addEventListener('click', function () { var on = !$('tools').classList.contains('pal'); closePops(); palette(on); });
+
+  /** A tray goes to the inner side of the bar, level with its button, and never past the window's edge. */
+  function beside(tray, btn) {
+    var b = btn.getBoundingClientRect(), t = $('tools').getBoundingClientRect(), w = tray.offsetWidth, h = tray.offsetHeight, up = look === 'below' || edge === 'bottom';
+    var x = up ? b.left + b.width / 2 - w / 2 : edge === 'left' ? t.right + 8 : t.left - w - 8, y = up ? t.top - h - 8 : b.top + b.height / 2 - h / 2;
+    tray.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px'; tray.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
+  }
+
+  // the capsule can be taken by its grip to the bottom, the left or the right; the arrow keys do it too
+  var EDGE = 'sidearm.draw.edge', held = null;
+  function setEdge(to, keep) { edge = to; document.body.dataset.edge = to; if (keep) try { localStorage.setItem(EDGE, to); } catch (e) {} }
+  function moved(to) { closePops(); setEdge(to, true); fit(); }
+  try { var kept = localStorage.getItem(EDGE); if (kept === 'left' || kept === 'right') edge = kept; } catch (e) {}
+  setEdge(edge);
+  $('grip').addEventListener('pointerdown', function (e) {
+    if (e.button) return; e.preventDefault(); closePops(); held = { x: e.clientX, y: e.clientY }; $('grip').setPointerCapture(e.pointerId); $('tools').classList.add('held');
+  });
+  $('grip').addEventListener('pointermove', function (e) { if (held) { $('tools').style.translate = (e.clientX - held.x) + 'px ' + (e.clientY - held.y) + 'px'; } });
+  function letGo(e) {
+    if (!held) return;
+    var far = Math.hypot(e.clientX - held.x, e.clientY - held.y); held = null; $('tools').classList.remove('held'); $('tools').style.translate = '';
+    if (e.type !== 'pointerup' || far < 12) return;
+    var l = e.clientX, r = innerWidth - e.clientX, b = innerHeight - e.clientY; moved(b <= l && b <= r ? 'bottom' : l < r ? 'left' : 'right');
+  }
+  $('grip').addEventListener('pointerup', letGo); $('grip').addEventListener('pointercancel', letGo);
+  $('grip').addEventListener('keydown', function (e) { var to = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'bottom' }[e.key]; if (to) { e.preventDefault(); moved(to); } });
+
+  if (window.SidearmScreens) {
+    $('more').after(SidearmScreens.button());
+    SidearmScreens.on(function (l) { if (textBox) commitText(); closePops(); look = l; fit(); });
+  }
 
   // ───────────── keys ─────────────
 

@@ -105,6 +105,8 @@ if [ "$1" = "ui" ]; then
   node tests/ui/search-looks-ui-test.js uk military | tail -3
   node tests/ui/notes-ui-test.js en | tail -3
   node tests/ui/notes-ui-test.js uk medieval | tail -3
+  node tests/ui/draw-looks-ui-test.js en | tail -3
+  node tests/ui/draw-looks-ui-test.js uk medieval | tail -3
   node tests/ui/map-joy-test.js | grep '"errors"'
   kill "$(cat "$W/http.pid")" 2>/dev/null || true
 fi

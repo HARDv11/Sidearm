@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('sidearm.theme')||'dark'}catch(e){}</script>
 <script src="look.js"></script>
+<script src="screens.js" data-screen="draw"></script>
 <script>try{if(localStorage.getItem('sidearm.lang')==='uk')document.write('<script src="lang/uk.js"><\/script>')}catch(e){}</script>
 <script src="i18n.js"></script>
 <title>Drawing</title>
 <link rel="stylesheet" href="sidearm.css">
 <link rel="stylesheet" href="draw.css">
+<link rel="stylesheet" href="screens.css">
+<link rel="stylesheet" href="draw-looks.css">
 </head>
 <body class="draw">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -31,6 +34,7 @@
 </header>
 
 <aside class="dw-tools" id="tools">
+  <button id="grip" class="dw-grip" title="Drag it to a side of the window"><svg viewBox="0 0 10 18" aria-hidden="true"><path d="M3 3v.01M7 3v.01M3 9v.01M7 9v.01M3 15v.01M7 15v.01"/></svg></button>
   <button class="dw-tool" data-tool="pen" title="Pen: thin and precise (P)"><img src="draw/pen.svg" alt=""><span class="key">P</span></button>
   <button class="dw-tool" data-tool="brush" title="Brush: thicker when you go slow (B)"><img src="draw/brush.svg" alt=""><span class="key">B</span></button>
   <button class="dw-tool" data-tool="marker" title="Highlighter (H)"><img src="draw/marker.svg" alt=""><span class="key">H</span></button>
@@ -39,6 +43,7 @@
   <button class="dw-tool" data-tool="stamp" title="Stamps (S)"><img src="draw/stamp.svg" alt=""><span class="key">S</span></button>
   <span class="sep"></span>
   <button id="magic" class="dw-tool on" title="Magic: rough circles, boxes, triangles, lines and arrows come out neat (G). Hold Shift to keep a line as drawn"><svg><use href="#i-spark"/></svg></button>
+  <button id="dot" class="dw-dot" title="Color and size" aria-expanded="false"><i></i></button>
   <span class="sep"></span>
   <div class="dw-sizes" id="sizes"></div>
   <span class="sep"></span>

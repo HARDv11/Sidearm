@@ -89,7 +89,7 @@ namespace Sidearm
                         if (set) { ApplySetting("accent"); S.Save(); }
                         break;
                     case "home-open": // Workshop → Screens → Open
-                        if (Json.Str(m, "page") == "settings") OpenSettingsPage(); else if (Json.Str(m, "page") == "notes") OpenNotesPage(); else if (Json.Str(m, "page") == "raven") OpenRaven("list", null, null); else if (Json.Str(m, "page") == "search") { FocusBar(true); PostToUi(new { type = "prefill", text = Lang.Code == "uk" ? "100 доларів" : "100 usd" }); }
+                        if (Json.Str(m, "page") == "settings") OpenSettingsPage(); else if (Json.Str(m, "page") == "notes") OpenNotesPage(); else if (Json.Str(m, "page") == "draw") OpenDrawing(null); else if (Json.Str(m, "page") == "raven") OpenRaven("list", null, null); else if (Json.Str(m, "page") == "search") { FocusBar(true); PostToUi(new { type = "prefill", text = Lang.Code == "uk" ? "100 доларів" : "100 usd" }); }
                         break;
                     case "home-screens-set": // the Workshop's looks for the other screens
                         if (S.Set("screens", Json.Str(m, "value") ?? "")) { ApplySetting("screens"); S.Save(); }

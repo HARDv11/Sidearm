@@ -22,7 +22,10 @@
       ['fan', 'Fan', 'The answer in a card, what you do most as a fan in the corner'], ['cmd', 'Command line', 'A console at the bottom; ":" and a word is a command']] },
     notes: { name: 'Notes', usual: { alpha: 'tabs', medieval: 'board', military: 'folders' }, looks: [
       ['tabs', 'Folder tabs', 'Folders along the top, notes as cards'], ['folders', 'Folders at the side', 'Folders, a list and the open note'],
-      ['board', 'Board', 'Stickers with pins: move them about']] }
+      ['board', 'Board', 'Stickers with pins: move them about']] },
+    draw: { name: 'Drawing page', usual: { alpha: 'side', medieval: 'below', military: 'side' }, looks: [
+      ['side', 'Bar at the side', 'The tools in a column on the left'], ['below', 'Pencil case', 'The tools stand in a tray under the sheet'],
+      ['float', 'Capsule', 'The sheet on the whole window, the tools in a capsule you can move']] }
   };
   // small drawings of the looks, 96 × 68; a = the accent, l = lines, f = a filled part
   var PICS = {
@@ -43,7 +46,10 @@
     'search.cmd': '<path class="l" d="M10 9h76"/><path class="l" d="M12 28h30M12 37h42"/><path class="a" d="M12 47l5 0M22 47h28"/><rect class="on" x="6" y="54" width="84" height="8"/><rect class="b" x="6" y="54" width="22" height="8"/>',
     'notes.tabs': '<path class="on" d="M10 20V9h22v11"/><path class="f" d="M35 20v-8h18v8zM56 20v-8h18v8z"/><rect class="l" x="8" y="20" width="80" height="42" rx="3"/><rect class="f" x="15" y="27" width="20" height="28" rx="2"/><rect class="f" x="38" y="27" width="20" height="28" rx="2"/><rect class="f" x="61" y="27" width="20" height="28" rx="2"/>',
     'notes.folders': '<rect class="f" x="8" y="7" width="22" height="55" rx="3"/><path class="a" d="M13 16h12"/><path class="l" d="M13 25h12M13 34h12M38 11h48M38 20h36"/><rect class="on" x="36" y="28" width="52" height="34" rx="3"/><path class="a" d="M43 37h22"/><path class="l" d="M43 46h36M43 54h28"/>',
-    'notes.board': '<rect class="l" x="8" y="7" width="80" height="55" rx="3"/><g transform="rotate(-6 27 28)"><rect class="on" x="17" y="17" width="21" height="22"/><circle class="b" cx="27" cy="18" r="2.500"/></g><g transform="rotate(5 55 30)"><rect class="f" x="45" y="18" width="21" height="22"/><circle class="b" cx="55" cy="19" r="2.500"/></g><g transform="rotate(-3 70 48)"><rect class="f" x="60" y="37" width="21" height="20"/><circle class="b" cx="70" cy="38" r="2.500"/></g>'
+    'notes.board': '<rect class="l" x="8" y="7" width="80" height="55" rx="3"/><g transform="rotate(-6 27 28)"><rect class="on" x="17" y="17" width="21" height="22"/><circle class="b" cx="27" cy="18" r="2.500"/></g><g transform="rotate(5 55 30)"><rect class="f" x="45" y="18" width="21" height="22"/><circle class="b" cx="55" cy="19" r="2.500"/></g><g transform="rotate(-3 70 48)"><rect class="f" x="60" y="37" width="21" height="20"/><circle class="b" cx="70" cy="38" r="2.500"/></g>',
+    'draw.side': '<rect class="f" x="8" y="7" width="14" height="55" rx="3"/><circle class="b" cx="15" cy="15" r="3.500"/><path class="l" d="M12 26h6M12 34h6M12 42h6M12 50h6"/><rect class="l" x="28" y="12" width="60" height="44" rx="2"/><path class="a" d="M36 44c10-24 18 8 26-8s10-10 18-14"/>',
+    'draw.below': '<rect class="l" x="12" y="7" width="72" height="34" rx="2"/><path class="a" d="M22 32c12-22 22 8 32-8s12-8 20-10"/><path class="f" d="M22 62V52l3-5 3 5v10zM34 62V52l3-5 3 5v10zM58 62V52l3-5 3 5v10zM70 62V52l3-5 3 5v10z"/><path class="on" d="M45 62V49l4-6 4 6v13z"/><path class="l" d="M8 62h80"/>',
+    'draw.float': '<rect class="l" x="6" y="6" width="84" height="56" rx="2"/><path class="a" d="M16 36c14-28 26 10 38-8s14-10 24-12"/><rect class="on" x="24" y="46" width="48" height="12" rx="6"/><circle class="b" cx="34" cy="52" r="2.500"/><circle class="f" cx="44" cy="52" r="2.500"/><circle class="f" cx="53" cy="52" r="2.500"/><circle class="f" cx="62" cy="52" r="2.500"/>'
   };
 
   function read() {

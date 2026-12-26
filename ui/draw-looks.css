@@ -1,0 +1,57 @@
+/* 1.0, the Workshop: the drawing page's looks (screens.js). "side" is draw.css as it is; here are the other two and
+   what a narrow window needs in all of them. */
+.dw-grip, .dw-dot { display: none; }
+@media (max-width: 1040px) { .dw-state { font-size: 0; } }
+@media (max-width: 800px) { #copy, #file, #send { display: none; } .dw-title { flex: 0 1 26ch; } }
+.dw-top > .scr-btn { margin: 0; } .dw-top > * { flex-shrink: 0; } .dw-title { flex-shrink: 1; } @media (max-width: 460px) { .dw-top > .dw-sep { display: none; } .dw-top { gap: 4px; padding: 0 8px; } }
+
+/* ── below: a pencil case. The tools stand in it with their points up, the picked one is pulled out ── */
+[data-look="below"] body.draw { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+[data-look="below"] .dw-top { grid-column: 1; }
+[data-look="below"] .dw-stage { grid-column: 1; }
+[data-look="below"] .dw-tools { grid-row: 3; flex-flow: row wrap; justify-content: center; align-items: center; gap: 0 3px; width: auto; min-height: 66px; padding: 0 12px; box-sizing: border-box; overflow: visible; border: 0; border-top: 1px solid var(--line); box-shadow: 0 -10px 24px rgba(0,0,0,.18); }
+[data-look="below"] .dw-tools .sep { width: 1px; height: 34px; margin: 0 9px; }
+[data-look="below"] .dw-tool[data-tool] { width: 46px; height: 66px; clip-path: inset(-26px -8px 0 -8px); border: 0; border-radius: 0; background: none; }
+[data-look="below"] .dw-tool img { position: absolute; left: calc(50% - 37px); top: 6px; width: 74px; transform: translateY(22px) rotate(126deg); transition: transform var(--t-med) var(--ease-out); }
+[data-look="below"] .dw-tool:hover img { transform: translateY(16px) rotate(126deg); }
+[data-look="below"] .dw-tool.on img { transform: translateY(5px) rotate(126deg) scale(1.08); }
+[data-look="below"] .dw-tool:is([data-tool="stamp"], [data-tool="eraser"]) img { left: calc(50% - 22px); top: 14px; width: 44px; transform: translateY(10px); } [data-look="below"] .dw-tool:is([data-tool="stamp"], [data-tool="eraser"]):hover img { transform: translateY(5px); } [data-look="below"] .dw-tool:is([data-tool="stamp"], [data-tool="eraser"]).on img { transform: translateY(-3px) scale(1.08); }
+
+[data-look="below"] .dw-T { font-size: 34px; transform: translateY(9px); transition: transform var(--t-med) var(--ease-out); } [data-look="below"] .dw-tool:hover .dw-T { transform: translateY(4px); } [data-look="below"] .dw-tool.on .dw-T { transform: translateY(-3px); color: var(--accent); }
+[data-look="below"] .dw-tool .key { right: 50%; translate: 50%; bottom: 3px; padding: 1px 4px; border-radius: 4px; background: var(--panel); color: var(--dim); } [data-look="below"] .dw-tool.on .key { background: var(--accent); color: var(--on-accent); }
+[data-look="below"] .dw-sizes { flex-direction: row; } [data-look="below"] .dw-size { width: 32px; height: 32px; }
+[data-look="below"] .dw-colors { grid-template-columns: repeat(12, auto); gap: 7px; } [data-look="below"] .dw-color { width: 22px; height: 22px; }
+[data-look="below"] .dw-zoom { bottom: 80px; }
+[data-look="below"] .dw-toast { bottom: 84px; }
+@media (max-width: 860px) { [data-look="below"] .dw-tools { padding-bottom: 10px; } [data-look="below"] .dw-tools .sep { display: none; } [data-look="below"] .dw-colors { flex: 1 0 100%; justify-content: center; margin-top: 8px; } [data-look="below"] :is(.dw-zoom, .dw-toast) { bottom: 122px; } }
+@media (max-width: 460px) { [data-look="below"] .dw-tools { gap: 0; padding-inline: 4px; } [data-look="below"] .dw-tool[data-tool] { width: 40px; } [data-look="below"] #magic { width: 34px; } [data-look="below"] .dw-size { width: 24px; } [data-look="below"] .dw-sizes { gap: 0; } [data-look="below"] .dw-colors { gap: 5px; } }
+
+/* ── float: the sheet has the whole window; the tools are a capsule that steps aside while you draw ── */
+[data-look="float"] body.draw { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+[data-look="float"] .dw-stage { grid-area: 1 / 1; }
+[data-look="float"] .dw-wrap { padding: 60px 20px 78px; }
+[data-look="float"] body:is([data-edge="left"], [data-edge="right"]) .dw-wrap { padding: 60px 20px 24px 74px; } [data-look="float"] body[data-edge="right"] .dw-wrap { padding: 60px 74px 24px 20px; }
+[data-look="float"] .dw-top { position: fixed; inset: 0 0 auto; height: 56px; padding: 0 12px; border: 0; background: none; pointer-events: none; z-index: 7; }
+[data-look="float"] .dw-top > :is(input, button) { pointer-events: auto; border-color: var(--line-2); box-shadow: 0 4px 14px rgba(0,0,0,.22); } [data-look="float"] .dw-top > :is(input, button):not(.main) { background: var(--panel); } [data-look="float"] .dw-top > button:not(.main):hover { background: var(--raise); }
+[data-look="float"] .dw-top > .dw-ico, [data-look="float"] .dw-top > .scr-btn { border-radius: 50%; } [data-look="float"] .dw-top > :is(.dw-btn, .dw-title) { border-radius: 17px; } [data-look="float"] .dw-title { padding-inline: 14px; } [data-look="float"] .dw-ico:disabled { opacity: 1; color: color-mix(in srgb, var(--dim) 40%, var(--panel)); }
+[data-look="float"] .dw-sep { display: none; }
+[data-look="float"] .dw-tools { position: fixed; z-index: 7; left: 50%; bottom: 14px; transform: translateX(-50%); flex-direction: row; gap: 2px; width: auto; height: 50px; padding: 0 10px 0 4px; box-sizing: border-box; overflow: visible; border: 1px solid var(--line-2); border-radius: 25px; box-shadow: 0 12px 34px rgba(0,0,0,.36); transition: opacity var(--t-med); }
+[data-look="float"] .dw-tools > .sep { display: none; }
+[data-look="float"] .dw-tool { width: 40px; height: 40px; border-radius: 50%; } [data-look="float"] .dw-tool img { width: 30px; transform: none; } [data-look="float"] .dw-tool:hover img { transform: rotate(-6deg); } [data-look="float"] .dw-tool.on img { transform: rotate(-8deg) scale(1.08); } [data-look="float"] .dw-tool .key { display: none; }
+[data-look="float"] .dw-tools .dw-dot { display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin-left: 2px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: var(--page); cursor: pointer; } .dw-dot i { border-radius: 50%; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent); transition: width var(--t-fast), height var(--t-fast); } [data-look="float"] .dw-dot:is(:hover, [aria-expanded="true"]) { border-color: var(--accent); }
+[data-look="float"] .dw-grip { display: grid; place-items: center; flex: none; width: 24px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--faint); cursor: grab; touch-action: none; } .dw-grip svg { width: 9px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; } .dw-grip:hover { color: var(--text); } [data-look="float"] .dw-tools.held { transition: none; } [data-look="float"] .held .dw-grip { cursor: grabbing; }
+[data-look="float"] :is(.dw-sizes, .dw-colors) { display: none; }
+[data-look="float"] .pal :is(.dw-sizes, .dw-colors) { position: absolute; right: 0; box-sizing: border-box; width: 208px; border: solid var(--line-2); background: var(--panel); box-shadow: 0 12px 34px rgba(0,0,0,.36); animation: pop var(--t-med) var(--ease-out); }
+[data-look="float"] .pal .dw-sizes { display: flex; flex-direction: row; justify-content: center; gap: 8px; bottom: 138px; height: 48px; align-items: center; border-width: 1px 1px 0; border-radius: 16px 16px 0 0; clip-path: inset(-40px -40px 0 -40px); }
+[data-look="float"] .pal .dw-colors { display: grid; grid-template-columns: repeat(6, 22px); justify-content: center; align-content: center; gap: 9px; bottom: 58px; height: 81px; padding: 0; border-width: 0 1px 1px; border-radius: 0 0 16px 16px; clip-path: inset(0 -40px -40px -40px); } [data-look="float"] .dw-color { width: 22px; height: 22px; } [data-look="float"] .dw-size { width: 40px; height: 32px; }
+[data-look="float"] body:is([data-edge="left"], [data-edge="right"]) .dw-tools { left: 12px; top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; width: 50px; height: auto; padding: 4px 0 8px; } [data-look="float"] body[data-edge="right"] .dw-tools { left: auto; right: 12px; }
+[data-look="float"] body:is([data-edge="left"], [data-edge="right"]) .dw-grip { width: 40px; height: 22px; } [data-look="float"] body:is([data-edge="left"], [data-edge="right"]) .dw-grip svg { rotate: 90deg; } [data-look="float"] body:is([data-edge="left"], [data-edge="right"]) .dw-dot { margin: 2px 0 0; }
+[data-look="float"] body:is([data-edge="left"], [data-edge="right"]) .pal .dw-sizes { bottom: 80px; } [data-look="float"] body:is([data-edge="left"], [data-edge="right"]) .pal .dw-colors { bottom: 0; } [data-look="float"] body[data-edge="left"] .pal :is(.dw-sizes, .dw-colors) { left: 58px; right: auto; } [data-look="float"] body[data-edge="right"] .pal :is(.dw-sizes, .dw-colors) { right: 58px; }
+[data-look="float"] body.inking :is(.dw-tools, .dw-zoom, .dw-top) { opacity: .22; pointer-events: none; } [data-look="float"] body.inking .dw-top > * { pointer-events: none; } [data-look="float"] :is(.dw-zoom, .dw-top) { transition: opacity var(--t-med); }
+[data-look="float"] .dw-zoom { right: 12px; bottom: 19px; border-radius: 19px; } [data-look="float"] body[data-edge="right"] .dw-zoom { right: 74px; } [data-look="float"] .dw-toast { bottom: 78px; }
+@media (max-width: 420px) { [data-look="float"] body[data-edge="bottom"] .dw-tool { width: 36px; } [data-look="float"] body[data-edge="bottom"] .dw-tools { gap: 1px; } }
+@media (max-width: 760px) { [data-look="float"] body[data-edge="bottom"] .dw-zoom { display: none; } }
+
+/* ── the themes ── */
+:root[data-skin="medieval"][data-look="below"] .dw-tools { background: linear-gradient(rgba(40,22,8,.34), rgba(40,22,8,.06) 40%), repeating-linear-gradient(90deg, rgba(30,14,4,.4) 0 2px, rgba(255,225,180,.09) 2px 4px, transparent 4px 96px), #80592f; border-top: 3px solid #5a3c20; }
+:root[data-skin="medieval"][data-look="below"] :is(.dw-T, #magic:not(.on) svg) { color: #fff0d2; } :root[data-skin="medieval"][data-look="below"] .dw-size i { background: #ecd9b4; } :root[data-skin="medieval"][data-look="below"] .dw-size.on { border-color: #ffe2a6; } :root[data-skin="medieval"][data-look="below"] .dw-tools .sep { background: rgba(255,236,204,.3); } :root[data-skin="medieval"][data-look="below"] .dw-color { border-color: #6d4a26; } :root[data-skin="medieval"][data-look="below"] .dw-color.on { box-shadow: 0 0 0 2px #fff0d2; } :root[data-skin="medieval"][data-look="below"] #magic.on svg { color: #ffd98a; } :root[data-skin="medieval"][data-look="below"] :is(#magic, .dw-size):hover { background: rgba(255,236,204,.14); }

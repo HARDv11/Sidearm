@@ -1968,7 +1968,15 @@ window.SIDEARM_UK = {
 "Board": "Дошка",
 "Stickers with pins: move them about": "Стікери на кнопках: пересувайте їх",
 "Open the notes on a page of their own": "Відкрити нотатки окремою сторінкою",
-"Folder": "Тека"
+"Folder": "Тека",
+"Drawing page": "Малювання",
+"Bar at the side": "Панель збоку",
+"The tools in a column on the left": "Інструменти стовпчиком ліворуч",
+"Pencil case": "Пенал",
+"The tools stand in a tray under the sheet": "Інструменти стоять у лотку під аркушем",
+"The sheet on the whole window, the tools in a capsule you can move": "Аркуш на все вікно, інструменти в рухомій капсулі",
+"Color and size": "Колір і товщина",
+"Drag it to a side of the window": "Перетягніть до краю вікна"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],
