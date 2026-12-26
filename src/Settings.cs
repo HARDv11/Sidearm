@@ -339,7 +339,7 @@ namespace Sidearm
             gestureLeft = "back"; gestureRight = "forward"; gestureUp = "top"; gestureDown = "close";
             gestureUpDown = "reload"; gestureDownRight = "home"; gestureDownLeft = "newTab";
             gestureCircle = "shot"; gestureCircleBack = "draw"; gestureSquare = "popPage"; gestureTriangle = "reader";
-            gestureCheck = "send"; gestureZ = "ghost"; gestureZigzag = "mute"; myGestures = ""; gestureTrail = "ember";
+            gestureCheck = "send"; gestureZ = "ghost"; gestureZigzag = "mute"; myGestures = ""; gestureTrail = "plain";
             ghostHotkey = "Alt+G";
             ghostOpacity = 0.6;
             muteByDefault = true;
@@ -554,7 +554,7 @@ namespace Sidearm
             if (s.theme != "light" && s.theme != "system") s.theme = "dark";
             if (!ScreensOk(s.screens)) s.screens = "";
             if (s.motion != "full" && s.motion != "calm" && s.motion != "off") s.motion = "auto";
-            if (Array.IndexOf(GestureTrails, s.gestureTrail) < 0) s.gestureTrail = "ember";
+            if (Array.IndexOf(GestureTrails, s.gestureTrail) < 0) s.gestureTrail = "plain";
             s.soundVolume = Math.Max(0, Math.Min(100, s.soundVolume));
             if (s.islandAnim != "holster") s.islandAnim = "morph"; // the panel: morph or holster; the extras belong to events
             if (Array.IndexOf(YtmLooks, s.ytmLook) < 0) s.ytmLook = "shell";
