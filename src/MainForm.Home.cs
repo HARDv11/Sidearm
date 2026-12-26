@@ -52,6 +52,51 @@ namespace Sidearm
             if (open != null) Forget(ActivateTab(open, true)); else Navigate(KeysUrl, true);
         }
 
+        // ── 1.0: Raven's cards (ui\cards.html): the letters of your friends as a collection. It reads, and changes nothing ──
+
+        static string CardsUrl { get { return UiOrigin + "cards.html"; } }
+        internal static bool IsCardsPage(string url) { return url != null && url.StartsWith(CardsUrl, StringComparison.OrdinalIgnoreCase); }
+        internal static bool CardsPageMay(string t, Dictionary<string, object> m) { string page = Json.Str(m, "page"); return t == "home-screens-set" || t == "home-open" && (page == "settings" || page == "raven"); }
+
+        void OpenCardsPage()
+        {
+            var open = tabs.FirstOrDefault(x => IsCardsPage(x.Url));
+            if (!Visible) Draw();
+            if (open != null) Forget(ActivateTab(open, true)); else Navigate(CardsUrl, true);
+        }
+
+        /// <summary>Your own letters are not cards; only their time goes along (an answer, a silence).</summary>
+        object CardsView()
+        {
+            if (!S.raven || raven == null) return new { t = "cards", on = false };
+            return new
+            {
+                t = "cards", on = true, me = S.avatar,
+                friends = raven.Friends.Where(f => f.status == "friend").Select(f => (object)new
+                {
+                    key = f.key, name = f.Shown, av = f.av, added = f.added, unread = f.unread,
+                    msgs = raven.History(f.key).Select(x => x.mine ? (object)new { mine = true, at = x.at } : new { id = x.id, mine = false, text = x.text, url = x.url, title = x.title, at = x.at, pic = x.pic ?? "" }).ToList()
+                }).ToList()
+            };
+        }
+
+        void PushCards()
+        {
+            object view = null;
+            foreach (var x in tabs) if (x.View != null && IsCardsPage(x.Url)) PostToContent(x, view ?? (view = CardsView()));
+        }
+
+        /// <summary>Messages from the cards page (its own top page only: checked by OnContentMessage).</summary>
+        void OnCardsMessage(Tab tab, Dictionary<string, object> m)
+        {
+            string t = Json.Str(m, "t");
+            if (t == "cards-get") { PostToContent(tab, CardsView()); return; }
+            if (!S.raven || raven == null) return;
+            if (t == "cards-pic") { string name = Json.Str(m, "name"); PostToContent(tab, new { t = "cards-pic", name = name, data = raven.PicDataUrl(name) ?? "" }); }
+            else if (t == "cards-link") { string url = Json.Str(m, "url"); if (IsWebUrl(url)) Navigate(url, true); }
+            else if (t == "cards-chat") { string key = Json.Str(m, "key"); if (raven.Find(key) != null) OpenRaven("chat", key, null); }
+        }
+
         void PushNotes(Tab except)
         {
             string text = null;
@@ -103,7 +148,7 @@ namespace Sidearm
                         if (set) { ApplySetting("accent"); S.Save(); }
                         break;
                     case "home-open": // Workshop → Screens → Open
-                        if (Json.Str(m, "page") == "settings") OpenSettingsPage(); else if (Json.Str(m, "page") == "notes") OpenNotesPage(); else if (Json.Str(m, "page") == "draw") OpenDrawing(null); else if (Json.Str(m, "page") == "keys") OpenKeysPage(); else if (Json.Str(m, "page") == "raven") OpenRaven("list", null, null); else if (Json.Str(m, "page") == "search") { FocusBar(true); PostToUi(new { type = "prefill", text = Lang.Code == "uk" ? "100 доларів" : "100 usd" }); }
+                        if (Json.Str(m, "page") == "settings") OpenSettingsPage(); else if (Json.Str(m, "page") == "notes") OpenNotesPage(); else if (Json.Str(m, "page") == "draw") OpenDrawing(null); else if (Json.Str(m, "page") == "keys") OpenKeysPage(); else if (Json.Str(m, "page") == "cards") OpenCardsPage(); else if (Json.Str(m, "page") == "raven") OpenRaven("list", null, null); else if (Json.Str(m, "page") == "search") { FocusBar(true); PostToUi(new { type = "prefill", text = Lang.Code == "uk" ? "100 доларів" : "100 usd" }); }
                         break;
                     case "home-screens-set": // the Workshop's looks for the other screens
                         if (S.Set("screens", Json.Str(m, "value") ?? "")) { ApplySetting("screens"); S.Save(); }

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('sidearm.theme')||'dark'}catch(e){}</script>
+<script src="look.js"></script>
+<script src="screens.js" data-screen="cards"></script>
+<script>try{if(localStorage.getItem('sidearm.lang')==='uk')document.write('<script src="lang/uk.js"><\/script>')}catch(e){}</script>
+<script src="i18n.js"></script>
+<title>Raven’s cards</title>
+<link rel="stylesheet" href="sidearm.css">
+<link rel="stylesheet" href="screens.css">
+<link rel="stylesheet" href="cards.css">
+</head>
+<body class="cards-page">
+<header class="cp-top">
+  <h1>Raven’s cards</h1>
+  <button id="kinds" type="button" class="cp-btn" aria-pressed="false">Kinds</button>
+</header>
+<main id="page" class="cp"></main>
+<script src="cards-model.js"></script>
+<script src="cards.js"></script>
+</body>
+</html>

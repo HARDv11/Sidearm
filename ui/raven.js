@@ -303,6 +303,7 @@
   function renderList() {
     var wrap = el('section', 'rv-list');
     var hd = head(S.title); if (window.SidearmScreens) hd.insertBefore(window.SidearmScreens.button(), hd.lastChild);
+    if (S.on) hd.insertBefore(iconButton('rv-icon rv-to-cards', 'rv-cards', T('Raven’s cards'), function () { send({ t: 'cards' }); }), hd.querySelector('.rv-grow').nextSibling);
     wrap.appendChild(hd);
     var me = el('button', 'rv-me');
     me.type = 'button';

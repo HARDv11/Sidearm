@@ -531,6 +531,7 @@ namespace Sidearm
             if (ravenWin != null && ravenWin.Ready && ravenWin.Key != null) ravenWin.Post(new { t = "chat", key = ravenWin.Key, msgs = RavenChatView(ravenWin.Key) });
             var home = RavenHomeView();
             foreach (var t in tabs) if (t.View != null && t.IsNewTab) PostToContent(t, new { t = "raven-home", raven = home });
+            PushCards();
             var bar = RavenBarView();
             PostToUi(new { type = "raven-friends", list = bar });
             if (tray != null)

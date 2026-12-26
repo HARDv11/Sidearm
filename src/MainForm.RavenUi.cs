@@ -250,6 +250,9 @@ namespace Sidearm
                         ravenWin.Post(new { t = "pic", name = name, data = data ?? "" });
                         break;
                     }
+                    case "cards": // 1.0: the letters as a collection
+                        ravenWin.Hide(); OpenCardsPage();
+                        break;
                     case "picOpen": // big, on the drawing page: look closer, draw on it, keep it in the notes
                     {
                         string data = raven.PicDataUrl(Json.Str(m, "name"));
