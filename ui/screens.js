@@ -30,7 +30,15 @@
       ['list', 'List', 'Everything there is, by sections'], ['board', 'Keyboard', 'The lit keys do something: press one'],
       ['moments', 'By the moment', 'What helps in a game, with a guide, on a page of files']] },
     cards: { name: 'Raven’s cards', usual: { alpha: 'album', medieval: 'album', military: 'table' }, looks: [
-      ['album', 'Album', 'A binder with pockets, cards by their number'], ['table', 'Card table', 'A deck for each friend, unread letters in your hand']] }
+      ['album', 'Album', 'A binder with pockets, cards by their number'], ['table', 'Card table', 'A deck for each friend, unread letters in your hand']] },
+    // no page of its own: it lies over the video on any site (player.js), and the shell passes the pick on
+    player: { name: 'Video player', usual: { alpha: 'clean', medieval: 'scroll', military: 'hud' }, looks: [
+      ['clean', 'Clean', 'One line over the picture, chapters on it'], ['deck', 'Control desk', 'Knobs and a wheel to wind by; a steel roller for a shutter'],
+      ['hall', 'Movie theater', 'The page goes dark around the video; a red curtain'], ['hud', 'HUD', 'A ruler for the time, tapes for speed and volume; blast doors'],
+      ['scroll', 'Scroll', 'Parchment, a wax seal, a quill on the line; a banner']] },
+    asmr: { name: 'ASMR station', usual: { alpha: 'list', medieval: 'candles', military: 'radio' }, looks: [
+      ['list', 'List', 'The picture, the queue beside it'], ['radio', 'Old radio', 'Videos are stations: turn the knob to another one'],
+      ['candles', 'Candles', 'Every video is a candle as tall as what’s left of it']] }
   };
   // small drawings of the looks, 96 × 68; a = the accent, l = lines, f = a filled part
   var PICS = {
@@ -59,7 +67,15 @@
     'keys.board': '<rect class="l" x="6" y="14" width="84" height="42" rx="4"/>' + [0, 1, 2].map(function (r) { return [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<rect class="' + (r === 1 && i === 3 || r === 0 && i === 5 || r === 2 && i === 1 ? 'b' : 'f') + '" x="' + (12 + i * 10.500) + '" y="' + (20 + r * 10.500) + '" width="8" height="8" rx="1.500"/>'; }).join(''); }).join(''),
     'keys.moments': '<rect class="on" x="8" y="8" width="37" height="30" rx="4"/><circle class="b" cx="16" cy="16" r="3.500"/><path class="l" d="M14 25h24M14 31h16M57 25h24M57 31h12"/><rect class="l" x="51" y="8" width="37" height="30" rx="4"/><circle class="f" cx="59" cy="16" r="3.500"/><rect class="l" x="8" y="44" width="37" height="18" rx="4"/><rect class="l" x="51" y="44" width="37" height="18" rx="4"/>',
     'cards.album': '<rect class="l" x="14" y="5" width="68" height="58" rx="5"/><path class="a" d="M20 16v.01M20 34v.01M20 52v.01"/>' + [0, 1, 2, 3, 4, 5].map(function (i) { return '<rect class="' + (i === 1 ? 'on' : 'f') + '" x="' + (28 + i % 3 * 17) + '" y="' + (11 + (i > 2 ? 25 : 0)) + '" width="14" height="21" rx="2"/>'; }).join(''),
-    'cards.table': '<rect class="l" x="5" y="5" width="86" height="58" rx="8"/><rect class="f" x="20" y="12" width="14" height="20" rx="2"/><rect class="b" x="17" y="10" width="14" height="20" rx="2"/><rect class="f" x="44" y="10" width="14" height="20" rx="2"/><rect class="f" x="68" y="10" width="14" height="20" rx="2"/><g transform="rotate(-10 38 62)"><rect class="on" x="30" y="40" width="14" height="21" rx="2"/></g><rect class="on" x="42" y="38" width="14" height="23" rx="2"/><g transform="rotate(10 60 62)"><rect class="on" x="54" y="40" width="14" height="21" rx="2"/></g>'
+    'cards.table': '<rect class="l" x="5" y="5" width="86" height="58" rx="8"/><rect class="f" x="20" y="12" width="14" height="20" rx="2"/><rect class="b" x="17" y="10" width="14" height="20" rx="2"/><rect class="f" x="44" y="10" width="14" height="20" rx="2"/><rect class="f" x="68" y="10" width="14" height="20" rx="2"/><g transform="rotate(-10 38 62)"><rect class="on" x="30" y="40" width="14" height="21" rx="2"/></g><rect class="on" x="42" y="38" width="14" height="23" rx="2"/><g transform="rotate(10 60 62)"><rect class="on" x="54" y="40" width="14" height="21" rx="2"/></g>',
+    'player.clean': '<rect class="f" x="8" y="7" width="80" height="54" rx="4"/><path class="l" d="M15 46h66"/><path class="a" d="M15 46h28"/><circle class="b" cx="43" cy="46" r="3.500"/><path class="l" d="M15 54h10M31 54h6"/><path class="a" d="M70 54h11"/>',
+    'player.deck': '<rect class="f" x="8" y="7" width="80" height="54" rx="4"/><rect class="l" x="8" y="34" width="80" height="27"/><circle class="l" cx="20" cy="47.500" r="6.500"/><path class="a" d="M20 47.500l3-4"/><circle class="on" cx="48" cy="47.500" r="10"/><circle class="b" cx="52" cy="42" r="2"/><circle class="l" cx="76" cy="47.500" r="6.500"/><path class="a" d="M76 47.500l-3-4"/>',
+    'player.hall': '<rect class="f" x="26" y="12" width="44" height="40"/><path class="on" d="M8 7h22c0 20-4 36-14 46H8zM88 7H66c0 20 4 36 14 46h8z"/><path class="l" d="M8 7h80"/><rect class="l" x="28" y="56" width="40" height="7" rx="3.500"/>',
+    'player.hud': '<path class="a" d="M10 17V8h9M86 17V8h-9M10 51v9h9M86 51v9h-9"/><path class="l" d="M20 25v18M20 28h-5M20 34h-5M20 40h-5M76 25v18M76 28h5M76 34h5M76 40h5M26 54h44M30 54v-4M38 54v-4M46 54v-4M54 54v-4M62 54v-4"/><path class="b" d="M46 43l4 5 4-5z"/>',
+    'player.scroll': '<rect class="f" x="8" y="7" width="80" height="54" rx="4"/><rect class="on" x="14" y="36" width="68" height="20"/><path class="l" d="M14 33v26M82 33v26"/><circle class="b" cx="25" cy="46" r="5.500"/><path class="l" d="M36 46h40"/><path class="a" d="M36 46h17l5-8"/>',
+    'asmr.list': '<rect class="on" x="8" y="8" width="42" height="25" rx="2"/><path class="a" d="M8 41h28"/><path class="l" d="M36 41h14M8 51h42M58 12h30M58 24h30M58 36h30M58 48h30"/>',
+    'asmr.radio': '<path class="l" d="M34 14V7h28v7"/><rect class="l" x="8" y="14" width="80" height="47" rx="7"/><rect class="f" x="14" y="20" width="24" height="20" rx="3"/><rect class="on" x="43" y="20" width="39" height="13" rx="2"/><path class="a" d="M57 20v13"/><circle class="l" cx="22" cy="51" r="6"/><circle class="b" cx="74" cy="48" r="7"/><path class="l" d="M36 51h24"/>',
+    'asmr.candles': '<path class="l" d="M6 58h84"/><rect class="f" x="15" y="28" width="12" height="29" rx="2"/><rect class="on" x="42" y="22" width="12" height="35" rx="2"/><rect class="f" x="69" y="42" width="12" height="15" rx="2"/><path class="b" d="M48 6c5 6 5 13 0 13s-5-7 0-13z"/><path class="l" d="M21 28v-4M75 42v-4"/>'
   };
 
   function read() {

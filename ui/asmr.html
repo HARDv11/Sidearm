@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('sidearm.theme')||'dark'}catch(e){}</script>
+<script src="look.js"></script>
+<script src="screens.js" data-screen="asmr"></script>
+<script>try{if(localStorage.getItem('sidearm.lang')==='uk')document.write('<script src="lang/uk.js"><\/script>')}catch(e){}</script>
+<script src="i18n.js"></script>
+<title>ASMR</title>
+<link rel="stylesheet" href="sidearm.css">
+<link rel="stylesheet" href="screens.css">
+<link rel="stylesheet" href="asmr.css">
+</head>
+<body class="asmr-page">
+<header class="as-top"><h1 data-raw>ASMR</h1><button id="mode" type="button" role="switch" aria-checked="false" class="as-mode"><i></i><span>Quiet around</span></button></header>
+<main id="page" class="as"></main>
+<div id="say" class="as-say" role="status"></div>
+<script src="asmr.js"></script>
+</body>
+</html>
