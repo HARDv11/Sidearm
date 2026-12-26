@@ -35,7 +35,7 @@ class MotionSoundTest {
     Check("hand-edited island animations are reset", (string)G("islandAnim") == "morph" && (string)G("islandAnimTimer") == "lock" && (string)G("islandAnimDownload") == "crt", G("islandAnim") + " " + G("islandAnimTimer"));
     // ── sounds ──
     var snd = asm.GetType("Sidearm.Sounds");
-    var make = snd.GetMethod("Make", BF); var wav = snd.GetMethod("Wav", new[] { typeof(short[]) });
+    var make = snd.GetMethod("Make", BF); var wav = snd.GetMethod("Wav", BF);
     var names = (string[])snd.GetField("Names", BF).GetValue(null);
     Func<string, int, short[]> M = (n, v) => (short[])make.Invoke(null, new object[] { n, v });
     Func<short[], int> Peak = a => a.Max(x => Math.Abs((int)x));

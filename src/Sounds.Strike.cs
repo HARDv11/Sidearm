@@ -32,7 +32,7 @@ namespace Sidearm
             double k = Math.Min(1, StrikePeak * Gain(volume));
             var samples = new short[size / 2]; // only the sound goes on: programs leave notes of their own in such files
             for (int i = 0; i < samples.Length; i++) samples[i] = (short)(BitConverter.ToInt16(w, data + i * 2) * k);
-            return Wav(samples, rate);
+            return WavAt(samples, rate);
         }
     }
 }
