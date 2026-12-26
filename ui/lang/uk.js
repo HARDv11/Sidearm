@@ -2082,7 +2082,13 @@ window.SIDEARM_UK = {
 "A letter": "Лист",
 "A picture": "Картинка",
 "Card table": "Стіл",
-"Its color": "Її колір"
+"Its color": "Її колір",
+"Live backdrop": "Живий фон",
+"Living contours": "Живий рельєф",
+"Light and shadow": "Світло й тіні",
+"Waves": "Хвилі",
+"Net": "Сітка",
+"Retro shapes": "Ретро"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],

@@ -49,10 +49,10 @@
 .cell > .blk { flex: 1 0 auto; box-sizing: border-box; min-width: 0; }
 
 .home .card { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r); }
-/* glass: tinted, with both colors in its sheen. No backdrop filter here: nothing ever moves behind a block, and when only a part of a
+/* glass: tinted, with both colors in its sheen. No backdrop filter here: when only a part of a
    block was painted again, the engine blurred the block's own last picture into that part (a strip flashed at its edge) */
 .home[data-frame="glass"] { --card: color-mix(in srgb, var(--panel) 54%, transparent); --card-line: color-mix(in srgb, var(--text) 15%, transparent); }
-:where(body:is([data-back="topo"], [data-back="hills"], [data-back="wall"], [data-back="forest"], [data-back="camo"])) .home[data-frame="glass"] { --card: color-mix(in srgb, var(--panel) 78%, transparent); }
+:where(body:is([data-back="topo"], [data-back="relief"], [data-back="retro"], [data-back="waves"], [data-back="hills"], [data-back="wall"], [data-back="forest"], [data-back="camo"])) .home[data-frame="glass"] { --card: color-mix(in srgb, var(--panel) 78%, transparent); }
 .home:where([data-frame="glass"]) .card { background-image: linear-gradient(155deg in oklab, rgba(var(--accent-rgb), .11), color-mix(in srgb, var(--text) 3%, transparent) 42%, color-mix(in oklab, var(--accent-2) 9%, transparent)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 13%, transparent), 0 10px 30px rgba(0,0,0,.16); }
 .home[data-frame="outline"] { --card: transparent; --card-line: color-mix(in srgb, var(--text) 24%, transparent); }
 .home[data-frame="corners"] { --card: color-mix(in srgb, var(--panel) 40%, transparent); --card-line: transparent; }
@@ -74,7 +74,12 @@ body.newtab.newtab:is([data-back="topo"], [data-back="stars"], [data-back="hex"]
 body.newtab.newtab[data-back="topo"] { background: radial-gradient(ellipse at 50% 12%, rgba(var(--accent-rgb),.07), transparent 56%), color-mix(in srgb, var(--text) 11%, var(--page)); background-attachment: fixed; }
 body.newtab.newtab[data-back="topo"]::before { opacity: .33; mask: url("contours.svg") 50% 0 / 1080px 840px; }
 :root[data-theme="light"] body.newtab.newtab[data-back="topo"] { background: color-mix(in srgb, var(--text) 4%, var(--page)); } :root[data-theme="light"] body.newtab.newtab[data-back="topo"]::before { opacity: .26; }
-body.newtab[data-back="topo"] :is(.b-emblem, .ck-t, .ck-date, .b-pins.is-icons .nm, .b-pins.is-circles .nm, .b-status, .b-rates.is-line, .b-keys.is-row, .nt-scroll) { --s: color-mix(in srgb, var(--text) 9%, var(--page)); text-shadow: 0 0 3px var(--s), 0 0 8px var(--s), 0 0 14px var(--s), 0 0 22px var(--s); }
+body.newtab:is([data-back="topo"], [data-back="relief"], [data-back="waves"], [data-back="net"], [data-back="retro"]) :is(.b-emblem, .ck-t, .ck-date, .b-pins.is-icons .nm, .b-pins.is-circles .nm, .b-status, .b-rates.is-line, .b-keys.is-row, .nt-scroll) { --s: color-mix(in srgb, var(--text) 9%, var(--page)); text-shadow: 0 0 3px var(--s), 0 0 8px var(--s), 0 0 14px var(--s), 0 0 22px var(--s); }
+/* live ones (live.js draws them on a canvas): the relief stands on the map's gray, the others on the page's own color */
+.live { position: fixed; left: 0; top: 0; width: 100vw; height: 100lvh; z-index: -1; pointer-events: none; }
+body.newtab.newtab:is([data-back="light"], [data-back="waves"], [data-back="net"], [data-back="retro"]) { background: var(--page); }
+body.newtab.newtab[data-back="relief"] { background: radial-gradient(ellipse at 50% 12%, rgba(var(--accent-rgb),.07), transparent 56%), color-mix(in srgb, var(--text) 11%, var(--page)); background-attachment: fixed; }
+:root[data-theme="light"] body.newtab.newtab[data-back="relief"] { background: color-mix(in srgb, var(--text) 4%, var(--page)); }
 /* both colors: a slope from one to the other, and three soft lights */
 body.newtab.newtab[data-back="flow"] { --k: 34%; background: linear-gradient(160deg in oklab, color-mix(in oklab, var(--accent) var(--k), var(--page)), color-mix(in oklab, var(--accent-2) var(--k), var(--page)) 96%); background-attachment: fixed; }
 body.newtab.newtab[data-back="aurora"] { --k: 44%; background: radial-gradient(95% 60% at 8% 4% in oklab, color-mix(in oklab, var(--accent) var(--k), transparent), transparent 72%), radial-gradient(85% 55% at 100% 42% in oklab, color-mix(in oklab, color-mix(in oklab, var(--accent), var(--accent-2)) var(--k), transparent), transparent 74%), radial-gradient(100% 60% at 22% 104% in oklab, color-mix(in oklab, var(--accent-2) var(--k), transparent), transparent 72%), var(--page); background-attachment: fixed; }
