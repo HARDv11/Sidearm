@@ -2087,7 +2087,7 @@ window.SIDEARM_UK = {
 "Living contours": "Живий рельєф",
 "Light and shadow": "Світло й тіні",
 "Waves": "Хвилі",
-"Net": "Сітка",
+"Gravity": "Гравітація",
 "Retro shapes": "Ретро"
 },
 "templates": [

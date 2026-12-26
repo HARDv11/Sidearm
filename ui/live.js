@@ -118,15 +118,16 @@
     's*=1.-inside*k*clamp((min(n,w)-max(m,-w))/(2.*w),0.,1.);if(s<.004)return 0.;}return s;}\n' +
     'void main(){vec2 p=vec2(gl_FragCoord.x,view.y/px-gl_FragCoord.y)*px;vec3 sum=vec3(0);float all=0.;\n' +
     'for(int i=0;i<2;i++){float d=distance(p,lamp[i].xy)/far,f=lamp[i].z*(.8*exp(-d*d*5.)+.34/(1.+d*d*26.));f*=seen(p,lamp[i].xy,i==0?20.:34.);sum+=tint[i]*f;all+=f;}\n' +
-    'vec3 dark=page*.82+sum*.62*(1.-page),lit=page*(.84+.16*min(1.,all*1.5))*mix(vec3(1),sum/max(all,1e-4),min(.42,all*.5));\n' +
+    'vec3 dark=page*.82+sum*.5*(1.-page),lit=page*(.9+.1*min(1.,all*1.5))*mix(vec3(1),sum/max(all,1e-4),min(.34,all*.45));\n' +
     'vec3 c=mix(dark,lit,day);float grain=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;o=vec4(c+grain/200.,1);}'; // the grain hides the steps between dark shades
   function light() {
     var gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' }), u, m = null, on = moves() ? 0 : 1, boxes = [];
     if (!gl || !(u = program(gl, LIGHT))) return null;
     function look() { // what stands in the light: the cards, and the tiles of pinned sites
       var h = innerHeight, bare = document.getElementById('home').dataset.frame === 'none', seen = [];
-      [].forEach.call(document.querySelectorAll('#home .card, #home .pin'), function (n) {
+      [].forEach.call(document.querySelectorAll('#home .card, #home .pins:is(.is-icons, .is-circles, .is-dial, .is-shields, .is-crates) .pin .ico, #home .pins:is(.is-chips, .is-tiles, .is-covers) .pin'), function (n) {
         if (n.closest('.lifted') || bare && n.classList.contains('card') || n.parentElement.closest('#home .card')) return;
+        if (n.closest('.add')) return;
         var r = n.getBoundingClientRect(); if (r.width > 8 && r.height > 8 && r.bottom > -300 && r.top < h + 300) seen.push([r.left + 2, r.top + 2, r.right - 2, r.bottom - 2]);
       });
       boxes = seen.slice(0, BOXES); dirty = false;
@@ -184,7 +185,7 @@
     },
     // a net with a few weights lying in it
     net: function (w, h, rnd) {
-      var out = [], gap = w < 700 ? 30 : 40, wells = [], plain = mix(col.page, col.text, day() ? .15 : .14), lit = [], n = w < 700 ? 2 : 3, side = rnd() < .5 ? 0 : 1;
+      var out = [], gap = w < 700 ? 30 : 40, wells = [], plain = mix(col.page, col.text, day() ? .15 : .14), lit = [], over = gap * 4, n = w < 700 ? 2 : 3, side = rnd() < .5 ? 0 : 1;
       for (var i = 0; i < n; i++) wells.push({ x: w * ((i + side) % 2 ? .78 + rnd() * .16 : .06 + rnd() * .16), y: h * (.14 + (i + rnd() * .7) / n * .8), r: Math.min(w * .3, 150 + rnd() * 130), s: rnd() < .72 ? .62 + rnd() * .22 : -.5, c: i % 2 ? col.b : col.a });
       wells.forEach(function (q) { var a = []; for (var i = 0; i < 9; i++) a.push(css(mix(plain, mix(col.page, q.c, .72), i / 8))); lit.push(a); });
       plain = css(plain);
@@ -195,11 +196,11 @@
       }
       function run(along, at, flip) {
         var pts = [], shades = [], far = along ? w : h;
-        for (var t = -gap; t <= far + gap; t += 7) { var q = flip ? far - t : t; if (along) put(q, at, pts, shades); else put(at, q, pts, shades); }
+        for (var t = -over; t <= far + over; t += 7) { var q = flip ? far - t : t; if (along) put(q, at, pts, shades); else put(at, q, pts, shades); }
         out.push(line(pts, 1, function (i) { return shades[i]; }, Math.abs(at - (along ? h : w) / 2) / (along ? h : w) * 1300 + (along ? 200 : 0), 1300));
       }
-      for (var y = gap / 2, j = 0; y < h + gap; y += gap, j++) run(true, y, j % 2);
-      for (var x = (w % gap) / 2, k = 0; x < w + gap; x += gap, k++) run(false, x, k % 2);
+      for (var y = gap / 2 - over, j = 0; y < h + over; y += gap, j++) run(true, y, j % 2);
+      for (var x = (w % gap) / 2 - over, k = 0; x < w + over; x += gap, k++) run(false, x, k % 2);
       return out;
     },
     // discs, arcs and stripes on a grid, as on an old book cover; fewer of them where the blocks stand

@@ -934,7 +934,7 @@
       styles: { clock: 'watch', pins: 'crates', raven: 'radio', timers: 'mags', notes: 'pad' }, opts: { clock: { seconds: true }, emblem: { mark: 'cross' } } }
   };
   // backdrops that move with the pointer or draw themselves (live.js), for every theme and in its colors
-  B.live = [['relief', 'Living contours'], ['light', 'Light and shadow'], ['waves', 'Waves'], ['net', 'Net'], ['retro', 'Retro shapes']];
+  B.live = [['relief', 'Living contours'], ['light', 'Light and shadow'], ['waves', 'Waves'], ['net', 'Gravity'], ['retro', 'Retro shapes']];
   B.fonts = [['', 'From the theme', ''], ['jost', 'Jost', '"SA Jost", "SA Bitter", sans-serif'], ['bitter', 'Bitter', '"SA Bitter", serif'], ['sourcerer', 'Sourcerer', '"SA Sourcerer", Georgia, serif'],
     ['segoe', 'Segoe UI', '"Segoe UI", system-ui, sans-serif'], ['mono', 'Cascadia', '"Cascadia Mono", "Cascadia Code", Consolas, monospace'],
     ['cormorant', 'Cormorant', '"SA Cormorant", Georgia, serif'], ['alegreya', 'Alegreya', '"SA Alegreya", Georgia, serif'], ['playfair', 'Playfair', '"SA Playfair", Georgia, serif'],
