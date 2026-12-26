@@ -29,15 +29,22 @@
     return /google\./.test(h) ? 'Google' : /duckduckgo/.test(h) ? 'DuckDuckGo' : /bing\./.test(h) ? 'Bing' : h;
   }
 
+  // 1.0: other looks for the answers (screens.js, search-looks.js); "list" is drawn right here
+  var SK = window.SidearmSearchLooks, res = null;
+  function lookNow() { return SK && window.SidearmScreens ? SidearmScreens.now('search') : 'list'; }
+  function fill(text) { el.input.value = text; el.input.focus(); moved = false; build(); }
+  function act(name) { if (name === 'close') { send({ op: 'esc' }); return; } reset(); send({ op: 'act', name: name }); }
+
   function build() {
-    var text = el.input.value, t = text.trim(), r = Q.resolve(text, cfg);
-    items = [];
+    var text = el.input.value, t = text.trim(), r = Q.resolve(text, cfg), orders = lookNow() === 'cmd' ? SK.commands(t, false) : null;
+    items = []; res = r;
     el.badge.hidden = r.kind !== 'bang';
     if (r.kind === 'bang') { el.badge.textContent = r.key; el.badge.title = r.name; }
     var answer = r.kind === 'calc' || r.kind === 'units' || r.kind === 'money' ? '= ' + (r.display || r.copy) : r.kind === 'timer' && !r.cancel ? '⏱ ' + r.display : '';
     el.inline.hidden = !answer;
     el.inline.textContent = answer;
-    if (r.kind === 'clips') {
+    if (orders) items = orders; // ":" and a command
+    else if (r.kind === 'clips') {
       // 0.9: what you copied in Sidearm (kept in memory only)
       var f = r.filter.toLowerCase();
       clips.forEach(function (c) {
@@ -74,7 +81,12 @@
   }
 
   function render() {
-    var box = el.list;
+    var box = el.list, look = lookNow();
+    if (look !== 'list') {
+      SK.paint(look, box, { items: items, sel: moved || (items[0] && items[0].type !== 'recent') ? sel : -1, r: res, text: el.input.value, strip: false, page: '', fill: fill, act: act, run: function (i, e) { sel = i; run(items[i], e.shiftKey, e.ctrlKey); }, clear: null });
+      foot(); return;
+    }
+    box.classList.remove('sk');
     box.textContent = '';
     items.forEach(function (it, i) {
       var on = i === sel && (moved || it.type !== 'recent');
@@ -96,6 +108,9 @@
       row.addEventListener('click', function (e) { sel = i; run(it, e.shiftKey, e.ctrlKey); });
       box.appendChild(row);
     });
+    foot();
+  }
+  function foot() {
     el.foot.textContent = '';
     var left = node('span');
     [['Enter', 'Sidearm'], ['Shift+Enter', 'new tab'], ['Ctrl+Enter', browserName], ['Esc', 'close']].forEach(function (k) {
@@ -110,8 +125,10 @@
     if (!it) return;
     if (it.type === 'recent') { el.input.value = it.text; build(); var first = items[0]; if (first && first.type !== 'recent') run(first, newTab, out); return; }
     if (it.type === 'bang') { el.input.value = it.key + ' '; el.input.focus(); build(); return; }
+    if (it.type === 'act') { SK.fire(it.act, { fill: fill, act: act }); return; }
     if (it.type === 'copy') {
       send({ op: 'copy', text: it.copy });
+      if (SK) SK.remember(el.input.value.trim(), res && (res.display || res.copy));
       el.inline.hidden = false;
       el.inline.textContent = T('Copied');
       clearTimeout(copiedTimer);
@@ -205,6 +222,7 @@
       if ((m.lang || 'en') !== cur) { try { localStorage.setItem('sidearm.lang', m.lang || 'en'); } catch (x) {} location.reload(); return; }
       cfg = { bangs: m.bangs || {}, searchUrl: m.searchUrl || cfg.searchUrl, rates: m.rates || null, currency: m.currency || 'UAH' };
       browserName = m.browserName || browserName;
+      if (window.SidearmScreens && m.screens != null) SidearmScreens.save(m.screens);
       document.documentElement.dataset.motion = m.motion || 'full';
       if (window.SidearmLook) { SidearmLook.wear(m.skin, m.theme); SidearmLook.apply(m.look || {}); }
       build();
@@ -226,5 +244,6 @@
   window.__quick = { cfg: function (c) { cfg = c; build(); } }; // for testing in a normal browser
   setPlaceholder();
   build();
+  if (window.SidearmScreens) SidearmScreens.on(function () { build(); });
   send({ op: 'ready' });
 })();

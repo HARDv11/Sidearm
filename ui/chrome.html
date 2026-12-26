@@ -8,6 +8,7 @@
 <script src="i18n.js"></script>
 <title>Sidearm</title>
 <link rel="stylesheet" href="sidearm.css">
+<link rel="stylesheet" href="search-looks.css">
 </head>
 <body class="chrome-page">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -58,11 +59,12 @@
       <button id="fwd" class="icon nav" title="Forward (Alt + Right)"><svg><use href="#i-fwd"/></svg></button>
       <button id="reload" class="icon nav" title="Reload (F5)"><svg><use href="#i-reload"/></svg></button>
       <label id="bar" class="bar">
-        <span id="badge" class="badge" hidden></span>
+        <span class="sk-prompt" aria-hidden="true">:</span><span id="badge" class="badge" hidden></span>
         <input id="q" type="text" spellcheck="false" autocomplete="off" aria-label="Search or address">
         <span id="idle" class="idle"><span class="t"></span><span class="h"></span></span>
         <span id="inline" class="inline" hidden></span>
       </label>
+      <span id="barAway" class="sk-away" data-raw></span>
       <button id="zoom" class="zoom" hidden>100%</button>
       <button id="sound" class="icon sound" title="Sound" hidden><svg><use href="#i-muted"/></svg></button>
       <button id="shield" class="shield" title="This page: ads, reader, fog, dark, zoom" hidden><svg><use href="#i-shield"/></svg><b></b></button>
@@ -79,6 +81,8 @@
 
 <script src="query.js"></script>
 <script src="raven-core.js"></script>
+<script src="screens.js" data-screen="search"></script>
+<script src="search-looks.js"></script>
 <script src="app.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="island.js"></script>

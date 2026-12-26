@@ -16,7 +16,10 @@
     raven: { name: 'Raven', usual: { alpha: 'chat', medieval: 'letter', military: 'radar' }, looks: [
       ['chat', 'Chat', 'Bubbles, friends along the top'], ['letter', 'Letters', 'Envelopes with seals, words on paper'],
       ['radar', 'Radar', 'The closer to the middle, the more recently they wrote'], ['orbit', 'Orbit', 'Friends go round the one you talk to: turn them'],
-      ['cards', 'Stack', 'One letter at a time, the older ones under it'], ['duel', 'Duel', 'Letters as cards on a table, quick replies in your hand']] }
+      ['cards', 'Stack', 'One letter at a time, the older ones under it'], ['duel', 'Duel', 'Letters as cards on a table, quick replies in your hand']] },
+    search: { name: 'Search bar', usual: { alpha: 'list', medieval: 'list', military: 'cmd' }, looks: [
+      ['list', 'List', 'Answers in a list under the bar'], ['card', 'Card', 'A floating card with the answer in big'],
+      ['fan', 'Fan', 'The answer in a card, what you do most as a fan in the corner'], ['cmd', 'Command line', 'A console at the bottom; ":" and a word is a command']] }
   };
   // small drawings of the looks, 96 × 68; a = the accent, l = lines, f = a filled part
   var PICS = {
@@ -30,7 +33,11 @@
     'raven.radar': '<circle class="l" cx="36" cy="34" r="27"/><circle class="l" cx="36" cy="34" r="14"/><path class="on" d="M36 34V7a27 27 0 0 1 23 13z"/><circle class="b" cx="28" cy="42" r="3"/><circle class="b" cx="48" cy="44" r="3"/><path class="l" d="M72 18h16M72 30h12M72 42h16"/>',
     'raven.orbit': '<ellipse class="l" cx="48" cy="34" rx="38" ry="20"/><circle class="on" cx="48" cy="32" r="13"/><circle class="b" cx="14" cy="42" r="5"/><circle class="f" cx="80" cy="24" r="4"/><circle class="f" cx="66" cy="52" r="6"/>',
     'raven.cards': '<rect class="f" x="18" y="8" width="58" height="30" rx="4" transform="rotate(-5 47 23)"/><rect class="f" x="20" y="14" width="58" height="30" rx="4" transform="rotate(4 49 29)"/><rect class="on" x="18" y="24" width="60" height="36" rx="4"/><path class="a" d="M26 34h22M26 43h42M26 51h32"/>',
-    'raven.duel': '<rect class="f" x="26" y="6" width="17" height="24" rx="2.500"/><rect class="f" x="48" y="6" width="17" height="24" rx="2.500"/><rect class="on" x="37" y="33" width="17" height="24" rx="2.500"/><path class="l" d="M10 31.500h76"/><path class="a" d="M22 66l6-8M48 66v-5M74 66l-6-8"/>'
+    'raven.duel': '<rect class="f" x="26" y="6" width="17" height="24" rx="2.500"/><rect class="f" x="48" y="6" width="17" height="24" rx="2.500"/><rect class="on" x="37" y="33" width="17" height="24" rx="2.500"/><path class="l" d="M10 31.500h76"/><path class="a" d="M22 66l6-8M48 66v-5M74 66l-6-8"/>',
+    'search.list': '<rect class="l" x="10" y="8" width="76" height="12" rx="3"/><path class="a" d="M16 14h20"/><rect class="on" x="10" y="26" width="76" height="11" rx="2"/><path class="l" d="M16 45h44M16 55h52"/>',
+    'search.card': '<path class="l" d="M10 9h76"/><rect class="on" x="17" y="17" width="62" height="40" rx="8"/><path class="a" d="M26 29h30"/><path class="l" d="M26 40h42M26 48h28"/>',
+    'search.fan': '<rect class="f" x="10" y="8" width="52" height="20" rx="5"/><path class="a" d="M17 18h22"/><circle class="b" cx="80" cy="56" r="7"/><circle class="on" cx="48" cy="56" r="5"/><circle class="on" cx="53" cy="40" r="5"/><circle class="on" cx="65" cy="28" r="5"/><circle class="on" cx="80" cy="24" r="5"/>',
+    'search.cmd': '<path class="l" d="M10 9h76"/><path class="l" d="M12 28h30M12 37h42"/><path class="a" d="M12 47l5 0M22 47h28"/><rect class="on" x="6" y="54" width="84" height="8"/><rect class="b" x="6" y="54" width="22" height="8"/>'
   };
 
   function read() {

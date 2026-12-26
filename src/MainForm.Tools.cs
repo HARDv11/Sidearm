@@ -131,6 +131,13 @@ namespace Sidearm
                         quick.Dismiss(true);
                         OpenSettingsPage();
                         break;
+                    case "act": // 1.0: the fan's buttons and the ":" commands (ui\search-looks.js)
+                        string what = Json.Str(m, "name");
+                        quick.Dismiss(true);
+                        if (what == "raven") { if (S.raven) OpenRaven("list", null, null); else { await DrawAsync(); Toast(RavenTitle + " is off. Turn it on in Settings", "Settings", "settings"); } }
+                        else if (what == "settings") { await DrawAsync(); OpenSettingsPage(); }
+                        else if (what == "draw") { await DrawAsync(); OpenDrawing(null); }
+                        break;
                 }
             }
             catch (Exception ex) { Log.Error("Quick bar: " + op, ex); }

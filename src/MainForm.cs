@@ -841,6 +841,7 @@ namespace Sidearm
                         else if (name == "handOff") OpenPendingHandOff();
                         else if (name == "shortcuts") MakeShortcuts();
                         else if (name == "ravenRequests") OpenRaven("list", null, null);
+                        else if (name == "raven") { if (S.raven) OpenRaven("list", null, null); else Toast(RavenTitle + " is off. Turn it on in Settings", "Settings", "settings"); } // 1.0: the bar's fan and command line
                         else if (name == "ravenChat") { string rk = Json.Str(m, "key"); if (raven != null && rk.Length > 0 && raven.Find(rk) != null) OpenRaven("chat", rk, null); }
                         else if (name == "showSaved") ShowSavedFile();
                         else if (name == "shot") StartShot(glance ?? active);

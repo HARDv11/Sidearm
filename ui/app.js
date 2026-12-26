@@ -81,6 +81,7 @@
     }
     var css = el.chrome.getBoundingClientRect().height;
     el.palette.style.top = css + 'px';
+    var spots = state.open && !el.palette.hidden && el.palette.classList.contains('sk') ? placeLook(css, dpr) : null;
     el.panel.style.top = css + 'px';
     if (state.room) {
       // never taller than the window: past that, the list scrolls instead of being cut off
@@ -95,6 +96,7 @@
       full = Math.max(chrome, Math.ceil(r.bottom * dpr));
     }
     var cut = null;
+    if (spots) { cut = { x: 0, w: 0, r: 0, spots: spots }; full = spots.reduce(function (h, s) { return Math.max(h, s.y + s.h); }, chrome); }
     // 1.0: the island's panel hangs under its pill the same way the shield panel does
     var ip = document.getElementById('islandPanel');
     if (ip && !ip.hidden && !state.panel) {
@@ -385,7 +387,7 @@
     if (selectAll) el.input.select();
     update(false);
     // nothing pops open by itself: type, or press Down for recent searches
-    closePalette();
+    if (lookNow() === 'cmd') openPalette(); else closePalette(); // the command line is where you type, so it comes at once
   }
 
   function update(open) {
@@ -406,7 +408,9 @@
     var trimmed = text.trim();
     var unchanged = text === state.focusValue && text !== '';
     var bare = !unchanged ? Q.bareBang(text, state.cfg.bangs) : null;
-    if (bare && !/\s$/.test(text)) {
+    var orders = lookNow() === 'cmd' && !unchanged ? SK.commands(trimmed, true) : null; // ":" and a command
+    if (orders) items = orders;
+    else if (bare && !/\s$/.test(text)) {
       // a prefix on its own: say what it is, then offer a plain search as the second choice
       items.push({ type: 'bang', tag: bare.key, label: bare.name, sub: 'type your search', key: bare.key });
       items.push({ type: 'go', tag: 'Web', label: trimmed, sub: engineName(), url: r.url, text: trimmed });
@@ -490,6 +494,7 @@
 
   function openPalette() {
     closePanel();
+    el.palette.classList.toggle('sk-in', !state.open);
     state.open = true;
     renderPalette();
   }
@@ -497,11 +502,57 @@
     if (!state.open) return;
     state.open = false;
     el.palette.hidden = true;
+    barHome();
     reportLayout();
   }
 
+  // ───────────── 1.0: other looks for the list (screens.js, search-looks.js) ─────────────
+  var SK = window.SidearmSearchLooks;
+  function lookNow() { return SK && window.SidearmScreens && !TABS_ONLY ? SidearmScreens.now('search') : 'list'; }
+  function paintLook(look) {
+    var p = el.palette, items = state.items, t = activeTab(), brief = !state.moved && (el.input.value === '' || el.input.value === state.focusValue);
+    var css = el.chrome.getBoundingClientRect().height, clips = items.some(function (x) { return x.type === 'clip'; });
+    if (look === 'cmd') el.root.classList.add('sk-down'); else barHome();
+    document.getElementById('barAway').textContent = state.pageUrl ? shown(state.pageUrl) : '';
+    SK.paint(look, p, {
+      items: look === 'cmd' && brief ? items.slice(0, 4) : items, sel: state.moved || (items[0] && items[0].type !== 'recent') ? state.sel : -1, r: Q.resolve(el.input.value, state.cfg), text: el.input.value, strip: true,
+      page: state.pageUrl ? hostOf(state.pageUrl) : '', pinned: state.pinned, canBack: !!(t && state.canBack), low: roomCss() - css < 320,
+      run: function (i, e) { state.sel = i; runItem(items[i], e.shiftKey || e.ctrlKey); },
+      fill: fillBar, act: act,
+      clear: clips ? { label: 'Clear history', run: function () { send({ type: 'clip', op: 'clear' }); } } : look !== 'cmd' && loadRecents().length && items.some(function (x) { return x.type === 'recent'; }) ? { label: 'Clear recent', run: function () { saveRecents([]); update(true); } } : null
+    });
+    p.hidden = false;
+    reportLayout();
+  }
+  function barHome() { el.root.classList.remove('sk-down'); el.bar.style.top = ''; } // out of the command line, back into the strip
+  function roomCss() { return state.room ? Math.floor(state.room / (window.devicePixelRatio || 1)) : window.innerHeight; }
+  function fillBar(text) { el.input.value = text; el.input.focus(); el.input.setSelectionRange(text.length, text.length); update(true); }
+  function act(name) {
+    var t = activeTab();
+    if (name === 'pin') { send({ type: 'pin', on: !state.pinned }); return; }
+    closePalette(); el.input.value = ''; el.input.blur();
+    if (name === 'back' || name === 'forward' || name === 'reload') send({ type: 'nav', op: name });
+    else if (name === 'tab') send({ type: 'tab', op: 'new' });
+    else if (name === 'home') send({ type: 'tab', op: 'home' });
+    else if (name === 'reader' || name === 'translate') { if (t && t.url) send({ type: 'page', op: name }); }
+    else if (name !== 'close') send({ type: 'cmd', name: name }); // raven, shot, draw, settings
+  }
+  /** Where the boxes of a look are: they float over the page, so the shell cuts the strip to them. In device px. */
+  function placeLook(css, dpr) {
+    var p = el.palette, room = roomCss(), card = p.querySelector('.sk-card'), fan = p.querySelector('.sk-fan'), con = p.querySelector('.sk-con');
+    p.style.height = fan || con ? room - css + 'px' : '';
+    if (card) card.style.maxHeight = Math.max(110, Math.min(440, room - css - 16 - (fan ? 206 : 0))) + 'px';
+    if (con) { con.style.maxHeight = Math.max(100, Math.min(room * .6, room - css - 24)) + 'px'; var ln = p.querySelector('.sk-line').getBoundingClientRect(); el.bar.style.top = ln.top + 'px'; var out = p.querySelector('.sk-out'); if (!out._put) { out._put = 1; out.scrollTop = out.scrollHeight; var on = out.querySelector('.sel'); if (on) on.scrollIntoView({ block: 'nearest' }); } }
+    return Array.prototype.map.call(p.querySelectorAll('[data-spot]'), function (n) { // whole pixels inside the box, so no edge of the page's background shows
+      var q = n.getBoundingClientRect(), x = Math.ceil(q.left * dpr - .01), y = Math.ceil(q.top * dpr - .01); return { x: x, y: y, w: Math.floor(q.right * dpr + .01) - x, h: Math.floor(q.bottom * dpr + .01) - y, r: Math.round(+n.dataset.spot * dpr) };
+    });
+  }
+
   function renderPalette() {
+    var look = lookNow();
+    if (look !== 'list') { paintLook(look); return; }
     var p = el.palette;
+    if (p.classList.contains('sk')) { p.classList.remove('sk', 'sk-in'); p.style.height = ''; barHome(); }
     p.textContent = '';
     var items = state.items;
     var hasRecentsSection = items.length && items[0].type === 'recent';
@@ -569,6 +620,7 @@
   function moveSel(d) {
     if (!state.items.length) return;
     if (!state.open) { openPalette(); return; }
+    if (lookNow() === 'cmd') d = -d; // the command line grows upward
     var n = state.items.length;
     if (!state.moved && state.items[0].type === 'recent') state.sel = d > 0 ? 0 : n - 1; // nothing highlighted yet
     else state.sel = (state.sel + d + n) % n;
@@ -583,8 +635,10 @@
     if (it.type === 'copy') {
       send({ type: 'copy', text: it.copy });
       showToast('Copied ' + it.copy);
+      asked();
       return;
     }
+    if (it.type === 'act') { SK.fire(it.act, { fill: fillBar, act: act }); return; }
     if (it.type === 'timer') { startTimer(it); return; }
     if (it.type === 'note') { addNote(it.text); return; }
     if (it.type === 'info') return;
@@ -606,6 +660,12 @@
     }
     if (it.type === 'fix') { el.input.value = it.text; run(it.text, newTab); return; }
     if (it.type === 'go') go(it.url, it.text, newTab);
+  }
+  function asked() { // the command line keeps the sum above and is ready for the next one
+    if (lookNow() !== 'cmd') return;
+    var r = Q.resolve(el.input.value, state.cfg);
+    SK.remember(el.input.value.trim(), r.display || r.copy);
+    state.focusValue = ''; el.input.value = ''; update(true);
   }
   function addNote(text) {
     send({ type: 'note', text: text });
@@ -638,6 +698,7 @@
       update(true);
       send({ type: 'copy', text: r.copy });
       showToast('Copied ' + r.copy);
+      asked();
       return;
     }
     var url = r.url;
@@ -666,6 +727,9 @@
 
   el.input.addEventListener('focus', function () {
     el.bar.classList.add('focus');
+    if (lookNow() === 'list' || lookNow() === 'card' || state.open) return;
+    var t = activeTab(), url = t && t.url ? t.url : ''; // the fan and the command line are there as soon as you click the bar
+    state.search = searchOf(url); state.pageUrl = url; state.focusValue = el.input.value; update(true);
   });
   el.input.addEventListener('blur', function () {
     setTimeout(function () {
@@ -714,6 +778,7 @@
         // Enter runs what you typed, unless you arrowed to something in the list
         var first = state.items[0];
         if (state.open && state.moved && state.items[state.sel]) runItem(state.items[state.sel], e.shiftKey);
+        else if (first && (first.type === 'act' || first.tag === ':')) runItem(first);
         else if (first && first.type === 'bang' && Q.bareBang(el.input.value, state.cfg.bangs)) runItem(first);
         else run(el.input.value, e.shiftKey);
         break;
@@ -1000,7 +1065,7 @@
         // 1.0: full, calm or off (sidearm.css reads it); saved so the start page and settings follow (look.js)
         document.documentElement.dataset.motion = m.motion || 'full';
         try { localStorage.setItem('sidearm.motion', m.motion || 'full'); } catch (e) {}
-        try { if (m.screens != null) localStorage.setItem('sidearm.screens', m.screens); } catch (e) {} // 1.0: the looks of the other screens (screens.js)
+        if (window.SidearmScreens && m.screens != null) SidearmScreens.save(m.screens); // 1.0: the looks of the other screens (screens.js)
         // the test copy (proving-ground.txt beside Sidearm.exe): an amber hazard strip and its own name, so it's never mistaken for the real one
         document.documentElement.classList.toggle('proving-ground', !!m.provingGround);
         const brandName = document.querySelector('#brand span');
@@ -1197,6 +1262,7 @@
   document.addEventListener('visibilitychange', function () { if (raven && !document.hidden) raven.kick(); });
 
   if (bridge) bridge.addEventListener('message', function (e) { if (e.data && e.data.type === 'raven') onRaven(e.data); else onMessage(e.data); });
+  if (window.SidearmScreens) SidearmScreens.on(function () { if (state.open) { update(true); } }); // another look while it's open
   window.__sidearm = { onMessage: onMessage, state: state }; // handy for testing in a normal browser
 
   restoreTicker();
