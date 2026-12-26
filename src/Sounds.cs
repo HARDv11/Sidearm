@@ -40,7 +40,7 @@ namespace Sidearm
                 byte[] wav;
                 string key = name + "@" + Volume;
                 lock (cache)
-                    if (!cache.TryGetValue(key, out wav)) { wav = name.StartsWith("strike-", StringComparison.Ordinal) ? Recorded(name, Volume) : Wav(Make(name, Volume)); if (wav == null) return; cache[key] = wav; }
+                    if (!cache.TryGetValue(key, out wav)) { wav = name.StartsWith("strike-", StringComparison.Ordinal) ? Track(name, Volume) : Wav(Make(name, Volume)); if (wav == null) return; cache[key] = wav; }
                 if (player != null) player.Dispose();
                 player = new SoundPlayer(new MemoryStream(wav));
                 player.Play(); // async: returns at once

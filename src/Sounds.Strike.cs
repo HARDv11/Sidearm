@@ -13,7 +13,7 @@ namespace Sidearm
         const double StrikePeak = 0.36;
 
         /// <summary>A recording from ui\sounds at one volume, as a WAV; null when the file is missing or of another kind.</summary>
-        internal static byte[] Recorded(string name, int volume)
+        internal static byte[] Track(string name, int volume)
         {
             string path = Path.Combine(Program.UiDir, "sounds", name + ".wav");
             if (!File.Exists(path)) return null;
