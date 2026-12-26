@@ -2079,7 +2079,8 @@ window.SIDEARM_UK = {
 "Open Raven": "Відкрити Ворона",
 "A letter": "Лист",
 "A picture": "Картинка",
-"Card table": "Стіл"
+"Card table": "Стіл",
+"Its color": "Її колір"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],
