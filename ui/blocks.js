@@ -246,14 +246,26 @@
       var inp = el('input', 'se-in'), mark = el('span', 'se-mark'), row = el('div', 'se-quick'), field = el('label', 'se-field');
       inp.type = 'text'; inp.spellcheck = false; inp.autocomplete = 'off';
       inp.placeholder = T('Search, an address or a prefix'); inp.setAttribute('aria-label', T('Search, an address or a prefix'));
+      // Tab search, as in the command bar: the start of a site's name, Tab, and the search is on that site
+      var Q = window.SidearmQuery, site = null, from = '', chip = el('span', 'se-site'), tab = el('span', 'se-tab'); chip.hidden = tab.hidden = true; chip.dataset.raw = tab.dataset.raw = '';
+      function near() {
+        var b = {}; try { b = JSON.parse(localStorage.getItem('sidearm.bangs') || '{}') || {}; } catch (e) {}
+        var kind = Q && !site ? Q.resolve(inp.value, { bangs: b }).kind : '';
+        return kind === 'search' || kind === 'url' ? Q.siteMatches(inp.value, { bangs: b })[0] : null;
+      }
+      function hint() { var s = near(); tab.hidden = !s; tab.textContent = ''; if (s) { tab.appendChild(raw('kbd', null, 'Tab')); tab.appendChild(document.createTextNode(' ' + s.name)); } }
+      function pick(s) { site = s; chip.hidden = !s; chip.textContent = s ? s.name : ''; inp.placeholder = T(s ? 'type your search' : 'Search, an address or a prefix'); hint(); }
+      inp.addEventListener('input', hint);
       inp.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { e.stopPropagation(); if (inp.value) inp.value = ''; else inp.blur(); return; }
+        if (e.key === 'Escape') { e.stopPropagation(); if (inp.value || site) { inp.value = ''; pick(null); } else inp.blur(); return; }
+        if (e.key === 'Tab' && !e.shiftKey) { var s = near(); if (s) { e.preventDefault(); from = inp.value; inp.value = ''; pick(s); } return; }
+        if (e.key === 'Backspace' && site && !inp.selectionStart && !inp.selectionEnd) { e.preventDefault(); if (!inp.value) inp.value = from; pick(null); return; }
         if (e.key !== 'Enter' || e.isComposing || !inp.value.trim()) return;
         e.preventDefault();
-        ctx.post({ t: 'home-run', text: inp.value.trim(), newTab: e.shiftKey });
-        inp.value = '';
+        ctx.post({ t: 'home-run', text: site ? Q.onSite(inp.value, site).typed : inp.value.trim(), newTab: e.shiftKey });
+        inp.value = ''; pick(null);
       });
-      field.appendChild(mark); field.appendChild(inp); box.appendChild(field); box.appendChild(row);
+      field.appendChild(mark); field.appendChild(chip); field.appendChild(inp); field.appendChild(tab); box.appendChild(field); box.appendChild(row);
       return { draw: function (style, opt) {
         var quick = style === 'big' || opt.quick;
         box.className = 'blk b-search is-' + style; field.className = 'se-field card';
@@ -261,7 +273,7 @@
         mark.hidden = style !== 'line' && !opt.mark;
         row.hidden = !quick; row.textContent = '';
         if (quick) quickCommands().forEach(function (x) { // a tap writes it into the bar; the rest is yours
-          var b = button('chip', null, null, function () { inp.value = x[2]; inp.focus(); inp.setSelectionRange(x[2].length, x[2].length); });
+          var b = button('chip', null, null, function () { pick(null); inp.value = x[2]; hint(); inp.focus(); inp.setSelectionRange(x[2].length, x[2].length); });
           b.appendChild(raw('b', null, x[0])); if (x[1]) b.appendChild(el('span', null, x[1])); row.appendChild(b);
         });
       } };
