@@ -481,7 +481,7 @@
     ['Reddit', 'https://www.reddit.com/search/?q={q}', 'реддіт редіт'], ['YouTube', 'https://www.youtube.com/results?search_query={q}', 'yt ютуб ютюб'],
     ['YouTube Music', 'https://music.youtube.com/search?q={q}', 'ytm'], ['Wikipedia (EN)', 'https://en.wikipedia.org/w/index.php?search={q}', 'вікіпедія'],
     ['Wikipedia (UK)', 'https://uk.wikipedia.org/w/index.php?search={q}', 'вікіпедія'], ['Steam', 'https://store.steampowered.com/search/?term={q}', 'steampowered.com стім'],
-    ['SteamDB', 'https://steamdb.info/search/?a=all&q={q}', ''], ['Twitch', 'https://www.twitch.tv/search?term={q}', 'твіч'], ['GitHub', 'https://github.com/search?q={q}', 'гітхаб'],
+    ['SteamDB', 'https://steamdb.info/search/?a=app&q={q}', ''], ['Twitch', 'https://www.twitch.tv/search?term={q}', 'твіч'], ['GitHub', 'https://github.com/search?q={q}', 'гітхаб'],
     ['Fandom', 'https://www.fandom.com/?s={q}', 'фандом'], ['PCGamingWiki', 'https://www.pcgamingwiki.com/w/index.php?search={q}', ''], ['Spotify', 'https://open.spotify.com/search/{q}', 'spotify.com спотіфай'],
     ['IMDb', 'https://www.imdb.com/find/?q={q}', ''], ['Stack Overflow', 'https://stackoverflow.com/search?q={q}', ''], ['X (Twitter)', 'https://x.com/search?q={q}', 'twitter.com твіттер'],
     ['TikTok', 'https://www.tiktok.com/search?q={q}', 'тікток'], ['Pinterest', 'https://www.pinterest.com/search/pins/?q={q}', 'пінтерест'], ['Amazon', 'https://www.amazon.com/s?k={q}', 'амазон'],
