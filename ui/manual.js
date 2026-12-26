@@ -182,6 +182,7 @@
       ['Alt + S|Shield → Screenshot', 'Drag over a part of the page, or take what you see, or the whole page with its scroll'],
       ['Draw|C|S', 'Then mark it up, copy it, or save it as a PNG (Pictures\\Sidearm; Settings → Screenshots changes that)'],
       ['Pen · brush · highlighter', 'Thin and precise / thicker the slower you go / see-through; [ ] change the size'],
+      ['Live tools', 'The tool leans and sways as you draw; the … menu hides it, and Settings → Feel → Motion calms it'],
       ['✨ Magic (G)', 'Rough circles, boxes, triangles, lines and arrows come out neat; hold Shift to keep one as drawn'],
       ['Ctrl + Z after magic', 'Gives back the line you drew by hand'],
       ['A graphics tablet', 'Pressure on the pen, brush and eraser; the pen\'s eraser end erases. No pressure? Turn on Windows Ink in the tablet\'s driver'],
