@@ -57,6 +57,15 @@ class MotionSoundTest {
     foreach (var n in new[] { "tick", "tickLow", "on", "off", "note" })
       Check(n + ": at least 9 dB under the timer", Peak(M(n, 60)) * 2.8 < timer, Peak(M(n, 60)));
     Check("letter: the recording was read", snd.GetMethod("Recorded", BF).Invoke(null, new object[] { "letter", 1.0 }) != null);
+    { // notes that some program put into the file, before the sound and after it, are not played
+      string ui = Environment.GetEnvironmentVariable("SIDEARM_UI"), dir = System.IO.Path.Combine(ui, "sounds"), odd = System.IO.Path.Combine(dir, "odd-test.wav");
+      var w = System.IO.File.ReadAllBytes(System.IO.Path.Combine(dir, "letter.wav")); var junk = new byte[] { (byte)'n', (byte)'o', (byte)'t', (byte)'e', 3, 0, 0, 0, 99, 99, 99, 0 };
+      try {
+        System.IO.File.WriteAllBytes(odd, w.Take(36).Concat(junk).Concat(w.Skip(36)).Concat(junk).ToArray());
+        var x = (short[])snd.GetMethod("Recorded", BF).Invoke(null, new object[] { "odd-test", 1.0 }); var y = (short[])snd.GetMethod("Recorded", BF).Invoke(null, new object[] { "letter", 1.0 });
+        Check("only the sound of the file is played", x != null && y != null && x.SequenceEqual(y));
+      } finally { System.IO.File.Delete(odd); }
+    }
     Check("a recording that isn't there: null, no crash", snd.GetMethod("Recorded", BF).Invoke(null, new object[] { "nothing", 1.0 }) == null);
     Check("letter: louder than the old note, under the timer", Peak(M("letter", 60)) > Peak(M("note", 60)) && Peak(M("letter", 60)) < timer, Peak(M("letter", 60)));
     // ── the secret on the arrow keys: long tracks, never harsh, as long as the picture, and not for the pages to ask for ──

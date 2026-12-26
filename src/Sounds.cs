@@ -107,9 +107,18 @@ namespace Sidearm
             try
             {
                 var b = File.ReadAllBytes(Path.Combine(Program.UiDir, "sounds", name + ".wav"));
-                if (b.Length < 46 || BitConverter.ToInt16(b, 22) != 1 || BitConverter.ToInt32(b, 24) != Rate || BitConverter.ToInt16(b, 34) != 16) throw new InvalidDataException("not 16-bit mono at " + Rate);
-                var o = new short[(b.Length - 44) / 2];
-                for (int i = 0; i < o.Length; i++) o[i] = Clip(BitConverter.ToInt16(b, 44 + i * 2) / 32768.0 * g);
+                int at = 0, size = 0; bool fits = false;
+                for (int p = 12; p + 8 <= b.Length;) // chunk by chunk: a file may carry more than sound (a program's notes about it), and that must not be played
+                {
+                    string id = System.Text.Encoding.ASCII.GetString(b, p, 4); int len = BitConverter.ToInt32(b, p + 4);
+                    if (len < 0) break;
+                    if (id == "fmt " && len >= 16) fits = BitConverter.ToInt16(b, p + 10) == 1 && BitConverter.ToInt32(b, p + 12) == Rate && BitConverter.ToInt16(b, p + 22) == 16;
+                    if (id == "data") { at = p + 8; size = Math.Min(len, b.Length - at); break; }
+                    p += 8 + len + (len & 1);
+                }
+                if (!fits || size < 2) throw new InvalidDataException("not 16-bit mono at " + Rate);
+                var o = new short[size / 2];
+                for (int i = 0; i < o.Length; i++) o[i] = Clip(BitConverter.ToInt16(b, at + i * 2) / 32768.0 * g);
                 return o;
             }
             catch (Exception ex) { Log.Error("Sound " + name + ".wav", ex); return null; }
