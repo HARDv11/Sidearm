@@ -142,6 +142,24 @@ namespace Sidearm
             return Color.FromArgb((int)Math.Round(f(p2, q2, h + 1f / 3) * 255), (int)Math.Round(f(p2, q2, h) * 255), (int)Math.Round(f(p2, q2, h - 1f / 3) * 255));
         }
 
+        /// <summary>A surface in the hue of the main color and exactly as light as it was: the same rule as `toned` in ui\look.js.</summary>
+        Color Toned(Color c) { return S.tone <= 0 ? c : ToneOf(c, AccentColor, S.tone / 100.0, IsLight); }
+
+        internal static Color ToneOf(Color c, Color ink, double k, bool light)
+        {
+            Func<Color, double> lum = x => 0.2126 * Lin(x.R) + 0.7152 * Lin(x.G) + 0.0722 * Lin(x.B);
+            float h = ink.GetHue() / 360f, s = Math.Min(ink.GetSaturation(), light ? 0.5f : 0.34f), lo = 0, hi = 1;
+            double want = lum(c);
+            var t = c;
+            for (int i = 0; i < 14; i++)
+            {
+                float l = (lo + hi) / 2;
+                t = FromHsl(h, s, l);
+                if (lum(t) < want) lo = l; else hi = l;
+            }
+            return Color.FromArgb((int)Math.Round(c.R + (t.R - c.R) * k), (int)Math.Round(c.G + (t.G - c.G) * k), (int)Math.Round(c.B + (t.B - c.B) * k));
+        }
+
         /// <summary>The window's own edge takes the strip's tint, so the frame and the strip match.</summary>
         Color Tinted(Color baseColor)
         {

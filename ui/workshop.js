@@ -6,7 +6,7 @@
   'use strict';
   var H = window.SidearmHome, L = window.SidearmLayout, B = window.SidearmBlocks, T = B.T, el = B.el, home = H.el, root = document.documentElement;
   var open = false, picked = null, tab = 'layout', past = [], next = [], sheet, pane, tabs, title, drag = null, folded = false;
-  var TABS = [['layout', 'Layout'], ['blocks', 'Blocks'], ['look', 'Look'], ['fonts', 'Fonts'], ['theme', 'Theme']];
+  var TABS = [['layout', 'Layout'], ['blocks', 'Blocks'], ['look', 'Look'], ['color', 'Color'], ['fonts', 'Fonts'], ['theme', 'Theme'], ['icon', 'Icon']];
   var LAYOUTS = [['classic', 'Classic'], ['scene', 'Scene'], ['cockpit', 'Cockpit'], ['quiet', 'Quiet'], ['desk', 'Desk'], ['observatory', 'Observatory']];
   var ICON = {
     undo: '<path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-3" transform="translate(0 -2.5)"/>', redo: '<path d="M15 7l4.5 4.5L15 16"/><path d="M19 11.5h-9a5 5 0 0 0 0 10h3" transform="translate(0 -2.5)"/>',
@@ -19,15 +19,22 @@
   function def(id) { return B.all[L.typeOf(id)]; }
 
   // ───────────── changes and their way back ─────────────
+  // one step back is the page and the program's color together: whichever of them the step changed
+  var Look = window.SidearmLook;
+  function color() { var c = Look.load(); return { accent: c.accent || '', accent2: c.accent2 || '', tint: +c.tint || 0, grain: +c.grain || 0, tone: +c.tone || 0 }; }
+  function sameColor(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function now() { return { l: H.layout(), c: color() }; }
+  function step(was) { past.push(was); if (past.length > 100) past.shift(); next = []; }
   function change(l) {
     if (L.same(l, H.layout())) { H.show(null); return false; }
-    past.push(H.layout()); if (past.length > 100) past.shift();
-    next = []; H.commit(l); marks(); return true;
+    step(now()); H.commit(l); marks(); return true;
   }
+  function keepColor(c) { if (sameColor(c, color())) { Look.apply(c); return; } Look.save(c); Look.apply(c); H.post({ t: 'home-look-set', look: c }); }
+  function paint(c) { if (sameColor(c, color())) { Look.apply(c); return; } step(now()); keepColor(c); marks(); }
   function undo(redo) {
-    var a = redo ? next : past, b = redo ? past : next;
+    var a = redo ? next : past, b = redo ? past : next, to;
     if (!a.length) return;
-    b.push(H.layout()); H.commit(a.pop());
+    b.push(now()); to = a.pop(); keepColor(to.c); if (!L.same(to.l, H.layout())) H.commit(to.l);
     if (picked && !L.where(H.layout(), picked)) picked = null;
     marks(); fill();
   }
@@ -48,7 +55,7 @@
       if (!n.querySelector('.ws-over')) {
         var o = el('div', 'ws-over'); o.tabIndex = 0; o.setAttribute('role', 'button');
         var g = el('span', 'ws-grip'); g.innerHTML = '<svg viewBox="0 0 24 10" aria-hidden="true"><circle cx="7" cy="2.5" r="1.4"/><circle cx="12" cy="2.5" r="1.4"/><circle cx="17" cy="2.5" r="1.4"/><circle cx="7" cy="7.5" r="1.4"/><circle cx="12" cy="7.5" r="1.4"/><circle cx="17" cy="7.5" r="1.4"/></svg>';
-        o.appendChild(g); o.appendChild(el('span', 'ws-name', d.name));
+        o.appendChild(g); o.appendChild(el('span', 'ws-name', d.name)); o.appendChild(el('span', 'ws-sample', 'Sample'));
         n.appendChild(o);
         var x = tool('away', 'Put away', function () { away(id); }, 'ws-x'); n.appendChild(x);
       }
@@ -201,20 +208,15 @@
   function seamUp() { var s = seam; seam = null; let0 = Date.now(); root.classList.remove('ws-seaming'); home.querySelectorAll('.ws-seam.on').forEach(function (n) { n.classList.remove('on'); }); change(s.now); fill(); }
 
   // ───────────── pictures: the real blocks, drawn small ─────────────
-  function sample() {
-    var now = Date.now(), d = H.data;
-    return {
-      pins: d.pins && d.pins.length ? d.pins.slice(0, 6) : [{ title: 'Wikipedia', url: 'https://wikipedia.org/' }, { title: 'YouTube', url: 'https://youtube.com/' }, { title: 'Steam', url: 'https://steampowered.com/' }],
-      notes: d.notes ? d.notes.slice(0, 400) : T('Swap the ring before the boss\nCode for the crate: 4471'),
-      raven: d.raven && d.raven.list.length ? d.raven : { on: true, title: d.raven && d.raven.title, total: 3, requests: 0, list: [{ key: 'a', name: T('Fox'), av: 1, unread: 2, at: now - 6e5, text: T('Raid at nine?') }, { key: 'b', name: T('Owl'), av: 3, unread: 1, at: now - 4e6, text: T('Sent you the map') }] },
-      drawings: d.drawings && d.drawings.list.length ? { list: d.drawings.list.slice(0, 5), total: d.drawings.total } : { list: [], total: 0 },
-      now: d.now && d.now.on ? d.now : { on: true, playing: true, title: T('Night patrol'), artist: T('Cobalt'), dur: 214, pos: 92, next: true, prev: true },
-      timers: d.timers && d.timers.length ? d.timers : [{ id: 1, label: T('Boss'), ends: now + 287e3, secs: 600 }, { id: 2, label: '', ends: now + 9e5, secs: 1800 }],
-      words: d.words && d.words.lines.length ? d.words : { off: 0, lines: [[8e4, T('We walked on through the fog')], [9e4, T('And the town slept along the river')], [9.9e4, T('And the lamps were leading us home')]] },
-      rates: d.rates && d.rates.uah ? d.rates : { date: '', source: 'NBU', currency: 'UAH', uah: { USD: 41.5, EUR: 48.2, PLN: 11.4, GBP: 55.6 } },
-      mem: d.mem || 412, manual: d.manual,
-      ownDrawings: true
-    };
+  function sample() { // yours where there is something, made up where there isn't
+    var d = H.data, o = B.samples();
+    Object.keys(o).forEach(function (k) { if (!B.none(k, d)) o[k] = d[k]; });
+    if (!o.raven.title) o.raven = Object.assign({}, o.raven, { title: d.raven && d.raven.title });
+    if (o.pins === d.pins) o.pins = d.pins.slice(0, 6);
+    if (o.notes === d.notes) o.notes = d.notes.slice(0, 400);
+    if (o.drawings === d.drawings) o.drawings = { list: d.drawings.list.slice(0, 5), total: d.drawings.total };
+    o.mem = d.mem || 412; o.manual = d.manual; o.ownDrawings = true;
+    return o;
   }
   var pics = null; // one set of sample data per filling of the sheet
   function dress(node, l) { // a copy of .home around something, with the page's look
@@ -259,9 +261,10 @@
   }
   /** With a mouse, what a card would do shows on the page while the pointer is on it. */
   var peek = 0;
-  function preview(node, make) {
-    node.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && !drag && !press) { clearTimeout(peek); peek = setTimeout(function () { if (!drag) { H.show(make()); marks(); } }, 120); } });
-    node.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !drag) { clearTimeout(peek); peek = setTimeout(function () { if (!drag && open) { H.show(null); marks(); } }, 60); } });
+  function preview(node, make, show) { // show: how, when it isn't the layout that changes (null = back to what is kept)
+    show = show || function (x) { H.show(x); marks(); };
+    node.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && !drag && !press) { clearTimeout(peek); peek = setTimeout(function () { if (!drag) show(make()); }, 120); } });
+    node.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !drag) { clearTimeout(peek); peek = setTimeout(function () { if (!drag && open) show(null); }, 60); } });
   }
   function apply(l) { clearTimeout(peek); change(l); marks(); fill(true); }
   function rail() { var r = el('div', 'ws-rail'); slideWith(r); return r; }
@@ -274,14 +277,15 @@
   }
 
   /** Swatches: the first gives back what it was without a color, the last is any color. set(color or '') makes the layout. */
-  function swatches(now, usual, any0, set, done) {
+  function swatches(now, usual, any0, set, done, show) {
+    show = show || function (x) { H.show(x); marks(); };
     var inks = el('span', 'ws-inks'), any = el('label', 'ws-ink any'), pick = el('input');
     [''].concat(B.accents).forEach(function (c) {
       var b = B.button('ws-ink' + (c ? '' : ' auto'), null, c ? null : usual, function () { done(set(c)); }); if (c) { b.style.setProperty('--ink', c); b.setAttribute('aria-label', T('Color') + ' ' + c); }
-      b.setAttribute('aria-pressed', now === c ? 'true' : 'false'); preview(b, function () { return set(c); }); inks.appendChild(b);
+      b.setAttribute('aria-pressed', now === c ? 'true' : 'false'); preview(b, function () { return set(c); }, show); inks.appendChild(b);
     });
     any.title = T('Any color'); pick.type = 'color'; pick.value = now || any0; pick.setAttribute('aria-label', T('Any color')); any.classList.toggle('on', !!now && B.accents.indexOf(now) < 0);
-    pick.addEventListener('input', function () { H.show(set(pick.value)); marks(); }); pick.addEventListener('change', function () { done(set(pick.value)); });
+    pick.addEventListener('input', function () { show(set(pick.value)); }); pick.addEventListener('change', function () { done(set(pick.value)); });
     any.appendChild(pick); inks.appendChild(any); return inks;
   }
   /** The accent as the icon wears it: a deep one is lifted, as in src/ThemeIcon.cs. */
@@ -289,19 +293,25 @@
     var n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255], l = (Math.max.apply(null, c) + Math.min.apply(null, c)) / 510, k = l > 0 && l < .5 ? .5 / l : 1;
     return 'rgb(' + c.map(function (v) { return Math.min(255, Math.round(v * k)); }).join() + ')';
   }
-  /** The program's icon: the theme's own, or any of them. The crosshair takes a color. */
-  function icons(theme) {
-    var k = H.layout().look, w = el('div', 'ws-field ws-icons'), r = rail(), now = k.icon || theme.icon, set = function (key, v) { return L.look(H.layout(), key, v); };
-    var accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-    w.appendChild(el('span', 'ws-lab', 'Icon'));
+  /** The program's icon: the theme's own, or any of them, and where Windows shows it. The crosshair takes a color. */
+  function icons(theme, box) {
+    var k = H.layout().look, r = rail(), set = function (key, v) { return L.look(H.layout(), key, v); }, bar = el('div', 'ws-taskbar');
+    var accent = getComputedStyle(root).getPropertyValue('--accent').trim();
+    var face = function (id, ink) {
+      var n = el('span', 'ws-ic'), i; if (id === 'cross') { n.innerHTML = B.cross; n.style.color = ink || (/^#[0-9a-f]{6}$/i.test(accent) ? brighter(accent) : accent); }
+      else { i = el('img'); i.src = 'icons/' + id + '.webp'; i.alt = ''; n.appendChild(i); } return n;
+    };
+    var windows = function (l) { // a piece of the taskbar with the icon as it would be
+      var g = (l || H.layout()).look, id = g.icon || theme.icon, d = new Date(), tm = B.raw('span', 'ws-clock', ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)), app = el('span', 'ws-app'), tray = el('span', 'ws-tray');
+      bar.textContent = ''; bar.setAttribute('aria-hidden', 'true'); app.appendChild(face(id, g.ink)); app.appendChild(B.raw('span', null, 'Sidearm')); tray.appendChild(el('i')); tray.appendChild(el('i')); tray.appendChild(face(id, g.ink)); bar.appendChild(app); bar.appendChild(tray); bar.appendChild(tm);
+    };
+    var now = k.icon || theme.icon;
     B.icons.forEach(function (x) {
-      var b = B.button('ws-face', null, x[1], function () { apply(set('icon', x[0] === theme.icon ? '' : x[0])); }), i;
-      if (x[0] === 'cross') { b.innerHTML = B.cross; b.style.color = k.ink || (/^#[0-9a-f]{6}$/i.test(accent) ? brighter(accent) : accent); }
-      else { i = el('img'); i.src = 'icons/' + x[0] + '.webp'; i.alt = ''; b.appendChild(i); }
-      b.setAttribute('aria-label', T(x[1])); b.setAttribute('aria-pressed', x[0] === now ? 'true' : 'false'); r.appendChild(b);
+      var make = function () { return set('icon', x[0] === theme.icon ? '' : x[0]); }, b = B.button('ws-face', null, x[1], function () { apply(make()); });
+      b.appendChild(face(x[0], k.ink)); b.setAttribute('aria-label', T(x[1])); b.setAttribute('aria-pressed', x[0] === now ? 'true' : 'false'); preview(b, make, windows); r.appendChild(b);
     });
-    if (now === 'cross') r.appendChild(swatches(k.ink, 'The accent color', '#cf3f3f', function (c) { return set('ink', c); }, apply));
-    w.appendChild(r); return w;
+    if (now === 'cross') r.appendChild(swatches(k.ink, 'The main color', '#cf3f3f', function (c) { return set('ink', c); }, apply, windows));
+    windows(); box.appendChild(r); box.appendChild(bar);
   }
 
   var FILL = {
@@ -366,7 +376,40 @@
         r.appendChild(card(t.name, pic, k.theme === id, function () { apply(set()); }, set));
       });
       var t = B.themes[k.theme] || B.themes.alpha, n = el('div', 'ws-note'); n.appendChild(el('b', null, t.name)); n.appendChild(el('span', null, t.about)); r.appendChild(n); // about the one that's on
-      pane.appendChild(r); pane.appendChild(icons(t));
+      pane.appendChild(r);
+    },
+    // the color of the whole program: the same settings as in Settings → Look, on top of any theme
+    color: function () {
+      var f = el('div', 'ws-form ws-colors'), c = color(), l = H.layout(), own = Object.keys(l.blocks).filter(function (id) { return l.blocks[id].accent && L.where(l, id); });
+      var set = function (key, v) { var n = color(); n[key] = v; return n; }, show = function (x) { Look.apply(x || color()); }, done = function (x) { clearTimeout(peek); paint(x); fill(true); };
+      var row = function (name, about, body) { var w = el('div', 'ws-field'), n = el('span', 'ws-lab', name); n.title = T(about); w.appendChild(n); body.forEach(function (x) { w.appendChild(x); }); f.appendChild(w); return w; };
+      var inks = function (key, usual, any0) { var r = rail(); r.appendChild(swatches(c[key], usual, any0, function (v) { return set(key, v); }, done, show)); return r; };
+      var slide = function (key, name) {
+        var s = el('input'), v = B.raw('span', 'ws-val', String(c[key])); s.type = 'range'; s.min = 0; s.max = 100; s.step = 5; s.value = c[key]; s.setAttribute('aria-label', T(name));
+        s.addEventListener('input', function () { v.textContent = s.value; show(set(key, +s.value)); }); s.addEventListener('change', function () { paint(set(key, +s.value)); }); return [s, v];
+      };
+      row('Main', 'Buttons, marks and everything chosen, in all of Sidearm, and the edge of the window', [inks('accent', 'The color of the theme', '#d4a24c')]);
+      row('Second', 'Small marks, the headings of Military, and the other end of the strip', [inks('accent2', 'The color of the theme', '#8fb35a')]);
+      row('Pages', 'How much of the main color the pages take: their backdrop, cards and lines', slide('tone', 'Pages'));
+      row('Strip', 'How much of your colors the strip at the top takes', slide('tint', 'Strip'));
+      var note = el('div', 'ws-tell');
+      note.appendChild(el('span', null, 'For the whole program, over any theme.'));
+      if (own.length) { note.appendChild(el('span', null, own.length === 1 ? 'One block has a color of its own.' : 'Some blocks have colors of their own.')); note.appendChild(B.button('ws-link', 'Take them off', null, function () { var n = H.layout(); own.forEach(function (id) { n = L.set(n, id, 'accent', null); }); apply(n); })); }
+      f.appendChild(note); pane.appendChild(f);
+    },
+    // two different things, side by side, so it's clear which is which: the picture on this page, and the program's icon in Windows
+    icon: function () {
+      var l = H.layout(), there = !!L.where(l, 'emblem'), s = H.settings(l, 'emblem'), t = B.themes[l.look.theme] || B.themes.alpha, two = el('div', 'ws-two'), a = el('section'), b = el('section'), r = rail();
+      a.appendChild(el('b', null, 'On this page')); a.appendChild(el('small', null, 'The large picture of the emblem. Nothing changes in Windows'));
+      if (there) def('emblem').opts[0][3].forEach(function (x) {
+        var put = function () { var n = H.layout(); return L.set(n, 'emblem', 'mark', x[0] === B.usual(def('emblem').opts[0], 'emblem', n.look.theme) ? null : x[0]); }, n = B.button('ws-face', null, x[1], function () { apply(put()); });
+        n.innerHTML = B.marks[x[0]]; n.setAttribute('aria-label', T(x[1])); n.setAttribute('aria-pressed', s.opt.mark === x[0] ? 'true' : 'false'); preview(n, put); r.appendChild(n);
+      });
+      if (there && def('emblem').opts[0][4].indexOf(s.style) < 0) r.appendChild(el('span', 'ws-none', 'This style of the emblem has no picture'));
+      if (!there) r.appendChild(B.button('ws-auto', 'Put the emblem on the page', null, function () { tab = 'icon'; apply(L.put(H.layout(), 'emblem', { before: H.layout().rows.length ? H.layout().rows[0].b[0] : '' }, B.all)); }));
+      a.appendChild(r);
+      b.appendChild(el('b', null, 'The program in Windows')); b.appendChild(el('small', null, 'The taskbar, the tray by the clock, the window')); icons(t, b);
+      two.appendChild(a); two.appendChild(b); pane.appendChild(two);
     },
     block: function () {
       var id = picked, l = H.layout(), d = def(id), s = H.settings(l, id), w = L.where(l, id), bar = el('div', 'ws-acts'), near = L.neighbour(l, id, B.all);
@@ -391,6 +434,7 @@
         var b = B.button('ws-opt', o[1], null, function () { go(put(!s.opt[o[0]])); });
         b.setAttribute('aria-pressed', s.opt[o[0]] ? 'true' : 'false'); preview(b, function () { return put(!s.opt[o[0]]); }); rest.appendChild(b);
       });
+      if (id === 'emblem') rest.appendChild(B.button('ws-link', 'The icon in Windows is in another place →', null, function () { picked = null; tab = 'icon'; marks(); fill(); }));
       if (!rest.childNodes.length) rest.appendChild(el('span', 'ws-none', 'This look has no options'));
       slideWith(rest); slideWith(bar);
       var r = rail(), wide = id === 'emblem' ? 460 : 330;
@@ -415,6 +459,7 @@
     sheet.classList.toggle('on-block', !!picked);
     pane.dataset.of = picked ? 'block' : tab;
     title.textContent = ''; title.appendChild(el('span', null, picked ? def(picked).name : 'Workshop'));
+    var waits = picked && H.cells[picked] && H.cells[picked].el.dataset.sample; if (waits || picked === 'emblem') title.appendChild(el('small', null, waits ? B.waits[waits] : 'Only on this page'));
     tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', !picked && b.dataset.tab === tab ? 'true' : 'false'); });
     if (!folded) { FILL[picked ? 'block' : tab](); fitPictures(); pane.querySelectorAll(SIDE).forEach(function (r, i) { if (was[i]) r.scrollLeft = was[i]; }); inView(); }
     room();
@@ -472,13 +517,14 @@
   function close() {
     if (!open) return;
     if (drag) letGo(true);
-    clearTimeout(peek); open = false; picked = null; unmark(); sheet.remove(); document.body.classList.remove('ws-on'); room();
+    clearTimeout(peek); Look.apply(color()); open = false; picked = null; unmark(); sheet.remove(); document.body.classList.remove('ws-on'); room();
     document.removeEventListener('pointerdown', down); document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', lost);
     document.removeEventListener('touchmove', noScroll); document.removeEventListener('click', outside); document.removeEventListener('contextmenu', menu);
     window.removeEventListener('keydown', keys, true); window.removeEventListener('resize', size); window.removeEventListener('blur', lost);
     H.mode(false);
     var pencil = document.getElementById('edit'); if (pencil) { pencil.hidden = false; pencil.focus({ preventScroll: true }); }
   }
+  window.addEventListener('storage', function (e) { if (open && e.key === 'sidearm.look' && !picked && tab === 'color') fill(true); }); // changed in Settings meanwhile
   window.SidearmWorkshop = {
     open: start, close: close,
     outside: function () { past = []; next = []; if (drag) letGo(true); if (picked && !L.where(H.layout(), picked)) picked = null; H.show(null); marks(); fill(); } // changed in another start page

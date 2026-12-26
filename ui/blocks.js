@@ -7,6 +7,8 @@
                           `only` = the styles it means something for (all of them when it's left out)
      on                   the kinds of data it redraws for (see `data` in home.js)
      solo, many           always a row of its own; may stand on the page more than once
+     from(style, opt)     the kinds of data that can be missing, for the samples in the editor; left out: the one named
+                          like the block
      shows(data)          false = nothing to show, the block steps aside (the editor always shows it)
      make(box, ctx)       builds one block in `box`. Returns { draw(style, opt), tick(), wants } where wants is
                           'sec', 'min' or '' : how often tick() is needed. ctx: { data, post, mini }; mini = a
@@ -32,6 +34,35 @@
   var B = { all: {}, order: [], el: el, raw: raw, button: button, art: art, T: T };
   B.add = function (type, def) { def.type = type; def.opts = def.opts || []; def.on = def.on || []; B.all[type] = def; B.order.push(type); };
 
+  // ───────────── samples ─────────────
+  /* While you edit the page, a block that has nothing of yours yet shows made-up things, so its look can be judged. home.js
+     hands them out in the editor only and never sends or saves them; the pictures in the sheet use the same ones. */
+  function sketch(n) { var c = ['#8a5a2b', '#33566b', '#4d6b3a'][n]; return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><rect width="240" height="160" fill="#efe9da"/><g fill="none" stroke="' + c + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' + ['<path d="M14 128L78 48l36 44 34-60 78 96"/><circle cx="54" cy="34" r="13"/>', '<path d="M22 134c40-10 26-52 66-52s34-44 72-40 30-16 50-24"/><path d="M196 12l16 6-9 15M112 62l12 14M124 62l-12 14"/>', '<path d="M30 26h180v108H30zM126 26v52M30 78h60M126 78h30M186 78h24"/><path d="M158 112l14 0"/>'][n] + '</g></svg>'); }
+  var LINES = ['We walked on through the fog', 'And the town slept along the river', 'And the lamps were leading us home'];
+  B.samples = function () {
+    var now = Date.now(), lines = [];
+    for (var i = 0; i < 60; i++) lines.push([i * 7000, T(LINES[i % 3])]);
+    return {
+      pins: [{ title: 'Wikipedia', url: 'https://wikipedia.org/' }, { title: 'YouTube', url: 'https://youtube.com/' }, { title: 'Steam', url: 'https://steampowered.com/' }, { title: 'Discord', url: 'https://discord.com/' }],
+      notes: T('Swap the ring before the boss\nCode for the crate: 4471'),
+      raven: { on: true, total: 4, requests: 0, list: [{ key: 'a', name: T('Fox'), av: 1, unread: 2, at: now - 6e5, text: T('Raid at nine?') }, { key: 'b', name: T('Owl'), av: 3, unread: 1, at: now - 4e6, text: T('Sent you the map') }, { key: 'c', name: T('Badger'), av: 2, unread: 1, at: now - 3e7, text: T('Look what I dug up') }] },
+      drawings: { total: 3, list: ['Mountains', 'The way to the crate', 'Plan of the room'].map(function (n, i) { return { id: 's' + i, title: T(n), updated: now - 4e6 * (i + 1), thumb: sketch(i), shot: i === 1 }; }) },
+      now: { on: true, playing: true, title: T('Night patrol'), artist: T('Cobalt'), dur: 414, pos: 92, at: now, next: true, prev: true, rate: 1 },
+      timers: [{ id: 's1', label: T('Boss'), ends: now + 754e3, secs: 1200 }, { id: 's2', label: T('Tea'), ends: now + 1.71e6, secs: 1800 }],
+      words: { off: 0, lines: lines },
+      rates: { date: '', source: 'NBU', currency: 'UAH', uah: { USD: 41.5, EUR: 48.2, PLN: 11.4, GBP: 55.6 } }
+    };
+  };
+  function some(l) { return !!(l && l.length); }
+  /** Is there nothing of yours of this kind yet? */
+  B.none = function (kind, d) {
+    var v = d[kind];
+    return kind === 'pins' || kind === 'timers' ? !some(v) : kind === 'notes' ? !String(v || '').trim() : kind === 'now' ? !(v && v.on) : kind === 'words' ? !(v && some(v.lines)) :
+      kind === 'raven' || kind === 'drawings' ? !(v && some(v.list)) && !(v && v.requests) : kind === 'rates' ? !(v && v.uah) : false;
+  };
+  /** When the real thing comes: said about a block that shows a sample. */
+  B.waits = { raven: 'Letters come here when somebody writes', timers: 'Your timers will run here', now: 'The song from any tab will be here', words: 'Lyrics come with YouTube Music', notes: 'Your notes will be here', pins: 'Your sites will be here', drawings: 'Your drawings will be here', rates: 'The rates come with the internet' };
+
   // ───────────── the emblem ─────────────
   var SCOPE = '<svg class="scope" viewBox="0 0 100 100" aria-hidden="true"><circle class="ring2" cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1"/>' +
     '<circle cx="50" cy="50" r="28" fill="none" stroke="currentColor" stroke-width="3"/><path d="M50 6v26M50 68v26M6 50h26M68 50h26" stroke="currentColor" stroke-width="3"/>' +
@@ -50,7 +81,7 @@
   B.add('emblem', {
     name: 'Emblem', about: 'The scope and the name', icon: '<circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',
     styles: [['hero', 'Whole'], ['line', 'In a line'], ['name', 'Name only']],
-    opts: [['mark', 'Mark', 'scope', [['scope', 'Scope'], ['dagger', 'Dagger'], ['cross', 'Angular crosshair']], ['hero', 'line']], ['tag', 'Motto', true]],
+    opts: [['mark', 'Picture', 'scope', [['scope', 'Scope'], ['dagger', 'Dagger'], ['cross', 'Angular crosshair']], ['hero', 'line']], ['tag', 'Motto', true]],
     make: function (box) {
       return { draw: function (style, opt) {
         box.className = 'blk b-emblem is-' + style + (style === 'hero' ? ' nt-hero' : '');
@@ -645,7 +676,7 @@
     name: 'Now playing', about: 'The song from any tab, with its buttons', icon: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
     styles: [['cover', 'Cover'], ['line', 'In a line'], ['vinyl', 'Record'], ['poster', 'Poster'], ['bars', 'Bars'], ['lyrics', 'Lyrics']],
     opts: [['bar', 'Progress', true], ['ten', '10 s back', true], ['shape', 'Cover', 'square', [['square', 'A square'], ['round', 'A circle']], ['cover', 'line', 'lyrics']]],
-    on: ['now', 'words'],
+    on: ['now', 'words'], from: function (style) { return style === 'lyrics' ? ['now', 'words'] : ['now']; },
     shows: function (d) { return !!(d.now && d.now.on); },
     make: function (box, ctx) {
       var bar = null, left = null, sung = null, lineNow = -2, soon = 0, asked = false, me = {
@@ -818,7 +849,7 @@
     name: 'At a glance', about: 'Letters, the nearest timer, notes, music and memory in one place', icon: '<path d="M3 12.5h4l2.5-6 4.5 11 2.5-5H21"/>',
     styles: [['caps', 'Quiet line'], ['chips', 'Chips'], ['tiles', 'Tiles']],
     opts: [['letters', 'Letters', true], ['timer', 'Timer', true], ['notes', 'Notes', true], ['song', 'Music', false], ['memory', 'Memory', true]],
-    on: ['raven', 'timers', 'notes', 'now', 'mem'],
+    on: ['raven', 'timers', 'notes', 'now', 'mem'], from: function (style, opt) { return [].concat(opt.letters ? 'raven' : [], opt.timer ? 'timers' : [], opt.notes ? 'notes' : [], opt.song ? 'now' : []); },
     make: function (box, ctx) {
       var due = null, me = { wants: '', draw: function (style, opt) {
         var d = ctx.data, items = [], next = (d.timers || []).slice().sort(function (a, b) { return a.ends - b.ends; })[0];
@@ -896,7 +927,7 @@
   /* The program's icon (window, taskbar, tray). A theme brings its own; any of them can be picked. The files are in icons/,
      the crosshair is drawn, so it takes any color. src/MainForm.Theme.cs has the same list. */
   B.icons = [['cross', 'Angular crosshair'], ['reticle', 'Round scope'], ['dagger', 'Dagger'], ['dagger-blue', 'Blue dagger']];
-  B.cross = CROSS;
+  B.cross = CROSS; B.marks = { scope: SCOPE, cross: CROSS, dagger: DAGGER };
   // a color of its own for one block; look.js makes it readable by day and by night, the same as your main color
   B.accents = ['#d4a24c', '#d94a3d', '#e07a3f', '#7fc48a', '#38d6c9', '#8fd0ff', '#9a7cf0', '#e06aa8', '#b9bdb6'];
   B.tint = function (node, color) {

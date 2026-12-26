@@ -53,7 +53,7 @@ class M {
     set.Invoke(s, new object[] { "theme", "neon" }); Ok((string)G("theme") == "dark", "unknown theme resets");
     set.Invoke(s, new object[] { "suspendAfterHideSeconds", 999999999 }); Ok((int)G("suspendAfterHideSeconds") == 86400, "timer capped");
     Ok(!(bool)set.Invoke(s, new object[] { "language", "ru" }) && (string)G("language") != "ru", "unknown language refused");
-    set.Invoke(s, new object[] { "tint", 500 }); Ok((int)G("tint") == 100, "tint capped");
+    set.Invoke(s, new object[] { "tint", 500 }); Ok((int)G("tint") == 100, "tint capped"); set.Invoke(s, new object[] { "tone", -5 }); Ok((int)G("tone") == 0, "tone capped");
 
     // files a new version drops
     var up = asm.GetType("Sidearm.Updater"); var dropped = up.GetMethod("Dropped", BF);

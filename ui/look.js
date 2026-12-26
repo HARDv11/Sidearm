@@ -9,7 +9,16 @@
      as they always were. */
   var SKINS = { medieval: { base: 'light', chrome: '#e8d7ae' }, military: { base: 'dark', chrome: '#161d17' } };
   var BASE = { dark: { chrome: '#111416', rgb: '212,162,76' }, light: { chrome: '#ebe8e0', rgb: '162,108,20' } };
-  var PROPS = ['--accent', '--accent-rgb', '--accent-soft', '--on-accent', '--chrome-fill', '--grain-op'];
+  /* What "tone" repaints: the surfaces, lines and words of every look, the same values as in sidearm.css and themes/*.css
+     (tests/look.test.js compares them), then its own accent. The window's frame does it too: Toned in src/MainForm.Extras.cs. */
+  var TONED = ['--page', '--chrome', '--panel', '--raise', '--line', '--line-2', '--text', '--dim', '--faint'];
+  var PLAIN = {
+    dark: ['#0d0f10', '#111416', '#171b1d', '#1f2427', '#262c2f', '#343c3f', '#e2e4de', '#979e98', '#687069', '#d4a24c'],
+    light: ['#f4f2ec', '#ebe8e0', '#fbfaf6', '#e2ded3', '#d8d2c4', '#c4bdae', '#1d2023', '#5b605c', '#878a83', '#a26c14'],
+    medieval: ['#efe2c2', '#e8d7ae', '#f8efd6', '#ecdcb2', '#d2bb86', '#a88a55', '#3a2414', '#6b4a2a', '#7d5f38', '#7a1f1f'],
+    military: ['#0f1511', '#161d17', '#1c251d', '#26322a', '#2f3b2e', '#46543f', '#e3e8d8', '#a5b097', '#87937b', '#e2574e']
+  };
+  var PROPS = ['--accent', '--accent-rgb', '--accent-soft', '--on-accent', '--accent-2', '--chrome-fill', '--grain-op', '--tone'].concat(TONED);
 
   function hexToRgb(h) {
     var m = /^#?([0-9a-f]{6})$/i.exec(h || '');
@@ -47,7 +56,14 @@
     return hslToRgb(hsl[0], Math.min(hsl[1], 0.85), l);
   }
 
-  /** The CSS values for a look: {accent, accent2, tint 0-100, grain 0-100}. Empty object = the default theme. */
+  /** A surface or a word in the hue of your color, exactly as light as it was, so everything stays as readable. k: 0-1. */
+  function toned(hex, rgb, k, theme) {
+    var c = hexToRgb(hex), h = rgbToHsl(rgb), s = Math.min(h[1], theme === 'light' ? .5 : .34), want = luminance(c), lo = 0, hi = 1, l, t;
+    for (var i = 0; i < 14; i++) { l = (lo + hi) / 2; t = hslToRgb(h[0], s, l); if (luminance(t) < want) lo = l; else hi = l; }
+    return rgbToHex(mix(c, t, k));
+  }
+
+  /** The CSS values for a look: {accent, accent2, tint 0-100, grain 0-100, tone 0-100}. Empty object = the default theme. */
   function compute(look, theme) {
     look = look || {};
     theme = theme === 'light' ? 'light' : 'dark';
@@ -60,9 +76,16 @@
       out['--accent-soft'] = 'rgba(' + out['--accent-rgb'] + ',' + (theme === 'light' ? .13 : .16) + ')';
       out['--on-accent'] = luminance(acc) > 0.42 ? '#17120a' : '#fff8ea';
     }
+    if (raw2) out['--accent-2'] = rgbToHex(readable(raw2, theme)); // the second color: small marks, and the headings of Military
+    var skin = SKINS[root.dataset.skin] ? root.dataset.skin : theme, tone = Math.max(0, Math.min(100, +look.tone || 0)) / 100;
+    if (tone) {
+      var ink = raw || hexToRgb(PLAIN[skin][9]);
+      TONED.forEach(function (p, i) { out[p] = toned(PLAIN[skin][i], ink, tone, theme); });
+      out['--tone'] = String(tone);
+    }
     var tint = Math.max(0, Math.min(100, +look.tint || 0)) / 100;
     if (tint && (raw || raw2)) {
-      var base = hexToRgb((SKINS[root.dataset.skin] || BASE[theme]).chrome), k = tint * (theme === 'light' ? 0.32 : 0.38);
+      var base = hexToRgb(out['--chrome'] || (SKINS[root.dataset.skin] || BASE[theme]).chrome), k = tint * (theme === 'light' ? 0.32 : 0.38);
       var c1 = rgbToHex(mix(base, raw || raw2, k));
       out['--chrome-fill'] = raw2 ? 'linear-gradient(100deg, ' + c1 + ', ' + rgbToHex(mix(base, raw2, k)) + ')' : c1;
     }
@@ -76,6 +99,7 @@
     var vars = compute(look, theme);
     PROPS.forEach(function (p) { if (vars[p] == null) root.style.removeProperty(p); else root.style.setProperty(p, vars[p]); });
     root.classList.toggle('grain', !!vars['--grain-op']);
+    root.classList.toggle('toned', !!vars['--tone']);
     return vars;
   }
 

@@ -884,7 +884,7 @@ namespace Sidearm
                 gestures = S.gestures ? S.GestureMap() : null,
                 browserName = BrowserName,
                 aiName = AiName,
-                look = new { accent = S.accent, accent2 = S.accent2, tint = S.tint, grain = S.grain },
+                look = new { accent = S.accent, accent2 = S.accent2, tint = S.tint, grain = S.grain, tone = S.tone },
                 rates = Rates.Snapshot(),
                 currency = S.currency,
                 quickHotkey = S.quickBar ? S.quickHotkey : ""

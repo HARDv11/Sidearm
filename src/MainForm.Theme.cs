@@ -116,8 +116,8 @@ namespace Sidearm
 
         /// <summary>1.0: the sound settings into <see cref="Sounds"/>.</summary>
         void ApplySounds() { Sounds.On = S.sounds; Sounds.Volume = S.soundVolume; }
-        Color FrameColor { get { return Tinted(Pick(0x111416, 0xEBE8E0, 0xE8D7AE, 0x161D17)); } }
-        Color FrameLine { get { return Pick(0x2B3133, 0xC4BDAE, 0xA88A55, 0x46543F); } }
+        Color FrameColor { get { return Tinted(Toned(Pick(0x111416, 0xEBE8E0, 0xE8D7AE, 0x161D17))); } }
+        Color FrameLine { get { return Toned(Pick(0x2B3133, 0xC4BDAE, 0xA88A55, 0x46543F)); } }
         /// <summary>The accent: your color from Settings → Look, else the theme's brass.</summary>
         Color AccentColor
         {
@@ -128,7 +128,7 @@ namespace Sidearm
                 return Pick(0xD4A24C, 0xA26C14, 0x7A1F1F, 0xE2574E);
             }
         }
-        Color PageColor { get { return Pick(0x0D0F10, 0xF4F2EC, 0xEFE2C2, 0x0F1511); } }
+        Color PageColor { get { return Toned(Pick(0x0D0F10, 0xF4F2EC, 0xEFE2C2, 0x0F1511)); } }
 
         bool themeHooked;
 

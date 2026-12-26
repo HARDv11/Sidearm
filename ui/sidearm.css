@@ -74,6 +74,7 @@
   background-attachment: fixed;
 }
 :root[data-theme="light"] .s-top { background: rgba(244,242,236,.94); }
+:root.toned[data-theme] .s-top { background: color-mix(in srgb, var(--page) 94%, transparent); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }

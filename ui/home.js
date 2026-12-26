@@ -8,6 +8,11 @@
   var home = document.getElementById('home'), root = document.documentElement;
   var data = { pins: null, notes: null, raven: null, drawings: null, now: null, timers: null, words: null, rates: null, mem: 0, manual: null, ownDrawings: false, allDrawings: false };
   var cells = {}, editing = false, drawn = '';
+  /* What the blocks see: the data, and in the editor a sample (blocks.js) for every kind there is nothing of yours of yet.
+     Writing always goes to the data, and blocks can't be clicked in the editor, so a sample never gets into your things. */
+  var samples = null;
+  function missing(kind) { return editing && !!samples && kind in samples && B.none(kind, data) && (kind !== 'drawings' || data.ownDrawings); } // under the notes there are no sample drawings
+  var seen = new Proxy(data, { get: function (d, kind) { return !missing(kind) ? d[kind] : kind === 'raven' ? Object.assign({}, samples.raven, { title: d.raven && d.raven.title }) : samples[kind]; } });
   function post(m) { if (wv) try { wv.postMessage(m); } catch (e) {} }
 
   var layout;
@@ -36,13 +41,15 @@
     var c = document.createElement('div'), box = document.createElement('section');
     c.className = 'cell'; c.dataset.id = id; c.appendChild(box);
     var def = B.all[L.typeOf(id)];
-    return cells[id] = { id: id, el: c, box: box, def: def, block: def.make(box, { data: data, post: post, mini: false }), sig: '' };
+    return cells[id] = { id: id, el: c, box: box, def: def, block: def.make(box, { data: seen, post: post, mini: false }), sig: '' };
   }
   function draw(c, l, force) {
     var s = settings(l, c.id), sig = s.style + JSON.stringify(s.opt);
     if (force || c.sig !== sig) { c.sig = sig; c.block.draw(s.style, s.opt); }
     c.el.dataset.style = s.style;
     if (force || c.accent !== s.accent + root.dataset.theme) { c.accent = s.accent + root.dataset.theme; B.tint(c.el, s.accent); }
+    var waits = (c.def.from ? c.def.from(s.style, s.opt) : [c.def.type]).filter(missing)[0];
+    if (waits) c.el.dataset.sample = waits; else delete c.el.dataset.sample;
     var show = editing || !c.def.shows || c.def.shows(data);
     if (c.el.hidden === show) { c.el.hidden = !show; return true; }
     return false;
@@ -203,14 +210,15 @@
   });
 
   window.SidearmHome = {
-    el: home, data: data, post: post, set: set, edit: edit, cells: cells, spot: spot, moves: moves, settings: settings, commit: commit,
+    el: home, data: data, seen: seen, post: post, set: set, edit: edit, cells: cells, spot: spot, moves: moves, settings: settings, commit: commit,
     layout: function () { return layout; },
     /** Shows a layout without keeping it (a drag, a style under the pointer); null = back to the kept one. */
     show: function (l, slide) { shown = l; render(l || layout, slide !== false); },
     mode: function (on) { // the editor opens or closes: hidden blocks appear, or step aside again
-      editing = on; if (!on) flush();
+      if (on && document.activeElement && home.contains(document.activeElement)) document.activeElement.blur(); // a note being typed is saved first
+      editing = on; samples = on ? B.samples() : null; if (!on) flush();
       home.classList.toggle('editing', on); shown = null;
-      Object.keys(cells).forEach(function (id) { cells[id].sig = ''; }); render(layout, true);
+      Object.keys(cells).forEach(function (id) { cells[id].sig = ''; if (!on) delete cells[id].el.dataset.sample; }); render(layout, true);
     }
   };
   new MutationObserver(function () { render(shown || layout); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); // a block's own color is another one by day

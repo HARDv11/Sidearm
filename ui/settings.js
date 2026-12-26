@@ -423,7 +423,7 @@
   var swBuilt = false;
   var DEF = '#d4a24c';
   function T(x) { return window.SidearmI18n ? window.SidearmI18n.T(x) : x; }
-  function look() { return { accent: S.accent || '', accent2: S.accent2 || '', tint: +S.tint || 0, grain: +S.grain || 0 }; }
+  function look() { return { accent: S.accent || '', accent2: S.accent2 || '', tint: +S.tint || 0, grain: +S.grain || 0, tone: +S.tone || 0 }; }
   function preview() { if (window.SidearmLook) { SidearmLook.apply(look()); SidearmLook.save(look()); } }
   function swatchFill(a, b) {
     // a gradient preset is a split circle (Ukraine: blue over yellow, like the flag)
@@ -488,7 +488,7 @@
     if (/^#[0-9a-f]{6}$/i.test(v)) set('accent', v.toLowerCase());
     this.value = (S.accent || DEF).toUpperCase(); this.classList.remove('bad');
   });
-  ['tint', 'grain'].forEach(function (k) {
+  ['tint', 'grain', 'tone'].forEach(function (k) {
     var r = document.querySelector('[data-range="' + k + '"]');
     r.addEventListener('input', function () { S[k] = +r.value; preview(); });
   });

@@ -565,7 +565,7 @@ namespace Sidearm
                     SendInit();
                     RefreshInjection();
                     break;
-                case "accent": case "accent2": case "tint": case "grain":
+                case "accent": case "accent2": case "tint": case "grain": case "tone":
                     ApplyTheme(); // frame, border, strip, open pages and their look-up cards
                     RefreshInjection();
                     break;

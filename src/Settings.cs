@@ -214,6 +214,7 @@ namespace Sidearm
         public string accent { get; set; }         // "" = the theme's brass, else #rrggbb
         public string accent2 { get; set; }        // second gradient color, "" = none
         public int tint { get; set; }              // 0-100: how much the strip takes the color
+        public int tone { get; set; }              // 1.0, 0-100: how much the pages, cards and lines take the main color (Workshop → Color)
         public int grain { get; set; }             // 0-100
         public string language { get; set; }       // en or uk: Sidearm's own menus and pages
         public bool spareTab { get; set; }         // keep one tab engine ready while drawn
@@ -326,7 +327,7 @@ namespace Sidearm
             sendTo = "auto"; browserPath = "";
             aiProvider = "claude";
             translateTo = "uk"; autoTranslate = "offer"; neverTranslate = "uk, en";
-            accent = ""; accent2 = ""; tint = 0; grain = 0;
+            accent = ""; accent2 = ""; tint = 0; grain = 0; tone = 0;
             spareTab = true; warmStart = true;
             language = "en";
             gestures = true;
@@ -593,6 +594,7 @@ namespace Sidearm
             if (!IsHex(s.accent2)) s.accent2 = "";
             s.tint = Math.Max(0, Math.Min(100, s.tint));
             s.grain = Math.Max(0, Math.Min(100, s.grain));
+            s.tone = Math.Max(0, Math.Min(100, s.tone));
             var d = new Settings();
             s.gestureLeft = ValidGesture(s.gestureLeft, d.gestureLeft);
             s.gestureRight = ValidGesture(s.gestureRight, d.gestureRight);

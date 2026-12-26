@@ -11,6 +11,7 @@ node tests/query.test.js | tail -1
 node tests/money-timer.test.js | tail -1
 echo "== the start page's layout (home-layout.js)"
 node tests/home-layout.test.js | tail -1
+node tests/look.test.js | tail -1
 echo "== page script key (inject.js)"
 node tests/pagekey.test.js | tail -1
 echo "== shapes (gestures, the magic pen)"

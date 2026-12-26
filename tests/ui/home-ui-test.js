@@ -89,7 +89,7 @@ const ok = (c, what) => { if (c) good++; else bad.push(what); };
   // the keyboard
   await p.focus('.cell[data-id=clock] .ws-over'); await p.keyboard.press('ArrowDown'); ok(/^emblem clock/.test(await rows(p)), 'an arrow moves it, got ' + await rows(p));
   await p.keyboard.press('Delete'); ok(!/clock/.test(await rows(p)), 'Delete puts it away');
-  for (const t of ['layout', 'look', 'fonts', 'theme']) { await p.evaluate(() => { const b = document.querySelector('.ws-back'); if (b.offsetParent) b.click(); }); await p.click('.ws-tabs [data-tab=' + t + ']'); await p.waitForTimeout(150); await shot(p, 'sheet-' + t);
+  for (const t of ['layout', 'look', 'color', 'fonts', 'theme', 'icon']) { await p.evaluate(() => { const b = document.querySelector('.ws-back'); if (b.offsetParent) b.click(); }); await p.click('.ws-tabs [data-tab=' + t + ']'); await p.waitForTimeout(150); await shot(p, 'sheet-' + t);
     ok(await p.evaluate(() => document.querySelector('.ws').scrollWidth <= innerWidth), 'the sheet fits: ' + t); }
   if (LANG === 'uk') {
     const left = await p.evaluate(() => { const T = SidearmI18n.T, out = []; const say = s => { if (s && !/[а-яіїєґ]/i.test(T(s)) && /[a-z]{3}/i.test(s)) out.push(s); };
@@ -183,11 +183,25 @@ const ok = (c, what) => { if (c) good++; else bad.push(what); };
   ok(await t.locator('.home .pn-shield, .home .b-pins [class*=shield]').count() > 0, 'its own looks come with it');
   ok(await t.evaluate(() => document.fonts.check('700 20px "SA Cormorant"')), 'and its font');
   await t.keyboard.press('Control+z'); await t.waitForTimeout(300); ok(await worn() === alpha, 'undo brings Alpha back, day or night as it was, got ' + await worn());
-  ok(await t.locator('.ws-face').count() === 4 && await t.locator('.ws-face[aria-pressed=true]').getAttribute('aria-label') === (LANG === 'uk' ? 'Кутастий приціл' : 'Angular crosshair'), 'four icons, the theme\'s own is on');
-  await t.click('.ws-icons .ws-ink >> nth=2'); await t.mouse.move(260, 60); await t.waitForTimeout(300);
-  const lk = await t.evaluate(() => SidearmHome.layout().look); ok(lk.icon === '' && lk.ink === '#d94a3d' && await t.evaluate(() => getComputedStyle(document.querySelector('.ws-face')).color) === 'rgb(217, 74, 61)', 'the crosshair in a color of its own, got ' + lk.icon + lk.ink);
-  await t.click('.ws-face >> nth=1'); await t.waitForTimeout(200); ok(await t.evaluate(() => SidearmHome.layout().look.icon) === 'reticle' && await t.locator('.ws-icons .ws-ink').count() === 0, 'the old scope for those who want it, and it has no colors');
-  await t.click('.ws-face >> nth=0'); await t.waitForTimeout(200); ok(await t.evaluate(() => SidearmHome.layout().look.icon) === '', 'back to the theme\'s own');
+  // the picture on the page and the program's icon are two choices, side by side
+  await t.click('.ws-tabs [data-tab=icon]'); await t.mouse.move(260, 60); await t.waitForTimeout(200);
+  await t.click('.ws-two section:first-child .ws-face >> nth=2'); await t.mouse.move(260, 60); await t.waitForTimeout(300);
+  ok(await t.evaluate(() => { const l = SidearmHome.layout(); return l.blocks.emblem.mark === 'cross' && l.look.icon === '' && !!document.querySelector('.home .b-emblem .aim'); }), 'the picture on the page changes alone'); await t.keyboard.press('Control+z');
+  ok(await t.locator('.ws-two section + section .ws-face').count() === 4 && await t.locator('.ws-two section + section .ws-face[aria-pressed=true]').getAttribute('aria-label') === (LANG === 'uk' ? 'Кутастий приціл' : 'Angular crosshair'), 'four icons, the theme\'s own is on');
+  await t.click('.ws-two .ws-ink >> nth=2'); await t.mouse.move(260, 60); await t.waitForTimeout(300);
+  const lk = await t.evaluate(() => SidearmHome.layout().look); ok(lk.icon === '' && lk.ink === '#d94a3d' && await t.evaluate(() => [...document.querySelectorAll('.ws-two section + section .ws-face:first-child .ws-ic, .ws-taskbar .ws-ic')].every(n => getComputedStyle(n).color === 'rgb(217, 74, 61)')), 'the crosshair in a color of its own, got ' + lk.icon + lk.ink);
+  await t.click('.ws-two section + section .ws-face >> nth=1'); await t.waitForTimeout(200); ok(await t.evaluate(() => SidearmHome.layout().look.icon) === 'reticle' && await t.locator('.ws-two .ws-ink').count() === 0, 'the old scope for those who want it, and it has no colors');
+  await t.click('.ws-two section + section .ws-face >> nth=0'); await t.waitForTimeout(200); ok(await t.evaluate(() => SidearmHome.layout().look.icon) === '', 'back to the theme\'s own');
+  // ── the program's color, over any theme ──
+  const tone = () => t.evaluate(() => { const s = getComputedStyle(document.documentElement); return [s.getPropertyValue('--accent').trim(), s.getPropertyValue('--page').trim(), JSON.parse(localStorage.getItem('sidearm.look') || '{}').accent || ''].join(); }), t0 = await tone();
+  await t.click('.ws-tabs [data-tab=color]'); await t.hover('.ws-colors .ws-ink >> nth=5'); await t.waitForTimeout(300);
+  const t1 = await tone(); ok(t1 !== t0 && /,$/.test(t1) && !(await posted(t, 'home-look-set')).length, 'a color under the pointer is only tried on, got ' + t1);
+  await t.mouse.move(260, 60); await t.waitForTimeout(250); ok(await tone() === t0, 'and goes when the pointer leaves, got ' + await tone());
+  await t.click('.ws-colors .ws-ink >> nth=5'); await t.mouse.move(260, 60); await t.waitForTimeout(250);
+  let sent = await posted(t, 'home-look-set'); ok(/#38d6c9$/.test(await tone()) && sent.length === 1 && sent[0].look.accent === '#38d6c9', 'a click keeps it for the whole program, got ' + JSON.stringify(sent));
+  await t.locator('.ws-colors input[type=range]').first().fill('60'); await t.waitForTimeout(100); sent = await posted(t, 'home-look-set');
+  ok(sent.pop().look.tone === 60 && (await tone()).split(',')[1] !== t0.split(',')[1] && await t.evaluate(() => document.documentElement.classList.contains('toned')), 'the pages take the color');
+  await t.keyboard.press('Control+z'); await t.keyboard.press('Control+z'); await t.waitForTimeout(200); ok(await tone() === t0 && (await posted(t, 'home-look-set')).pop().look.accent === '', 'undo takes colors back too, got ' + await tone());
   const leaf = () => t.evaluate(() => document.querySelectorAll('.fx > *').length), dress = fx => t.evaluate(fx => { const l = SidearmLayout.preset('classic'); l.look.theme = 'medieval'; l.look.fx = fx; SidearmHome.commit(l); }, fx);
   await dress(false); await t.waitForTimeout(400); ok(await leaf() === 0, 'leaves switched off: none');
   await t.evaluate(() => { document.documentElement.dataset.motion = 'calm'; }); await dress(true); await t.waitForTimeout(400); ok(await leaf() === 0, 'calm motion: none either');
@@ -216,6 +230,20 @@ const ok = (c, what) => { if (c) good++; else bad.push(what); };
   await go(a.x + 60, 420, a.x + 60, 180); await touch('touchEnd'); await f.waitForTimeout(400);
   ok(/^emblem pins/.test(await rows(f)) && await f.evaluate(() => scrollY) > y0, 'a quick swipe only scrolls');
   await shot(f, 'phone');
+
+  // ── nothing of yours yet: samples, in the editor only ──
+  const e = await page({ w: 520, h: 900 });
+  await e.evaluate(() => { [{ t: 'pins', list: [] }, { t: 'notes', text: '' }, { t: 'raven-home', raven: { on: true, title: 'Raven', requests: 0, total: 0, list: [] } }, { t: 'home-now', now: null }, { t: 'home-timers', list: [] }, { t: 'home-rates', rates: null }].forEach(window.__deliver);
+    SidearmHome.commit(SidearmLayout.clean({ v: 1, rows: ['pins', 'raven', 'timers', 'now', 'notes', 'drawings', 'rates', 'status'].map(b => ({ b: [b] })), blocks: {}, look: {} }, SidearmBlocks.all)); window.__posted.length = 0; });
+  const seen = () => e.evaluate(() => ['.b-raven .rvh-row', '.b-now .nw-bar', '.b-timers .tm', '.b-drawings .dr-tile[style]', '.b-rates .mo-big'].map(s => document.querySelectorAll('#home ' + s).length).join());
+  await e.waitForTimeout(100); const bare = await seen(); ok(bare === '0,0,0,0,0', 'an ordinary page shows no samples, got ' + bare);
+  await e.keyboard.press('e'); await e.waitForSelector('.ws'); await e.waitForTimeout(300); await shot(e, 'samples');
+  ok(await seen() === '3,1,2,3,1', 'in the editor every empty block shows one, got ' + await seen());
+  ok(await e.evaluate(() => [...document.querySelectorAll('#home .cell')].filter(c => getComputedStyle(c.querySelector('.ws-sample')).display === 'none').map(c => c.dataset.id).join()) === '', 'and says that it is a sample');
+  await e.evaluate(now => window.__deliver({ t: 'home-timers', list: [{ id: 9, label: 'Mine', ends: now + 6e5, secs: 600 }] }), now); await e.waitForTimeout(100);
+  ok(await e.evaluate(() => document.querySelectorAll('#home .b-timers .tm').length === 1 && !document.querySelector('.cell[data-id=timers]').dataset.sample), 'the real thing takes its place at once');
+  await e.keyboard.press('Escape'); await e.waitForTimeout(200);
+  ok(await seen() === '0,0,1,0,0' && await e.inputValue('#notes') === '' && await e.evaluate(() => SidearmHome.data.notes === '' && !window.__posted.some(m => m.t === 'notes-set' || m.t === 'pins-set')), 'closed: nothing of the samples stays or is saved, got ' + await seen());
 
   // ── no motion ──
   const m = await page({ w: 520, h: 720 }); await m.evaluate(() => { document.documentElement.dataset.motion = 'off'; });

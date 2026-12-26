@@ -34,6 +34,9 @@ class H {
       using (var ic = new System.Drawing.Icon(new System.IO.MemoryStream(ico), size, size)) using (var bm = ic.ToBitmap())
         Ok(ic.Width == size && bm.GetPixel(size / 2, size / 2).R > 180 && bm.GetPixel(size / 2, size / 2).G < 110 && bm.GetPixel(0, 0).A == 0, "the crosshair at " + size);
     Ok(((System.Drawing.Color)ti.GetMethod("Lift", BF).Invoke(null, new object[] { System.Drawing.Color.FromArgb(0x7a, 0x1f, 0x1f) })).R > 195, "a deep accent is lifted for the icon");
+    // the window's frame has to be the color of the strip: the numbers tests/look.test.js gets from ui/look.js, give or take the last rounding
+    Func<int, int, bool> toned = (c, want) => { var r = (System.Drawing.Color)form.GetMethod("ToneOf", BF).Invoke(null, new object[] { System.Drawing.Color.FromArgb(255, System.Drawing.Color.FromArgb(c)), System.Drawing.Color.FromArgb(0x00, 0x57, 0xb7), 0.6, false }); return Math.Abs(r.R - (want >> 16)) <= 1 && Math.Abs(r.G - (want >> 8 & 255)) <= 1 && Math.Abs(r.B - (want & 255)) <= 1; };
+    Ok(toned(0x111416, 0x0f1419) && toned(0x0D0F10, 0x0b0f13), "the frame takes the color as the pages do");
     if (Environment.GetEnvironmentVariable("ICO_OUT") != null) System.IO.File.WriteAllBytes(Environment.GetEnvironmentVariable("ICO_OUT"), ico);
 
     MethodInfo add = form.GetMethod("AddLine", BF);

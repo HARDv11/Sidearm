@@ -51,6 +51,19 @@ namespace Sidearm
                         PushToHome(new { t = "home-layout", layout = layout }, tab);
                         FollowSkin(layout);
                         break;
+                    case "home-look-set": // the Workshop's Color tab: the program's colors, nothing else from Settings
+                        object lk;
+                        m.TryGetValue("look", out lk);
+                        var look = lk as Dictionary<string, object>;
+                        if (look == null) break;
+                        bool set = false;
+                        foreach (string name in new[] { "accent", "accent2", "tint", "tone" })
+                        {
+                            object v;
+                            if (look.TryGetValue(name, out v) && S.Set(name, v)) set = true;
+                        }
+                        if (set) { ApplySetting("accent"); S.Save(); }
+                        break;
                     case "home-run": // the search block: the same as typing it in the command bar
                         string typed = (Json.Str(m, "text") ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
                         if (typed.Length > 400) typed = typed.Substring(0, 400);
