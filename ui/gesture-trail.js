@@ -88,20 +88,23 @@ var SidearmTrail = (function () {
       wake();
     }
 
-    /** A filled ribbon along the line: size(point, 0-1 along it) is its half-width there. */
+    /** A filled ribbon along the line: size(point, 0-1 along it) is its half-width there. Both ends are round. */
     function ribbon(from, size, pts) {
-      var s = pts || S, n = s.length, L = [], R = [], i;
+      var s = pts || S, n = s.length, L = [], R = [], caps = [], i;
       if (n - from < 2) return false;
       for (i = from; i < n; i++) {
         var a = s[Math.max(0, i - 1)], b = s[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
         var h = size(s[i], (i - from) / (n - 1 - from), dx / l, dy / l);
+        if (i === from || i === n - 1) caps.push([s[i].x, s[i].y, Math.max(0, h), Math.atan2(dy, dx)]);
         L.push([s[i].x - dy / l * h, s[i].y + dx / l * h]); R.push([s[i].x + dy / l * h, s[i].y - dx / l * h]);
       }
       R.reverse();
       g.beginPath(); g.moveTo(L[0][0], L[0][1]);
-      [L, R].forEach(function (e) {
+      [L, R].forEach(function (e, side) {
         for (var i = 1; i < e.length - 1; i++) g.quadraticCurveTo(e[i][0], e[i][1], (e[i][0] + e[i + 1][0]) / 2, (e[i][1] + e[i + 1][1]) / 2);
         g.lineTo(e[e.length - 1][0], e[e.length - 1][1]);
+        var c = caps[side ? 0 : 1], t = c[3] + (side ? -TAU / 4 : TAU / 4);
+        g.arc(c[0], c[1], c[2], t, t - TAU / 2, true);
       });
       g.closePath();
       return true;
@@ -140,7 +143,7 @@ var SidearmTrail = (function () {
     function star(x, y, sp) { var a = rnd(0, TAU); bit({ k: 'star', x: x + rnd(-7, 7), y: y + rnd(-7, 7), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: -14, drag: 1.4, life: rnd(.6, 1.3), s: rnd(2.2, 6.5), c2: Math.random() < .5, tw: rnd(0, TAU) }); }
     /** Star dust off the pale edge: mostly specks, now and then a clump with a bright one in it. */
     function dust(i, v, clumps) {
-      var p = S[i], n = across(i), side = Math.random() < .8 ? -1 : 1, off = 6 + rnd(0, 1) * rnd(0, 24), many = clumps && Math.random() < .14 ? 6 : 1;
+      var p = S[i], n = across(i), side = Math.random() < .8 ? -1 : 1, off = 4 + rnd(0, 1) * rnd(0, 24), many = clumps && Math.random() < .14 ? 6 : 1;
       while (many--) {
         var big = Math.random() < .13, s = big ? rnd(1.8, 2.8) : rnd(.5, 1.6), pts = [];
         for (var c = 0; c < 4; c++) pts.push([Math.cos(c * 1.57 + rnd(0, 1)) * s * rnd(.5, 1.2), Math.sin(c * 1.57 + rnd(0, 1)) * s * rnd(.5, 1.2)]);
@@ -291,7 +294,7 @@ var SidearmTrail = (function () {
         }
       },
       cosmos: function (now, k) { // a polished black band, violet on one side and pale on the other, with glints inside and star dust off its edge
-        var n = S.length, from = fin && fin.ok && full ? Math.min(n - 2, Math.floor(fin.f * 1.15 * n)) : 0, H = 5.2, a = fin && fin.ok && full ? Math.min(1, k * 3) : k, i, p, h;
+        var n = S.length, from = fin && fin.ok && full ? Math.min(n - 2, Math.floor(fin.f * 1.15 * n)) : 0, H = 3.7, a = fin && fin.ok && full ? Math.min(1, k * 3) : k, i, p, h;
         var wide = function (m) { return function (p) { return (H * p.w * .5 + H * .5) * m * taper(p); }; };
         g.globalCompositeOperation = light ? 'source-over' : 'lighter';
         [3, 2.4, 1.9, 1.45].forEach(function (m) { fill(VIOLET, (light ? .035 : .055) * a, from, wide(m)); });
@@ -299,7 +302,10 @@ var SidearmTrail = (function () {
         fill([9, 10, 16], .97 * a, from, wide(1));
         [[1, VIOLET, 1.7, 1], [-1, PALE, 1, .75]].forEach(function (e) {
           g.beginPath();
-          for (var i = from; i < n; i++) { var v = across(i), h = wide(1)(S[i]) * e[0]; g[i > from ? 'lineTo' : 'moveTo'](S[i].x + v[0] * h, S[i].y + v[1] * h); }
+          for (var i = from; i < n; i++) { // it follows the round ends too, each side up to the middle
+            var v = across(i), h = wide(1)(S[i]) * e[0]; g[i > from ? 'lineTo' : 'moveTo'](S[i].x + v[0] * h, S[i].y + v[1] * h);
+            if (i === from || i === n - 1) { var t = Math.atan2(-v[0], v[1]), q = t + e[0] * TAU / 4; if (i === from) { g.beginPath(); g.arc(S[i].x, S[i].y, Math.abs(h), t + TAU / 2, q, e[0] > 0); } else g.arc(S[i].x, S[i].y, Math.abs(h), q, t, e[0] > 0); }
+          }
           g.lineJoin = 'round'; g.strokeStyle = css(e[1]); g.lineWidth = e[2]; g.globalAlpha = e[3] * a; g.stroke();
         });
         g.lineCap = 'butt';
