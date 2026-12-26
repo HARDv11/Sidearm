@@ -2580,6 +2580,7 @@ window.SIDEARM_UK = {
 "Whispers louder, bangs softer": "Шепіт гучніше, гуркіт тихіше",
 "Sound only": "Лише звук",
 "While the shutter is down the video isn’t drawn at all": "Поки шторка опущена, відео зовсім не малюється",
-"Show the site’s own buttons": "Повернути кнопки сайту"
+"Show the site’s own buttons": "Повернути кнопки сайту",
+"500 kg": "500 кг"
 }
 };

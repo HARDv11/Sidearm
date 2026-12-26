@@ -11,7 +11,7 @@ namespace Sidearm
     /// into the samples, so there is no mixer. <see cref="On"/> covers the interface sounds; the timer's chime is an
     /// alarm and plays whenever a timer ends, at the same volume.
     /// </summary>
-    internal static class Sounds
+    internal static partial class Sounds
     {
         public const int Rate = 22050;
         /// <summary>The interface sounds (Settings → Feel → Sounds). Timers ring regardless.</summary>
@@ -22,7 +22,7 @@ namespace Sidearm
         public static int Volume = 60;
 
         /// <summary>Every sound by name, with its group (for switching groups off later) and how loud it is at volume 60.</summary>
-        public static readonly string[] Names = { "timer", "tick", "tickLow", "on", "off", "note", "warn", "shutter", "done", "deckKey", "deckUp", "deckKnob", "deckSwitch", "letter" };
+        public static readonly string[] Names = { "timer", "tick", "tickLow", "on", "off", "note", "warn", "shutter", "done", "deckKey", "deckUp", "deckKnob", "deckSwitch", "letter", "codeKey", "codeDone" };
 
         static readonly Dictionary<string, byte[]> cache = new Dictionary<string, byte[]>();
         static SoundPlayer player;
@@ -57,6 +57,8 @@ namespace Sidearm
             try { if (player != null) player.Dispose(); player = new SoundPlayer(new MemoryStream(Wav(Make(name, Volume)))); player.PlayLooping(); }
             catch (Exception ex) { Log.Error("Sound " + name, ex); }
         }
+        /// <summary>Stops this sound if it is the one that plays.</summary>
+        public static void Hush(string name) { if (lastName == name) Hush(); }
         public static void Hush() { try { if (player != null) player.Stop(); } catch (Exception) { } }
 
         /// <summary>The volume as a gain: 60 → 1 (the old chime), 100 → about 2.8, squared so the slider feels even.</summary>
@@ -90,6 +92,10 @@ namespace Sidearm
                 case "deckKnob": return Mix(0.07, b => { Click(b, 0, 1900, 0.11 * g, 26); Wood(b, 0.002, 330, 1.0, 0.045 * g); }); // a detent
                 case "deckSwitch": return Mix(0.1, b => { Click(b, 0, 2300, 0.12 * g, 27); Click(b, 0.016, 3700, 0.08 * g, 28); Wood(b, 0.016, 420, 1.0, 0.03 * g); });
                 case "letter": return Recorded("letter", g) ?? Make("note", volume); // 1.0: a new Raven letter: a wax seal, then a tap on glass
+                // the secret on the arrow keys: a key pressed, the code accepted, and what it calls (Sounds.Strike.cs; not for the pages to ask for)
+                case "codeKey": return Mix(0.09, b => { Click(b, 0, 1700, 0.1 * g, 31); Wood(b, 0.003, 390, 1.0, 0.05 * g); });
+                case "codeDone": return Mix(0.24, b => { Click(b, 0, 1700, 0.1 * g, 31); Wood(b, 0.003, 390, 1.0, 0.05 * g); Blip(b, 0.05, 0.06 * g); Blip(b, 0.13, 0.075 * g); });
+                case "strike-full": case "strike-calm": case "strike-off": return Strike(name.Substring(7), g);
                 case "deckWhir": return Whir(0.05 * g);
                 default: return Notes(new[] { 1760.0 }, new[] { 0.03 }, 90, 0.06 * g);
             }

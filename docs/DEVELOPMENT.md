@@ -129,6 +129,7 @@ The shell is one `MainForm` split into partial classes by concern. The UI is sta
 | `ui/search-looks.js`, `ui/search-looks.css` | 1.0: the card, the fan and the command line for the strip's list (app.js, `paintLook`) and the quick bar. In the strip their boxes float over the page: `data-spot` marks them and app.js sends them to the shell as the `spots` of a layout cut |
 | `ui/notes.html`, `ui/notes.js`, `ui/notes.css`, `ui/notes-model.js` | 1.0: the notes on a page of their own, in three looks. Still the one `notes.txt`: `# Name` starts a folder, an empty line ends a note, `[x] ` / `[ ] ` are ticks. notes-model.js reads and writes the text and must give back an untouched file byte for byte (line ends aside) |
 | `ui/draw-looks.css` | 1.0: the drawing page's pencil case and capsule; draw.css alone is the column at the side. The room around the sheet is the padding of `.dw-wrap`: `fit()` reads it |
+| `ui/strike-code.js`, `ui/strike.js`, `src/MainForm.Strike.cs`, `src/Sounds.Strike.cs` | 1.0: the secret on the arrow keys (↑ → ↓ ↓ ↓). The code and its plate are pasted into the page script at `/*SIDEARM_STRIKE*/`; the shell takes a picture of the page and draws over it from an isolated world (DevTools), because the picture may show frames of other sites that the page may not read. Picture and sound share their times: `tests/strike.test.js` compares them. Not in the field manual on purpose |
 | `ui/manual.js` | 1.0: the field manual, every command in one list. A new key or command goes here: the start page's manual, the block "Keys and tips" and the page of keys all read it. `combo()` finds the keys in a line for the drawn keyboard |
 | `ui/keys.html`, `ui/keys.js`, `ui/keys.css` | 1.0: the page of keys in three looks: list, keyboard, by the moment |
 | `ui/cards-model.js`, `ui/cards.html`, `ui/cards.js`, `ui/cards.css` | 1.0: Raven's cards. The model says which card a letter is (`kinds`, `frames`, `deck()`), the page shows it as an album or a table. The shell answers `cards-*` only to this page (`OnCardsMessage` in MainForm.Home.cs) |
@@ -178,6 +179,7 @@ Everything talks through WebView2 web messages: pages call `chrome.webview.postM
 | `tr-batch` | any tab, only while in-place translation is on for it | Up to 60 texts / 6,000 characters, at most 400 batches a page; answered with `tr-result` |
 | `esc`, `focusBar`, `home` | active or Glance | Holster or close Glance, jump to the bar, start page |
 | `glance`, `glance-close` | active or Glance | Open or close a Glance |
+| `strike` | active or Glance | `n` arrows of the secret code (3-5), `x`, `y` = the pointer; at most one strike at a time. The bar sends `{type:'strike', n}`, which comes back to the page as `strike-show` |
 | `gesture` | active or Glance | `a` = one action name from `Settings.GestureActions`; throttled |
 | `pagelang` | active | Page language for translation offers |
 | `hasvideo` | active | A video started playing: offers Pop out in the panel and the context menu |

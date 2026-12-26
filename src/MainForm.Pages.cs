@@ -279,7 +279,7 @@ namespace Sidearm
                 fog = Sites.Where(x => x.autoFog),
                 noLookup = Sites.Where(x => x.noLookup)
             });
-            return injectJs.Replace("/*SIDEARM_CFG*/{}", cfg).Replace("/*SIDEARM_SHAPES*/", shapesJs).Replace("/*SIDEARM_YTM*/", ytmJs).Replace("/*SIDEARM_PLAYER*/", playerJs);
+            return injectJs.Replace("/*SIDEARM_CFG*/{}", cfg).Replace("/*SIDEARM_SHAPES*/", shapesJs).Replace("/*SIDEARM_YTM*/", ytmJs).Replace("/*SIDEARM_PLAYER*/", playerJs).Replace("/*SIDEARM_STRIKE*/", strikeJs);
         }
 
         /// <summary>0.9.5: the joystick's settings for the pages.</summary>

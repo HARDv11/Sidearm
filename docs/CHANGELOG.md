@@ -54,6 +54,7 @@ Newest first. Every version name is in the log's `starting` line, so log entries
 - Tests: GitHub builds Sidearm and runs every test on each pull request; tests that only printed their results now fail properly.
 - Fixed: on the YouTube Music shelf, a cover held still for a moment slid back to the song that plays, and letting go did nothing.
 - Fixed: **a site's zoom was lost after Sidearm had been idle.** When a page loads into a new view (a tab coming back after a long holster) or reloads, the engine can change the zoom by itself and raises the same event as Ctrl + scroll; Sidearm saved that as your choice, over the real one in `zoom.json`. Changes during a load or off screen are no longer saved (`IsYourZoom`), and the site's zoom is put back after a load and on waking (`KeepZoom`). Log: `Zoom put back to …`. A zoom that was already overwritten has to be set once more. The strip's zoom buttons save the zoom themselves, Ctrl+0 goes to 100% and is remembered, and zoom in a Glance is remembered for the site too.
+- There is a secret on the arrow keys. It follows the Motion and Sounds settings, and it never holds a key back from a page.
 
 ### 0.9.8 · Recon — 2026-12-18
 

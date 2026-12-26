@@ -35,7 +35,7 @@ namespace Sidearm
         NotifyIcon tray;
         ToolStripMenuItem trayPin, trayAutostart;
         Task initTask;
-        string injectJs = "", shapesJs = "", ytmJs = "";
+        string injectJs = "", shapesJs = "", ytmJs = "", strikeJs = "";
 
         bool uiReady, quitting, fullscreen, dragging, unloaded, hotkeyOk, boundsApplied;
         int chromePx = -1, uiPx = -1; // device px reported by the UI page
@@ -95,6 +95,8 @@ namespace Sidearm
             try { ytmJs = File.ReadAllText(Path.Combine(Program.UiDir, "ytm.js")).Replace("/*SIDEARM_YTM_ROOMS*/", File.ReadAllText(Path.Combine(Program.UiDir, "ytm-rooms.js"))).Replace("/*SIDEARM_YTM_SHELL*/", File.ReadAllText(Path.Combine(Program.UiDir, "ytm-shell.js"))); } // 1.0: YouTube Music's looks
             catch (Exception ex) { Log.Error("ytm.js", ex); }
             ReadPlayerScript();
+            try { strikeJs = File.ReadAllText(Path.Combine(Program.UiDir, "strike-code.js")); strikeJs = strikeJs.Substring(0, strikeJs.IndexOf("/*EXPORT*/", StringComparison.Ordinal)); }
+            catch (Exception ex) { Log.Error("strike-code.js", ex); }
             try { injectJs = File.ReadAllText(Path.Combine(Program.UiDir, "inject.js")); }
             catch (Exception ex) { Log.Error("Could not read ui\\inject.js", ex); }
         }
@@ -389,6 +391,7 @@ namespace Sidearm
             SaveBounds();
             PostToUi(new { type = "holstered" });
             CancelLookup();
+            StopStrike();
             HideRavenWindows();
             Hide();
             memTimer.Stop();
@@ -737,6 +740,9 @@ namespace Sidearm
                         uiCut = cut == null ? null : new[] { (int)Json.Num(cut, "x", 0), (int)Json.Num(cut, "w", 0), (int)Json.Num(cut, "r", 0) };
                         uiSpots = cut == null ? null : Spots(cut);
                         LayoutChildren();
+                        break;
+                    case "strike":
+                        OnStrikeFromBar((int)Json.Num(m, "n", 0));
                         break;
                     case "zoom":
                         string zop = Json.Str(m, "op");

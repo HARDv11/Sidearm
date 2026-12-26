@@ -18,6 +18,8 @@ node tests/cards-model.test.js | tail -1
 node tests/together.test.js | tail -1
 echo "== page script key (inject.js)"
 node tests/pagekey.test.js | tail -1
+echo "== the secret on the arrow keys (strike-code.js)"
+node tests/strike.test.js | tail -1
 echo "== shapes (gestures, the magic pen)"
 node tests/shapes.test.js | tail -1
 
@@ -127,6 +129,7 @@ if [ "$1" = "ui" ]; then
   node tests/ui/player-ui-test.js en | tail -3
   node tests/ui/player-ui-test.js uk medieval | tail -3
   node tests/ui/map-joy-test.js | grep '"errors"'
+  node tests/ui/strike-ui-test.js | tail -3
   kill "$(cat "$W/http.pid")" 2>/dev/null || true
 fi
 [ -f "$W/wrangler.pid" ] && { kill "$(cat "$W/wrangler.pid")" 2>/dev/null || true; }

@@ -161,7 +161,7 @@ namespace Sidearm
         async Task ActivateTab(Tab tab, bool navigate)
         {
             if (tab == null || tab.Closed) return;
-            if (tab != active) CloseGlance();
+            if (tab != active) { StopStrike(); CloseGlance(); }
             active = tab;
             tab.LastActive = DateTime.UtcNow;
             StopSuspendTimer(tab);
@@ -724,6 +724,7 @@ namespace Sidearm
                 if (size >= 0.6 && size <= 2.5) Sites.Update(tab.PageHost, x => x.readerSize = Math.Round(size, 2));
                 return;
             }
+            if (t == "strike") { if (tab == (glance ?? active)) OnStrikeCode(tab, m); return; } // 1.0: src/MainForm.Strike.cs
             if (t == "img") { if (tab == active || tab == glance) OnImageRequest(tab, m); return; }
             if (t == "tr-batch") { OnTranslateBatch(tab, m); return; } // background tabs keep translating
             if (tab == glance)
