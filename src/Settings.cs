@@ -274,6 +274,7 @@ namespace Sidearm
         public string callsign { get; set; }       // the name your friends see unless they rename you
         public int avatar { get; set; }            // 0-4: one of the five pictures in uivatars
         public string ravenHome { get; set; }      // unread on the start page: pinned (pinned friends first, else everyone), all, off
+        public string ravenNotify { get; set; }    // 1.0: a letter while holstered: text (sound and a notification with the text), name (without it), off
         public bool ravenTabs { get; set; }        // the side tabs outside the window for whoever wrote
         public string quickReplies { get; set; }   // up to 5, separated by |; "" = the language's defaults
         public string ravenPos { get; set; }       // 0.9.5: where Raven's window was dragged to: "x,y"; "" = beside Sidearm
@@ -359,7 +360,7 @@ namespace Sidearm
             translateMode = "proxy";
             videoBounds = "";
             popsHide = false; pageBounds = "";
-            raven = false; ravenName = "raven"; callsign = ""; avatar = 0; ravenHome = "pinned"; ravenTabs = true; quickReplies = ""; ravenServer = ""; ravenPos = "";
+            raven = false; ravenName = "raven"; callsign = ""; avatar = 0; ravenHome = "pinned"; ravenNotify = "text"; ravenTabs = true; quickReplies = ""; ravenServer = ""; ravenPos = "";
             shotFolder = ""; downloadFolder = ""; selectColor = ""; joystick = true; joystickSpeed = 5; joystickKey = "";
             preferDark = true;
             updateCheck = true; lastUpdateCheck = ""; snapEdges = true; youtubeAds = true;
@@ -645,6 +646,7 @@ namespace Sidearm
             s.callsign = CleanCallsign(s.callsign);
             s.avatar = Math.Max(0, Math.Min(4, s.avatar));
             if (s.ravenHome != "all" && s.ravenHome != "off") s.ravenHome = "pinned";
+            if (s.ravenNotify != "name" && s.ravenNotify != "off") s.ravenNotify = "text";
             s.quickReplies = CleanReplies(s.quickReplies);
             if (s.ravenServer == null) s.ravenServer = "";
             if (s.ravenPos == null) s.ravenPos = "";
@@ -782,6 +784,7 @@ namespace Sidearm
                 if (name == "translateMode" && (string)v != "proxy" && (string)v != "inplace") return false;
                 if (name == "ravenName" && Array.IndexOf(RavenNames, (string)v) < 0) return false;
                 if (name == "ravenHome" && (string)v != "pinned" && (string)v != "all" && (string)v != "off") return false;
+                if (name == "ravenNotify" && (string)v != "text" && (string)v != "name" && (string)v != "off") return false;
                 if (name == "currency" && !System.Text.RegularExpressions.Regex.IsMatch((string)v, "^[A-Z]{3}$")) return false;
                 if ((name == "hotkey" || name == "ghostHotkey" || name == "quickHotkey") && ((string)v).Trim().Length == 0) return false;
                 p.SetValue(this, v, null);

@@ -1039,12 +1039,12 @@
     if (k === 'raven') {
       // 1.0: a song can be joined from here; a ping comes with its spot, close up
       var join = m.song ? [{ label: 'Listen together', main: true, bigOnly: true, run: function () { S.send({ type: 'cmd', name: 'tgJoin', key: m.key, id: m.song }); } }] : [];
-      addEvent({ kind: 'raven', key: 'rv' + m.key, av: m.av, title: m.name, rawTitle: true, sub: m.text, short: m.name + ': ' + m.text, sound: 'note', thumb: m.thumb || '', spot: m.thumb ? { x: m.x, y: m.y, w: m.w, h: m.h } : null,
+      addEvent({ kind: 'raven', key: 'rv' + m.key, av: m.av, title: m.name, rawTitle: true, sub: m.text, short: m.name + ': ' + m.text, sound: 'letter', thumb: m.thumb || '', spot: m.thumb ? { x: m.x, y: m.y, w: m.w, h: m.h } : null,
         actions: join.concat([{ label: 'Open the chat', bigOnly: true, run: function () { S.send({ type: 'cmd', name: 'ravenChat', key: m.key }); } }]) });
       return;
     }
     if (k === 'request') {
-      addEvent({ kind: 'request', key: 'rq' + m.key, av: m.av, icon: 'friend', title: m.name || T('Someone'), rawTitle: !!m.name, sub: T('wants to be friends'), short: (m.name || T('Someone')) + ' \u00B7 ' + T('wants to be friends'), sound: 'note',
+      addEvent({ kind: 'request', key: 'rq' + m.key, av: m.av, icon: 'friend', title: m.name || T('Someone'), rawTitle: !!m.name, sub: T('wants to be friends'), short: (m.name || T('Someone')) + ' \u00B7 ' + T('wants to be friends'), sound: 'letter',
         actions: [{ label: 'Show', main: true, run: function () { S.send({ type: 'cmd', name: 'ravenRequests' }); } }] });
       return;
     }

@@ -82,6 +82,22 @@ class T {
     Check("Set ravenName bad refused", !(bool)set.Invoke(S, new object[] { "ravenName", "owl" }), P("ravenName"));
     Check("Set popsHide", (bool)set.Invoke(S, new object[] { "popsHide", true }) && (bool)P("popsHide"), P("popsHide"));
 
+    // 1.0: letters while holstered
+    Check("ravenNotify: text by default, name taken, nonsense refused", (string)P("ravenNotify") == "text" && (bool)set.Invoke(S, new object[] { "ravenNotify", "name" }) && !(bool)set.Invoke(S, new object[] { "ravenNotify", "loud" }) && (string)P("ravenNotify") == "name", P("ravenNotify"));
+    var mf = asm.GetType("Sidearm.MainForm"); var lt = mf.GetNestedType("AwayLetter", BF);
+    Func<string, string, string, bool, object> L = (k, n, t, r) => { var o = Activator.CreateInstance(lt, true); lt.GetField("Key").SetValue(o, k); lt.GetField("Name").SetValue(o, n); lt.GetField("Text").SetValue(o, t); lt.GetField("Request").SetValue(o, r); return o; };
+    Func<bool, object[], string> Say = (withText, ls) => { var list = (IList)Activator.CreateInstance(typeof(System.Collections.Generic.List<>).MakeGenericType(lt)); foreach (var o in ls) list.Add(o);
+      var a = new object[] { list, "Raven", withText, null, null }; mf.GetMethod("AwayText", BF).Invoke(null, a); return a[3] + " | " + a[4]; };
+    Func<string, string, bool, object[], bool> Says = (what, want, withText, ls) => { var got = Say(withText, ls); Check(what, got == want, got); return true; };
+    Says("one letter", "Oleh | boss at 9?", true, new[] { L("a", "Oleh", "boss at 9?", false) });
+    Says("one letter, the name only", "Oleh | New letter", false, new[] { L("a", "Oleh", "boss at 9?", false) });
+    Says("an empty letter still shows", "Oleh | New letter", true, new[] { L("a", "Oleh", "", false) });
+    Says("two from one friend: the last one's text", "Oleh · 2 | now", true, new[] { L("a", "Oleh", "boss", false), L("a", "Oleh", "now", false) });
+    Says("from two friends", "Raven · 3 | Oleh, Max", true, new[] { L("a", "Oleh", "1", false), L("b", "Max", "2", false), L("a", "Oleh", "3", false) });
+    Says("a request", "Raven | Max wants to be friends", true, new[] { L("b", "Max", null, true) });
+    Says("a request without a name", "Raven | Someone wants to be friends", true, new[] { L("b", "", null, true) });
+    Check("NOTIFYICONDATAW is 976 bytes on x64", IntPtr.Size != 8 || System.Runtime.InteropServices.Marshal.SizeOf(mf.GetNestedType("NotifyIconData", BF)) == 976, "size");
+
     // the wing's path
     var rail = asm.GetType("Sidearm.GlanceRail");
     var path = (System.Drawing.Drawing2D.GraphicsPath)rail.GetMethod("ParsePath", BF).Invoke(null, new object[] { "M19.9767 50.9765C30.1062 51.7595 43.0724 46.3271 48.0343 26.689L0 0Z" });

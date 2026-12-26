@@ -6,7 +6,7 @@ using System.Media;
 namespace Sidearm
 {
     /// <summary>
-    /// 1.0: Sidearm's sounds, synthesized in memory (no sound files to ship): a few KB of 16-bit PCM each, made on
+    /// 1.0: Sidearm's sounds, synthesized in memory (only a new letter is a recording, ui\sounds): a few KB of 16-bit PCM each, made on
     /// first use and kept. A new sound cuts the one before, which is right for interface ticks. The volume is baked
     /// into the samples, so there is no mixer. <see cref="On"/> covers the interface sounds; the timer's chime is an
     /// alarm and plays whenever a timer ends, at the same volume.
@@ -22,7 +22,7 @@ namespace Sidearm
         public static int Volume = 60;
 
         /// <summary>Every sound by name, with its group (for switching groups off later) and how loud it is at volume 60.</summary>
-        public static readonly string[] Names = { "timer", "tick", "tickLow", "on", "off", "note", "warn", "shutter", "done", "deckKey", "deckUp", "deckKnob", "deckSwitch" };
+        public static readonly string[] Names = { "timer", "tick", "tickLow", "on", "off", "note", "warn", "shutter", "done", "deckKey", "deckUp", "deckKnob", "deckSwitch", "letter" };
 
         static readonly Dictionary<string, byte[]> cache = new Dictionary<string, byte[]>();
         static SoundPlayer player;
@@ -35,7 +35,7 @@ namespace Sidearm
             if (Volume <= 0) return;
             // nothing repeats faster than ~80 ms: a key held down or a burst of events stays one sound
             var now = DateTime.UtcNow;
-            if (name == lastName && (now - last).TotalMilliseconds < 80) return;
+            if (name == lastName && (now - last).TotalMilliseconds < (name == "letter" ? 1500 : 80)) return; // a pile of letters is one sound
             last = now; lastName = name;
             try
             {
@@ -89,9 +89,24 @@ namespace Sidearm
                 case "deckUp": return Mix(0.14, b => { Click(b, 0, 2700, 0.07 * g, 24); Wood(b, 0.012, 210, 1.1, 0.07 * g); Click(b, 0.034, 1800, 0.06 * g, 25); });
                 case "deckKnob": return Mix(0.07, b => { Click(b, 0, 1900, 0.11 * g, 26); Wood(b, 0.002, 330, 1.0, 0.045 * g); }); // a detent
                 case "deckSwitch": return Mix(0.1, b => { Click(b, 0, 2300, 0.12 * g, 27); Click(b, 0.016, 3700, 0.08 * g, 28); Wood(b, 0.016, 420, 1.0, 0.03 * g); });
+                case "letter": return Recorded("letter", g) ?? Make("note", volume); // 1.0: a new Raven letter: a wax seal, then a tap on glass
                 case "deckWhir": return Whir(0.05 * g);
                 default: return Notes(new[] { 1760.0 }, new[] { 0.03 }, 90, 0.06 * g);
             }
+        }
+
+        /// <summary>A real recording, ui\sounds\name.wav (16-bit mono at Rate), at this gain; null if it can't be read.</summary>
+        static short[] Recorded(string name, double g)
+        {
+            try
+            {
+                var b = File.ReadAllBytes(Path.Combine(Program.UiDir, "sounds", name + ".wav"));
+                if (b.Length < 46 || BitConverter.ToInt16(b, 22) != 1 || BitConverter.ToInt32(b, 24) != Rate || BitConverter.ToInt16(b, 34) != 16) throw new InvalidDataException("not 16-bit mono at " + Rate);
+                var o = new short[(b.Length - 44) / 2];
+                for (int i = 0; i < o.Length; i++) o[i] = Clip(BitConverter.ToInt16(b, 44 + i * 2) / 32768.0 * g);
+                return o;
+            }
+            catch (Exception ex) { Log.Error("Sound " + name + ".wav", ex); return null; }
         }
 
         // ── tactile sounds: written into a float buffer, then turned into samples ──
