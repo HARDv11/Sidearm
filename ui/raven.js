@@ -77,7 +77,8 @@
   // 1.0: the looks from the Workshop (raven-looks.js): each puts its own top, thread or map of friends in place of the usual one
   var fresh = true, shown = '';  // fresh: this chat or list was just opened, so it may come in with a move
   var R = { el: el, raw: raw, icon: icon, button: button, iconButton: iconButton, avatar: avatar, when: when, day: day, host: hostOf, send: send, open: function (key) { setMode('chat', key, true); }, all: function () { setMode('list', null, true); },
-    bubble: bubble, meta: meta, T: T, state: function () { return S; }, msgs: function (key) { return chats[key] || []; }, fresh: function () { return fresh; } };
+    bubble: bubble, meta: meta, T: T, friend: friend, redraw: function () { refreshChat(); }, input: function () { return app.querySelector('.rv-input'); }, draft: function (key, t) { drafts[key] = t; }, state: function () { return S; }, msgs: function (key) { return chats[key] || []; }, fresh: function () { return fresh; } };
+  var G = window.SidearmTogether; // 1.0: songs to listen to together and pings (together.js)
   function look(part) { var l = window.SidearmRavenLooks && window.SidearmScreens ? window.SidearmRavenLooks[window.SidearmScreens.now('raven')] : null; return l && l[part]; }
 
   // ───────────── the pieces every screen shares ─────────────
@@ -157,6 +158,7 @@
       });
       box.appendChild(chips);
     }
+    if (G && !opts.compact) box.appendChild(G.chips(R, key));
     box.appendChild(row);
     setTimeout(grow, 0);
     box._input = input;
@@ -208,6 +210,7 @@
     wrap.appendChild(who);
     if (friendMenu) wrap.appendChild(friendMenuBox(f));
 
+    if (G) wrap.appendChild(G.bar(R));
     var thread = el('div', 'rv-thread');
     var msgs = chats[f.key] || [], lastDay = '';
     if (!msgs.length) thread.appendChild(el('p', 'rv-empty', f.status === 'waiting' ? 'They haven’t accepted yet. Messages work once they do.' : 'No messages yet. Say hi, or send the page you’re on.'));
@@ -232,9 +235,10 @@
   /** What a message says: its picture, words and link. */
   function bubble(m, key) {
     var bub = el('div', 'rv-bubble' + (m.pic ? ' pic' : ''));
-    if (m.pic) bub.appendChild(picture(m, key));
+    if (m.pic) bub.appendChild(m.ping && G ? G.ping(R, m, picture(m, key)) : picture(m, key));
     if (m.text) bub.appendChild(raw('div', 'rv-text', m.text));
-    if (m.url) {
+    if (m.song && G) bub.appendChild(G.song(R, m, key));
+    else if (m.url) {
       var a = el('a', 'rv-card');
       a.href = '#';
       a.addEventListener('click', function (e) { e.preventDefault(); send({ t: 'link', url: m.url }); });
@@ -316,6 +320,7 @@
     me.appendChild(mt);
     wrap.appendChild(me);
 
+    if (G) wrap.appendChild(G.bar(R));
     var list = el('div', 'rv-rows');
     var requests = S.friends.filter(function (f) { return f.status === 'request'; });
     if (requests.length) {
@@ -542,7 +547,8 @@
     top.appendChild(t);
     top.appendChild(iconButton('rv-icon', 'rv-x', T('Close (Esc)'), close));
     wrap.appendChild(top);
-    if (last && last.url) wrap.appendChild(button('rv-btn small', 'Open the link', function () { send({ t: 'link', url: last.url }); }));
+    if (last && G && (last.song || last.ping)) { var ex = el('div', 'rv-peek-x'); ex.appendChild(last.song ? G.song(R, last, f.key) : G.ping(R, last, picture(last, f.key))); wrap.appendChild(ex); }
+    else if (last && last.url) wrap.appendChild(button('rv-btn small', 'Open the link', function () { send({ t: 'link', url: last.url }); }));
     wrap.appendChild(composer(f.key, { compact: true }));
     app.appendChild(wrap);
     wrap.addEventListener('mouseenter', holdPeek);
@@ -590,6 +596,9 @@
         chats[m.key] = m.msgs || [];
         if (view.key === m.key && (view.mode === 'chat' || view.mode === 'peek')) refreshChat();
         break;
+      case 'tg': // what is playing here and with whom: only those pieces change, what you're typing stays
+        S.tg = m.tg; if (G) G.update(R);
+        break;
       case 'show':
         view.mode = m.mode || 'list'; view.key = m.key || null; view.page = m.page || null;
         errorText = ''; busy = false; peekHeld = false;
@@ -600,7 +609,7 @@
       case 'pic':
         if (m.data) {
           pics[m.name] = m.data;
-          document.querySelectorAll('img[data-pic="' + m.name + '"]').forEach(function (img) { img.src = m.data; img.parentNode.classList.remove('loading'); });
+          document.querySelectorAll('img[data-pic="' + m.name + '"]').forEach(function (img) { img.src = m.data; var bx = img.closest('.rv-pic'); if (bx) bx.classList.remove('loading'); });
         }
         break;
       case 'invite':

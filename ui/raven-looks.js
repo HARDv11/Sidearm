@@ -152,6 +152,7 @@
   function face(R, f, m, prev, click) {
     var w = worth(m, prev), b = R.button('rl-duel' + (m.mine ? ' mine' : ''), null, click, R.when(m.at)), art = R.el('span', 'rl-art');
     if (m.pic) { var p = R.bubble({ pic: m.pic, w: m.w, h: m.h }, f.key).querySelector('img'); p.className = 'rl-pic'; art.appendChild(p); }
+    else if (m.song && window.SidearmTogether) art.appendChild(window.SidearmTogether.cover(R, m.song, 'art'));
     else if (m.url) { art.appendChild(R.icon('rv-link')); art.appendChild(R.raw('small', null, R.host(m.url))); }
     else art.appendChild(R.avatar(m.mine ? (R.state().me || {}).av : f.av, 34));
     b.appendChild(art); b.appendChild(R.raw('span', 'rl-words', m.text || m.title || R.host(m.url) || '')); b.appendChild(R.raw('i', 'rl-gem', String(w.gem))); b.appendChild(R.raw('i', 'rl-hit', String(w.hit))); b.appendChild(R.raw('i', 'rl-arm', String(w.armor))); return b;

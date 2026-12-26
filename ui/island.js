@@ -117,6 +117,12 @@
     }
     return c;
   }
+  /** A ping's picture, close to its spot. */
+  function near(box, p, px) {
+    var img = box.querySelector('img'), k = Math.max(px / (p.w * 0.3), px / p.h); if (!img || !(p.w > 0 && p.h > 0)) return;
+    var w = p.w * k, h = p.h * k, at = function (v, all) { return Math.min(0, Math.max(px - all, px / 2 - v * all)); };
+    img.style.cssText = 'width:' + w + 'px;height:' + h + 'px;max-width:none;object-fit:fill;transform:translate(' + at(p.x, w) + 'px,' + at(p.y, h) + 'px)';
+  }
   /** A small ring that fills with a download's progress (spins while the size isn't known). */
   function ring(p) {
     var s = el('span', 'is-ring'), svg = svgEl('svg', { viewBox: '0 0 20 20' });
@@ -371,6 +377,7 @@
     var head = el('div', 'is-head');
     if (ev.thumb) {
       var th = cover(big ? 64 : 36, ev.thumb); th.classList.add('is-thumb');
+      if (ev.spot) near(th, ev.spot, big ? 64 : 36);
       if (ev.file) { dragOut(th, [{ k: 'file', v: ev.file }]); th.title = T('Drag it anywhere'); }
       head.appendChild(th);
     } else if (ev.av != null) head.appendChild(cover(big ? 44 : 32, 'avatars/' + ev.av + '.webp'));
@@ -1030,8 +1037,10 @@
       return;
     }
     if (k === 'raven') {
-      addEvent({ kind: 'raven', key: 'rv' + m.key, av: m.av, title: m.name, rawTitle: true, sub: m.text, short: m.name + ': ' + m.text, sound: 'note',
-        actions: [{ label: 'Open the chat', bigOnly: true, run: function () { S.send({ type: 'cmd', name: 'ravenChat', key: m.key }); } }] });
+      // 1.0: a song can be joined from here; a ping comes with its spot, close up
+      var join = m.song ? [{ label: 'Listen together', main: true, bigOnly: true, run: function () { S.send({ type: 'cmd', name: 'tgJoin', key: m.key, id: m.song }); } }] : [];
+      addEvent({ kind: 'raven', key: 'rv' + m.key, av: m.av, title: m.name, rawTitle: true, sub: m.text, short: m.name + ': ' + m.text, sound: 'note', thumb: m.thumb || '', spot: m.thumb ? { x: m.x, y: m.y, w: m.w, h: m.h } : null,
+        actions: join.concat([{ label: 'Open the chat', bigOnly: true, run: function () { S.send({ type: 'cmd', name: 'ravenChat', key: m.key }); } }]) });
       return;
     }
     if (k === 'request') {
