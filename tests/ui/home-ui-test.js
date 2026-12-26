@@ -225,6 +225,21 @@ const ok = (c, what) => { if (c) good++; else bad.push(what); };
   await night(false); await t.waitForTimeout(400); ok(await lines() === 'false,0', 'scan lines switched off, got ' + await lines());
   await t.evaluate(() => { document.documentElement.dataset.motion = 'calm'; }); await night(true); await t.waitForTimeout(400); ok(await lines() === 'true,0', 'calm motion: the lines stand still, got ' + await lines());
 
+  // ── live backdrops: they answer the pointer, stop when it rests, and stand still with calm motion ──
+  const v = await page({ w: 900, h: 640 }), wear = (k, mo) => v.evaluate(([k, mo]) => { document.documentElement.dataset.motion = mo; const l = SidearmHome.layout(); SidearmHome.commit(SidearmLayout.look(l, 'back', k)); }, [k, mo]);
+  const rests = () => v.waitForFunction(() => window.SidearmLive && document.querySelector('canvas.live') && !SidearmLive.running(), null, { timeout: 20000 }).then(() => v.waitForTimeout(150)).then(() => true, () => false), pic = async () => (await v.locator('body').screenshot({ clip: { x: 0, y: 0, width: 900, height: 640 } })).toString('base64');
+  ok(await v.evaluate(() => !window.SidearmLive && !document.querySelector('canvas.live')), 'nothing live is fetched for a still page');
+  await v.evaluate(() => { document.getAnimations().forEach(a => a.finish && a.effect.getTiming().iterations !== Infinity && a.finish()); const s = document.createElement('style'); s.textContent = '.home { visibility: hidden } *, *::before, *::after { animation: none !important }'; document.head.append(s); });
+  for (const k of ['relief', 'light', 'waves', 'net', 'retro']) {
+    await wear(k, 'full'); await v.mouse.move(700, 80); ok(await rests(), k + ': comes to rest');
+    ok(await v.evaluate(() => document.body.dataset.back) === k && await v.locator('canvas.live').count() === 1, k + ' is worn'); if (SKIN === 'alpha') await shot(v, 'live-' + k);
+    const one = await pic(), asked = await v.evaluate(() => new Promise(done => { let n = 0; const raf = window.requestAnimationFrame; window.requestAnimationFrame = f => { n++; return raf(f); }; setTimeout(() => { window.requestAnimationFrame = raf; done(n); }, 400); })); ok(asked === 0, k + ': at rest not a single frame, got ' + asked);
+    if (k === 'relief' || k === 'light') { await v.mouse.move(160, 420, { steps: 4 }); ok(await v.evaluate(() => SidearmLive.running()), k + ' answers the pointer'); ok(await rests() && await pic() !== one, k + ' has moved to it, and rests again'); }
+    else { await v.mouse.dblclick(20, 500); await v.waitForTimeout(400); ok(await rests() && await pic() !== one, k + ': a double click draws another one'); }
+    await wear(k, 'calm'); await rests(); await v.mouse.move(500, 300, { steps: 3 }); await v.waitForTimeout(100); ok(!await v.evaluate(() => SidearmLive.running()), k + ': stands still with calm motion');
+  }
+  await wear('plain', 'full'); ok(await v.locator('canvas.live').count() === 0 && !await v.evaluate(() => SidearmLive.running()), 'taken off: no canvas is left');
+
   // ── a finger, a phone-sized window ──
   const f = await page({ w: 390, h: 780, touch: true }), cdp = await f.context().newCDPSession(f);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });

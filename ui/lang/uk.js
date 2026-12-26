@@ -2240,7 +2240,13 @@ window.SIDEARM_UK = {
 "Song in a chat": "Пісня в розмові",
 "Ping in a chat": "Пінг у розмові",
 "Right-click → Show this spot to a friend": "Правий клік → Показати це місце другу",
-"Ext": "Зовні"
+"Ext": "Зовні",
+"Live backdrop": "Живий фон",
+"Living contours": "Живий рельєф",
+"Light and shadow": "Світло й тіні",
+"Waves": "Хвилі",
+"Gravity": "Гравітація",
+"Retro shapes": "Ретро"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],

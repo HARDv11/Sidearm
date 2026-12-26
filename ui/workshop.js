@@ -352,6 +352,9 @@
       var bw = el('div', 'ws-field'), br = rail(), now = k.back || theme.backs[0][0]; bw.appendChild(el('span', 'ws-lab', 'Backdrop'));
       theme.backs.forEach(function (x) { var b = B.button('ws-auto', x[1], null, function () { one('back')(x[0]); }); b.setAttribute('aria-pressed', x[0] === now ? 'true' : 'false'); preview(b, function () { return see('back')(x[0]); }); br.appendChild(b); });
       bw.appendChild(br); f.appendChild(bw);
+      var lw = el('div', 'ws-field'), lr = rail(); lw.appendChild(el('span', 'ws-lab', 'Live backdrop'));
+      B.live.forEach(function (x) { var b = B.button('ws-auto', x[1], null, function () { if (H.layout().look.back === x[0]) window.SidearmLive.again(); else one('back')(x[0]); }); b.dataset.live = x[0]; b.setAttribute('aria-pressed', x[0] === now ? 'true' : 'false'); preview(b, function () { return see('back')(x[0]); }); lr.appendChild(b); });
+      lw.appendChild(lr); f.appendChild(lw);
       if (theme.fx) f.appendChild(seg(theme.fx, [[true, 'On'], [false, 'Off']], k.fx, one('fx'), see('fx')));
       f.appendChild(seg('Spacing', [['tight', 'Tight'], ['normal', 'Usual'], ['roomy', 'Roomy']], k.gap, one('gap'), see('gap')));
       var w = el('div', 'ws-field'), s = el('input'), v = B.raw('span', 'ws-val'), auto = B.button('ws-auto', 'From the theme', null, function () { apply(L.look(H.layout(), 'round')); });

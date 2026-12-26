@@ -933,6 +933,8 @@
     military: { name: 'Military', icon: 'cross', about: 'A night forest through binoculars, canvas, stencil and steel. Always night, and the whole program wears it', fx: 'Scan lines', air: 'scan', backs: [['forest', 'Night forest'], ['camo', 'Camouflage'], ['webbing', 'Webbing'], ['topo', 'Contours'], ['plain', 'Plain color']],
       styles: { clock: 'watch', pins: 'crates', raven: 'radio', timers: 'mags', notes: 'pad' }, opts: { clock: { seconds: true }, emblem: { mark: 'cross' } } }
   };
+  // backdrops that move with the pointer or draw themselves (live.js), for every theme and in its colors
+  B.live = [['relief', 'Living contours'], ['light', 'Light and shadow'], ['waves', 'Waves'], ['net', 'Gravity'], ['retro', 'Retro shapes']];
   B.fonts = [['', 'From the theme', ''], ['jost', 'Jost', '"SA Jost", "SA Bitter", sans-serif'], ['bitter', 'Bitter', '"SA Bitter", serif'], ['sourcerer', 'Sourcerer', '"SA Sourcerer", Georgia, serif'],
     ['segoe', 'Segoe UI', '"Segoe UI", system-ui, sans-serif'], ['mono', 'Cascadia', '"Cascadia Mono", "Cascadia Code", Consolas, monospace'],
     ['cormorant', 'Cormorant', '"SA Cormorant", Georgia, serif'], ['alegreya', 'Alegreya', '"SA Alegreya", Georgia, serif'], ['playfair', 'Playfair', '"SA Playfair", Georgia, serif'],
