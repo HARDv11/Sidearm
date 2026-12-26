@@ -8,7 +8,8 @@
     letter: ['A letter', 'common', 'Plain words. Feelings are its attack, length its armor'],
     thanks: ['Thanks', 'common', 'Somebody said thank you'],
     spell: ['Spell', 'rare', 'A link. Play it and the page opens'],
-    song: ['Song', 'rare', 'A link to music'],
+    song: ['Song', 'rare', 'Music, to listen to together while your friend plays it'],
+    ping: ['Ping', 'common', 'A spot on a picture: “here!”'],
     night: ['Night owl', 'rare', 'Written between midnight and five'],
     shout: ['Shout', 'rare', 'A lot of feelings in a few words'],
     saga: ['Saga', 'epic', 'A long, long letter'],
@@ -27,6 +28,8 @@
   function kind(m, prev, row, w) {
     var t = (m.text || '').trim(), h = new Date(m.at).getHours();
     if (prev && m.at - prev.at >= 7 * DAY) return 'comeback';
+    if (m.ping && m.pic) return 'ping';
+    if (m.song) return 'song';
     if (m.pic) return 'pic';
     if (row > 0 && row % 3 === 0) return 'wanted';
     if (m.url) return /^https?:\/\/(music\.youtube\.com|open\.spotify\.com|soundcloud\.com|[\w-]+\.bandcamp\.com|(www\.)?deezer\.com|music\.apple\.com)\//i.test(m.url) ? 'song' : 'spell';

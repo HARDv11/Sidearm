@@ -75,7 +75,7 @@ namespace Sidearm
                 friends = raven.Friends.Where(f => f.status == "friend").Select(f => (object)new
                 {
                     key = f.key, name = f.Shown, av = f.av, added = f.added, unread = f.unread,
-                    msgs = raven.History(f.key).Select(x => x.mine ? (object)new { mine = true, at = x.at } : new { id = x.id, mine = false, text = x.text, url = x.url, title = x.title, at = x.at, pic = x.pic ?? "" }).ToList()
+                    msgs = raven.History(f.key).Select(x => x.mine ? (object)new { mine = true, at = x.at } : new { id = x.id, mine = false, text = x.text, url = x.url, title = x.title, at = x.at, pic = x.pic ?? "", song = x.song != null && x.song.Sid.Length > 0 ? (object)x.song.Pack() : null, ping = x.px >= 0 ? (object)new { x = x.px, y = x.py } : null }).ToList()
                 }).ToList()
             };
         }
@@ -94,6 +94,7 @@ namespace Sidearm
             if (!S.raven || raven == null) return;
             if (t == "cards-pic") { string name = Json.Str(m, "name"); PostToContent(tab, new { t = "cards-pic", name = name, data = raven.PicDataUrl(name) ?? "" }); }
             else if (t == "cards-link") { string url = Json.Str(m, "url"); if (IsWebUrl(url)) Navigate(url, true); }
+            else if (t == "cards-tg") { string key = Json.Str(m, "key"); if (raven.Find(key) != null) { TgJoin(key, Json.Str(m, "id")); OpenRaven("chat", key, null); } }
             else if (t == "cards-chat") { string key = Json.Str(m, "key"); if (raven.Find(key) != null) OpenRaven("chat", key, null); }
         }
 

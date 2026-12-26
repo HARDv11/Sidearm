@@ -873,6 +873,11 @@ namespace Sidearm
                         add.Add(MenuItem("Copy page link", () => CopyLink(pageUrl)));
                         add.Add(MenuItem("Pin to start page", () => PinPage(tab)));
                         if (RavenReady) add.Add(MenuItem("Send page to a friend", () => SendToFriend(pageUrl, core.DocumentTitle)));
+                        if (RavenReady && tab.View != null && raven.Friends.Any(f => f.status == "friend"))
+                        {
+                            var at = e.Location; var size = tab.View.ClientSize; // 1.0: a ping: "here!", with this spot
+                            add.Add(MenuItem("Show this spot to a friend", () => StartPing(tab, "", (double)at.X / Math.Max(1, size.Width), (double)at.Y / Math.Max(1, size.Height))));
+                        }
                     }
                 }
                 // the built-in "Copy link" copies the tracking junk too; ours copies the clean link

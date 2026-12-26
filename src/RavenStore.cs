@@ -34,6 +34,8 @@ namespace Sidearm
             public string state = "";        // mine: sending · sent · delivered · failed
             public string pic = "";          // 0.9.5: a picture, as its file in data\raven\pics
             public int w, h;
+            public TogetherSong song;        // 1.0: a song to listen to together (its url is in url too)
+            public double px = -1, py = -1;  // 1.0: a ping: the spot on the picture, 0 to 1
         }
 
         public const int KeepPerFriend = 200, MaxFriends = 64;
@@ -97,7 +99,8 @@ namespace Sidearm
                                     {
                                         id = Json.Str(m, "id"), text = Json.Str(m, "text") ?? "", url = Json.Str(m, "url") ?? "", title = Json.Str(m, "title") ?? "",
                                         mine = Json.Bool(m, "mine"), at = (long)Json.Num(m, "at", 0), state = Json.Str(m, "state") ?? "",
-                                        pic = IsPicName(Json.Str(m, "pic")) ? Json.Str(m, "pic") : "", w = (int)Json.Num(m, "w", 0), h = (int)Json.Num(m, "h", 0)
+                                        pic = IsPicName(Json.Str(m, "pic")) ? Json.Str(m, "pic") : "", w = (int)Json.Num(m, "w", 0), h = (int)Json.Num(m, "h", 0),
+                                        song = SongFrom(m), px = Spot(m, "px"), py = Spot(m, "py")
                                     });
                                 }
                             history[kv.Key] = list;
@@ -106,6 +109,17 @@ namespace Sidearm
             }
             catch (Exception ex) { Log.Error("Raven: history.json", ex); }
         }
+
+        static TogetherSong SongFrom(Dictionary<string, object> m)
+        {
+            object o; if (!m.TryGetValue("song", out o)) return null;
+            var d = o as Dictionary<string, object>;
+            if (d == null) return null;
+            // the history is written with the fields' own names
+            return TogetherSong.From(d.ContainsKey("Vid") ? new Dictionary<string, object> { { "vid", d["Vid"] }, { "site", Json.Str(d, "Site") }, { "title", Json.Str(d, "Title") }, { "artist", Json.Str(d, "Artist") }, { "sid", Json.Str(d, "Sid") }, { "dur", Json.Num(d, "Dur", 0) } } : d);
+        }
+
+        internal static double Spot(Dictionary<string, object> m, string k) { double v = Json.Num(m, k, -1); return v >= 0 && v <= 1 ? v : -1; }
 
         static Friend FriendFrom(Dictionary<string, object> d)
         {

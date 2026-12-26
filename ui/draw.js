@@ -75,6 +75,7 @@
     setTimeout(function () {
       if (then === 'send') openSend(null);
       else if (then.indexOf('send:') === 0) openSend(then.slice(5));
+      else if (then.indexOf('ping:') === 0) startPing(then.slice(5).split(':'), m.url || '', m.title || '');
     }, 300);
   }
 
@@ -704,9 +705,17 @@
     document.body.appendChild(pop);
     if (chosen) setTimeout(function () { cap.focus(); }, 0);
   }
-  var sentTo = null;
+  var sentTo = null, pinging = null;
+  /** 1.0: "ping:KEY" or "ping:KEY:x:y" (the spot from the right click): point at a spot and send it (ping.js). */
+  function startPing(a, url, title) {
+    var friends = cfg.raven || [], x = parseFloat(a[1]), y = parseFloat(a[2]);
+    if (!friends.length || !bgImg || !window.SidearmPing) return;
+    pinging = SidearmPing.start({ T: T, friends: friends, key: friends.some(function (f) { return f.key === a[0]; }) ? a[0] : '', at: x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x: x, y: y } : null, url: url, title: title,
+      toDoc: toDoc, fromDoc: fromDoc, zoom: function () { return zoom; }, size: function () { return { w: doc.w, h: doc.h }; }, flatten: function () { return flatten(1); }, send: send, toast: toast, draw: function () { pinging = null; } });
+  }
   function onSent(m) {
     closePops();
+    if (pinging) { pinging.sent(m.ok); if (m.ok) return; } // the shell closes the page and takes you back
     if (m.ok) toast(Tf('Sent to {1}', sentTo ? sentTo.name : T('your friend')));
     else toast(T('Couldn’t send it. Raven will say why in the strip'));
   }

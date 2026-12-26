@@ -969,6 +969,7 @@ function ytmSkin() {
       return true;
     },
     vol: volume,
+    load: playId,
     tr: function (id, texts) { if (id === tr.busy && tr.got) tr.got(texts); }
   };
 }

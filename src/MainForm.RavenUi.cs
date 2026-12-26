@@ -276,6 +276,11 @@ namespace Sidearm
                         if (png != null) OpenDraw(png, tab, "send:" + key);
                         break;
                     }
+                    case "tgSong": await TgSend(key, Json.Str(m, "text")); break; // 1.0: MainForm.Together.cs
+                    case "tgJoin": TgJoin(key, Json.Str(m, "id")); break;
+                    case "tgBack": TgBack(); break;
+                    case "tgStop": TgStop(); break;
+                    case "ping": StartPing(active, key); break;
                     case "dock": // double-click on the header: back beside Sidearm
                         S.ravenPos = "";
                         SaveSettingsSoon();

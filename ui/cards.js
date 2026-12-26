@@ -29,7 +29,7 @@
   };
   function art(c) {
     var a = el('span', 'cd-art k-' + c.kind);
-    if (c.kind === 'pic') { a.dataset.pic = c.m.pic; picture(a); }
+    if (c.kind === 'pic' || c.kind === 'ping') { if (c.m.ping) { a.style.setProperty('--px', c.m.ping.x * 100 + '%'); a.style.setProperty('--py', c.m.ping.y * 100 + '%'); } a.dataset.pic = c.m.pic; picture(a); }
     else if (c.kind === 'wanted') { a.appendChild(el('b', null, T('Wanted'))); a.appendChild(face(me)); }
     else if (ART[c.kind]) { a.innerHTML = '<svg viewBox="0 0 120 84" aria-hidden="true">' + ART[c.kind] + '</svg>'; if (c.m.url) a.appendChild(raw('small', null, host(c.m.url))); }
     else a.appendChild(face(c.from.av)); // a letter, a comeback: who it is from
@@ -60,7 +60,8 @@
     turn.appendChild(front); turn.appendChild(rear); box.appendChild(turn); o.appendChild(box);
     var cap = el('p', 'cu-cap'); cap.appendChild(el('span', 'cu-rare r-' + c.rare, RARE[c.rare])); cap.appendChild(raw('span', null, c.from.name)); cap.appendChild(el('span', null, c.frame.name + ' frame')); o.appendChild(cap);
     function flip() { turn.classList.toggle('flip'); }
-    if (c.m.url) acts.appendChild(btn('cp-btn main', c.kind === 'song' ? 'Listen' : 'Open the page', function () { send({ t: 'cards-link', url: c.m.url }); }));
+    if (c.m.song) acts.appendChild(btn('cp-btn main', 'Listen together', function () { send({ t: 'cards-tg', key: c.from.key, id: c.m.id }); }));
+    else if (c.m.url) acts.appendChild(btn('cp-btn main', c.kind === 'song' ? 'Listen' : 'Open the page', function () { send({ t: 'cards-link', url: c.m.url }); }));
     acts.appendChild(btn('cp-btn' + (c.m.url ? '' : ' main'), 'Open the chat', function () { send({ t: 'cards-chat', key: c.from.key }); })); acts.appendChild(btn('cp-btn', 'Turn over', flip)); o.appendChild(acts);
     turn.addEventListener('click', flip); o.addEventListener('pointerdown', function (e) { if (e.target === o) put(true); });
     box.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var q = box.getBoundingClientRect(), x = (e.clientX - q.left) / q.width, y = (e.clientY - q.top) / q.height; o.style.setProperty('--x', x.toFixed(3)); o.style.setProperty('--y', y.toFixed(3)); o.classList.add('tilt'); });

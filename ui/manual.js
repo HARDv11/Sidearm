@@ -174,6 +174,8 @@
       ['☆ in a chat', 'Pin a friend: their messages come first on this page'],
       ['⋯ in a chat', 'Remove a friend, or cancel a request they never answered'],
       ['Camera in a chat|paste a picture', 'Send a picture: the page you\'re on (mark it up first) or anything you copied'],
+      ['Song in a chat|Listen together', 'Send the song that plays; your friend hears it with you at the same moment (YouTube Music and YouTube)'],
+      ['Ping in a chat|Right-click → Show this spot to a friend', 'A picture of the page with a circle on the spot: click it, a word, Enter'],
       ['Drag the chat by its top', 'It stays where you put it; double-click the top puts it back beside Sidearm']
     ]],
     ['Screenshots & drawing', [
