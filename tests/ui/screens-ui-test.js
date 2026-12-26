@@ -26,7 +26,7 @@ let good = 0; const bad = [], ok = (c, what) => { if (c) good++; else bad.push(w
   const shot = (p, n) => p.screenshot({ path: OUT + 'screens-' + n + '-' + tag + '.png' });
 
   // ── the list, and the button that picks a look ──
-  let p = await settings('list'); ok((await shown(p)).split(',').length === 18 && await p.locator('.sl-stage').count() === 0, 'the list shows every section');
+  let p = await settings('list'); ok((await shown(p)).split(',').length === 19 && await p.locator('.sl-stage').count() === 0, 'the list shows every section');
   await p.click('.scr-btn'); ok(await p.locator('.scr-box button').count() === 5, 'five looks to pick from'); await shot(p, 'picker');
   await p.hover('.scr-box [data-look=ring]'); await p.waitForTimeout(100); ok(await p.locator('.sl-disc').count() === 1 && !(await sent(p, 'screens')).length, 'the pointer tries a look on');
   await p.mouse.move(60, 500); await p.waitForTimeout(100); ok(await p.locator('.sl-disc').count() === 0, 'and takes it off');

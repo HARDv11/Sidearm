@@ -63,7 +63,7 @@ class AsmrTest {
     Check("and its quiet moments are quiet", Run(m2, 0.04, 8, "back", 50) > 0.95);
     var m3 = Activator.CreateInstance(mx, true); Check("the other way: louder", Run(m3, 0.8, 3, "front", 40) > 1.38);
     var m4 = Activator.CreateInstance(mx, true); Check("left alone", Run(m4, 0.8, 3, "off", 90) == 1);
-    Check("nonsense from the meter", Run(m4, double.NaN, 1, "back", 50) == 1);
+    var m5 = Activator.CreateInstance(mx, true); Check("nonsense from the meter", Run(m5, double.NaN, 1, "back", 50) == 1);
 
     // ── the game's name, the looks, the player ──
     Func<string, object[], object> S = (m, x) => form.GetMethod(m, BF).Invoke(null, x);
