@@ -1094,6 +1094,16 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 .island.recoil { animation: is-recoil .2s; }
 @keyframes is-recoil { 30% { transform: translateX(-5px); } }
 
+/* listening together: the friends beside the cover, and riding on the song's line */
+.is-faces { display: inline-flex; align-items: center; flex: none; transition: opacity .2s; } .is-faces .is-face.is-cover { border-radius: 50%; box-shadow: 0 0 0 2px #000; } .is-faces .is-face + .is-face { margin-left: -7px; } .is-faces .is-num { margin-left: 4px; }
+.is-faces.away { opacity: .5; }
+.island .is-cover + .is-faces { margin-left: -13px; }
+.island-panel .is-prog.duo { margin: 17px 10px 11px; overflow: visible; }
+.island-panel .is-ride { position: absolute; top: 50%; transform: translate(-50%, -50%); transition: left .3s var(--ease-out); } .island-panel .is-ride[hidden] { display: none; } .island-panel .is-ride .away { opacity: 1; }
+.island-panel .is-duo { display: flex; align-items: center; gap: 8px; margin-top: 12px; } .is-card > .is-duo:first-child { margin-top: 0; }
+.island-panel .is-duo .is-btn { flex: none; }
+.island-panel .is-duo .is-btn.is-duo-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; height: auto; min-height: 36px; padding: 3px 8px 3px 4px; background: transparent; text-align: left; } .is-duo-who > span:last-child { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+
 /* the panel: as black as the capsule, starting where the capsule is (it grows out of it) */
 .island-panel {
   position: absolute; z-index: 30; box-sizing: border-box; overflow: hidden auto; overscroll-behavior: contain;

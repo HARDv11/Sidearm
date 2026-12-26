@@ -857,6 +857,7 @@ namespace Sidearm
                         else if (name == "ravenChat") { string rk = Json.Str(m, "key"); if (raven != null && rk.Length > 0 && raven.Find(rk) != null) OpenRaven("chat", rk, null); }
                         else if (name == "tgJoin") { if (raven != null) TgJoin(Json.Str(m, "key"), Json.Str(m, "id")); }
                         else if (name == "tgStop") TgStop();
+                        else if (name == "tgBack") TgBack();
                         else if (name == "showSaved") ShowSavedFile();
                         else if (name == "shot") StartShot(glance ?? active);
                         else if (name == "draw") OpenDrawing(null);
