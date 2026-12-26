@@ -87,7 +87,7 @@
     var th = document.querySelector('.rv-thread'), low = th && th.scrollHeight - th.scrollTop - th.clientHeight < 8; // the bar takes room: the last letter stays in sight
     if (bar && bar.isConnected) barFill(R); if (chips && chips.isConnected) chipsFill(R);
     document.querySelectorAll('.tg-foot').forEach(function (f) { songFoot(R, f); });
-    if (low) th.scrollTop = th.scrollHeight;
+    if (low) { var end = function () { th.scrollTop = th.scrollHeight; }; end(); requestAnimationFrame(function () { document.fonts.ready.then(end); }); } // the bar's letters may load now and make it taller
   }
   window.SidearmTogether = { cover: cover, song: song, ping: ping, chips: chipsNew, bar: barNew, update: update };
 })();
