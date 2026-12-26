@@ -312,7 +312,7 @@ var SidearmTrail = (function () {
         g.globalAlpha = 1;
         if (!full) return;
         // the dust: a little all along while you hold, a lot where the band falls apart at the end
-        var many = fin ? (fin.ok ? 5 : 0) : Math.random() < .55 ? 1 : 0;
+        var many = fin ? (fin.ok && fin.f < 1 ? 5 : 0) : Math.random() < .55 ? 1 : 0;
         while (many-- > 0 && n > 3) dust(fin ? Math.min(n - 1, from + (Math.random() * 6 | 0)) : 1 + Math.random() * (n - 2) | 0, fin ? 55 : 14, !fin);
       },
       ink: function (now, k) {
@@ -397,6 +397,7 @@ var SidearmTrail = (function () {
       if (off || S.length < 2) { stop(); return; }
       var b = box(), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
       fin = { t: performance.now(), f: 0, ok: !!ok, ms: !full ? 220 : ok ? 620 : 260, box: b, cx: cx, cy: cy, r: Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2, ideal: ideal(shape, b) };
+      bits.forEach(function (q) { q.life = Math.min(q.life, q.age + .8); }); // nothing outlives the finish for long
       rounds = [];
       if (full && ok && look === 'tracer') for (var r = 0; r < 4; r++) rounds.push(fin.t + r * 75); // the last burst flies on past the end
       if (full && ok) {
