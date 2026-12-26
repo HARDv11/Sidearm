@@ -258,8 +258,8 @@ namespace Sidearm
         }
 
         /// <summary>16-bit mono PCM in a WAV header.</summary>
-        public static byte[] Wav(short[] samples) { return Wav(samples, Rate); }
-        static byte[] Wav(short[] samples, int rate)
+        public static byte[] Wav(short[] samples) { return WavAt(samples, Rate); }
+        static byte[] WavAt(short[] samples, int rate)
         {
             using (var ms = new MemoryStream())
             using (var w = new BinaryWriter(ms))
