@@ -830,6 +830,8 @@ window.SIDEARM_UK = {
 "Open the pictures folder": "Відкрити папку з картинками",
 "Plain paper": "Простий аркуш",
 "Dotted paper": "Аркуш у крапку",
+"Hide the live tool": "Сховати живий інструмент",
+"Show the live tool": "Показати живий інструмент",
 "Delete this drawing": "Видалити цей малюнок",
 "Close without saving": "Закрити без збереження",
 "Thin": "Тонко",

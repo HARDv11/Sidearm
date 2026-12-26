@@ -111,6 +111,8 @@ if [ "$1" = "ui" ]; then
   node tests/ui/notes-ui-test.js uk medieval | tail -3
   node tests/ui/draw-looks-ui-test.js en | tail -3
   node tests/ui/draw-looks-ui-test.js uk medieval | tail -3
+  node tests/ui/draw-tool-ui-test.js en | tail -3
+  node tests/ui/draw-tool-ui-test.js uk | tail -3
   node tests/ui/keys-ui-test.js en | tail -3
   node tests/ui/keys-ui-test.js uk military | tail -3
   node tests/ui/cards-ui-test.js en | tail -3

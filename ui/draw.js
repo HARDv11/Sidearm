@@ -118,7 +118,7 @@
     // keep the point under the pointer where it was
     var after = fromDoc(before[0], before[1]);
     stage.scrollLeft += after[0] - cx; stage.scrollTop += after[1] - cy;
-    sizeLive();
+    sizeLive(); holdTool();
   }
   function sheetRect() { return sheet.getBoundingClientRect(); }
   function toDoc(x, y) { var r = sheetRect(); return [(x - r.left) / zoom, (y - r.top) / zoom]; }
@@ -356,6 +356,29 @@
   var penAt = 0, penSeen = false;
   stage.addEventListener('pointermove', function (e) { if (e.pointerType === 'pen') penAt = performance.now(); }, true);
 
+  // ── 1.0: the tool itself, seen on the sheet (draw-tool.js). It only follows: the line is drawn first and never waits ──
+
+  var hand = SidearmDrawTool.make($('hand')), HAND = 'sidearm.draw.hand', handOn = true, pose = {};
+  try { handOn = localStorage.getItem(HAND) !== 'off'; } catch (e) {}
+  /** Puts the tool where the pointer is, or away: with motion off, over the buttons, while the sheet is being moved.
+      e: a pointer's event, for a tablet's tilt and pressure; without one only the tool, its size or its color changed. */
+  function holdTool(e) {
+    var t = cur ? cur.it.tool : tool, show = handOn && hover && !panning && !spaceDown && !textBox && SIZES[t] && t !== 'text' && t !== 'stamp' && document.documentElement.dataset.motion !== 'off';
+    stage.classList.toggle('handed', !!show);
+    if (!show) { hand.hide(); return; }
+    if (e) {
+      var pen = e.pointerType === 'pen'; pose.tilt = pen && (e.tiltX || e.tiltY) ? [e.tiltX, e.tiltY] : null;
+      pose.press = pen && e.pressure > 0 ? e.pressure : 0.5;
+    }
+    pose.x = hover.x; pose.y = hover.y;
+    if (cur && cur.pen && cur.it.pts.length) { var at = fromDoc(cur.sx, cur.sy); pose.x = at[0]; pose.y = at[1]; } // a pen's line is steadied: the tip stays on it
+    pose.down = !!cur; pose.kind = t; pose.color = currentColor(); pose.rainbow = rainbow; pose.size = (cur ? cur.it.size : sizeOf()) * zoom;
+    hand.set(pose);
+  }
+  function putAway() { hover = null; holdTool(); }
+  window.addEventListener('blur', function () { if (!cur) putAway(); });
+  new MutationObserver(function () { holdTool(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+
   /** The pen's pressure through a gentle curve: a light touch still leaves a line, a hard press doesn't blow up. */
   function pressureOf(e) { return e.pointerType === 'pen' && e.pressure > 0 ? Math.pow(e.pressure, 0.75) : 0; }
 
@@ -368,7 +391,7 @@
     closePops();
     if (e.button === 1) return; // the middle button: Sidearm's scroll joystick
     if (spaceDown || e.button === 0 && e.target === stage && tool !== 'stamp' && tool !== 'text' && !insideSheet(e)) {
-      panning = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop };
+      panning = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop }; holdTool();
       stage.classList.add('panning'); stage.setPointerCapture(e.pointerId);
       return;
     }
@@ -384,7 +407,9 @@
     var it = { k: 'stroke', tool: t, color: currentColor(), size: penEraser ? sizeOf('eraser') : sizeOf(), pts: [], rainbow: rainbow && t !== 'eraser', hue: Math.floor(Math.random() * 360) };
     if (e.pointerType === 'pen' && t !== 'marker') it.pr = 1; // widths per point, from the pen's pressure
     cur = { it: it, last: null, t: performance.now(), shift: e.shiftKey, w: it.size, pen: e.pointerType === 'pen', sx: 0, sy: 0 };
+    clearLive(); // the ring of the size
     addPoint(e, p);
+    hover = { x: e.clientX, y: e.clientY }; holdTool(e);
     $('empty').classList.add('gone'); document.body.classList.add('inking');
   });
 
@@ -396,12 +421,13 @@
     if (cur) {
       var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       (evs.length ? evs : [e]).forEach(function (ev) { addPoint(ev, toDoc(ev.clientX, ev.clientY)); });
-      return;
+      holdTool(e); return;
     }
     if (tool === 'stamp') drawStampGhost();
     else if (tool === 'eraser' || tool === 'marker' || tool === 'brush') drawCursor();
+    holdTool(e);
   });
-  stage.addEventListener('pointerleave', function () { hover = null; if (!cur) clearLive(); });
+  stage.addEventListener('pointerleave', function () { hover = null; if (!cur) { clearLive(); holdTool(); } });
 
   function addPoint(e, p) {
     var it = cur.it, pts = it.pts, last = pts[pts.length - 1];
@@ -442,7 +468,7 @@
     if (!cur) return;
     var c = cur, it = c.it;
     cur = null; document.body.classList.remove('inking');
-    clearLive();
+    clearLive(); holdTool();
     var shaped = null;
     if (magic && !c.shift && (it.tool === 'pen' || it.tool === 'marker') && it.pts.length > 3) {
       try { shaped = SidearmShapes.tidy(it.pts.map(function (p) { return [p[0], p[1]]; })); } catch (e) {}
@@ -732,6 +758,7 @@
       pop.appendChild(document.createElement('hr'));
     }
     if (!bgUrl) item(doc.dots ? 'Plain paper' : 'Dotted paper', function () { doc.dots = !doc.dots; sheet.classList.toggle('dots', doc.dots); setDirty(true); closePops(); });
+    item(handOn ? 'Hide the live tool' : 'Show the live tool', function () { handOn = !handOn; try { localStorage.setItem(HAND, handOn ? 'on' : 'off'); } catch (e) {} closePops(); });
     item('Clear the drawing', function () { if (!doc.items.length) return closePops(); redoStack = doc.items.slice().reverse(); doc.items = []; renderAll(); updateUndo(); setDirty(true); closePops(); toast(T('Cleared. Ctrl+Z brings it back')); });
     item('Open the pictures folder', function () { send({ t: 'draw-folder' }); closePops(); });
     pop.appendChild(document.createElement('hr'));
@@ -764,7 +791,7 @@
     document.querySelectorAll('.dw-tool[data-tool]').forEach(function (b) { b.classList.toggle('on', b.dataset.tool === t); });
     stage.dataset.tool = t;
     clearLive();
-    renderSizes();
+    renderSizes(); holdTool(); hand.dip();
     if (t === 'stamp') toggleStamps(true); else toggleStamps(false);
   }
   document.querySelectorAll('.dw-tool[data-tool]').forEach(function (b) {
@@ -800,8 +827,22 @@
       b.addEventListener('click', function () { if (c === 'pick') return; if (c === 'rainbow') rainbow = !rainbow; else { color = c; rainbow = false; } mark(); });
       box.appendChild(b);
     });
-    function mark() { box.querySelectorAll('.dw-color').forEach(function (x) { x.classList.toggle('on', x.dataset.c === 'rainbow' ? rainbow : !rainbow && (x.dataset.c === color || x.dataset.c === 'pick' && COLORS.indexOf(color) < 0)); }); paintDot(); }
+    function mark() { box.querySelectorAll('.dw-color').forEach(function (x) { x.classList.toggle('on', x.dataset.c === 'rainbow' ? rainbow : !rainbow && (x.dataset.c === color || x.dataset.c === 'pick' && COLORS.indexOf(color) < 0)); }); paintDot(); dipTips(); }
     mark();
+  }
+  /** 1.0: the brush and the highlighter in the toolbar wear the picked color on their tips. The pictures stay as they are
+      in ui/draw/; only the tip's own color in them is swapped. */
+  var TIPS = { brush: '#B83939', marker: '#F2C94C' }, art = {}, tipped = '';
+  Object.keys(TIPS).forEach(function (n) { fetch('draw/' + n + '.svg').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (t.indexOf(TIPS[n]) > 0) { art[n] = t; tipped = ''; dipTips(); } }).catch(function () {}); });
+  function dipTips() {
+    var want = rainbow ? 'rainbow' : currentColor(); if (tipped === want) return; tipped = want;
+    Object.keys(art).forEach(function (n) {
+      var box = n === 'brush' ? [0, 44, 15, 46] : [2, 47, 10, 38];
+      var s = art[n].replace(TIPS[n], rainbow ? 'url(#rb)' : want);
+      if (rainbow) s = s.replace('</svg>', '<defs><linearGradient id="rb" gradientUnits="userSpaceOnUse" x1="' + box[0] + '" y1="' + box[1] + '" x2="' + box[2] + '" y2="' + box[3] + '"><stop stop-color="#ff4d4d"/><stop offset=".3" stop-color="#f7f04d"/><stop offset=".6" stop-color="#4dc9ff"/><stop offset="1" stop-color="#ff4dd2"/></linearGradient></defs></svg>');
+      document.querySelector('[data-tool="' + n + '"] img').src = 'data:image/svg+xml,' + encodeURIComponent(s);
+    });
+    holdTool(); hand.dip();
   }
   renderSizes(); renderColors();
 
@@ -860,7 +901,7 @@
       return;
     }
     if (e.altKey || e.metaKey) return;
-    if (k === ' ') { if (!spaceDown) { spaceDown = true; stage.classList.add('pan'); } e.preventDefault(); return; }
+    if (k === ' ') { if (!spaceDown) { spaceDown = true; stage.classList.add('pan'); holdTool(); } e.preventDefault(); return; }
     if (k === 'escape') { if (pop || stampsTray) { e.preventDefault(); closePops(); } else if (tool === 'stamp' || tool === 'text') { e.preventDefault(); pickTool('pen'); } return; }
     var map = { p: 'pen', b: 'brush', h: 'marker', e: 'eraser', t: 'text', s: 'stamp' };
     if (map[k]) { e.preventDefault(); pickTool(map[k]); }
@@ -872,7 +913,7 @@
     else if (k === '-') setZoom(zoom / 1.25);
     else if (/^[1-9]$/.test(k)) { var c = COLORS[+k - 1]; if (c && c !== 'pick') { if (c === 'rainbow') rainbow = !rainbow; else { color = c; rainbow = false; } renderColors(); } }
   });
-  document.addEventListener('keyup', function (e) { if (e.key === ' ') { spaceDown = false; stage.classList.remove('pan'); } });
+  document.addEventListener('keyup', function (e) { if (e.key === ' ') { spaceDown = false; stage.classList.remove('pan'); holdTool(); } });
   window.addEventListener('blur', function () { spaceDown = false; stage.classList.remove('pan'); });
 
   // paste a picture onto a blank sheet: it becomes the background (only while nothing's drawn yet)
