@@ -486,8 +486,8 @@
       var c = card(l[1], S.pic(screen, l[0]), l[0] === now, function () { S.pick(screen, l[0]); fill(true); }); c.title = T(l[2]); r.appendChild(c);
     });
     pane.appendChild(r);
-    var open = B.button('ws-act', 'Open it', null, function () { H.post({ t: 'home-open', page: screen }); }); bar.appendChild(open);
-    bar.appendChild(el('span', 'ws-none', S.own(screen) ? 'Yours, in every theme' : 'From the theme. Pick another and it stays in every theme')); pane.appendChild(bar);
+    var open = B.button('ws-act', 'Open it', null, function () { H.post({ t: 'home-open', page: screen }); }); if (!x.over) bar.appendChild(open);
+    bar.appendChild(el('span', 'ws-none', S.own(screen) ? 'Yours, in every theme' : 'From the theme. Pick another and it stays in every theme')); if (x.over) bar.appendChild(el('span', 'ws-none', 'It shows on the next video you play, on any site')); pane.appendChild(bar);
   };
   function art(what, style) { var h = { fill: 60, small: 14, medium: 28, large: 44 }[style] || 44, s = el('span', 'ws-air'); s.innerHTML = '<svg viewBox="0 0 60 64" width="60" height="64"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 ' + (32 - h / 2) + 'H52M8 ' + (32 + h / 2) + 'H52"/><path d="M30 ' + (36 - h / 2) + 'V' + (28 + h / 2) + '" stroke-dasharray="' + (style === 'fill' ? '3 4' : 'none') + '" opacity=".6"/></g></svg>'; return s; }
 

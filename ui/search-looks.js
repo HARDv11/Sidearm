@@ -26,7 +26,7 @@
     { id: 'back', name: 'Back', strip: 1 }, { id: 'forward', name: 'Forward', strip: 1 }, { id: 'reload', name: 'Reload', strip: 1 }, { id: 'tab', name: 'New tab', strip: 1 }, { id: 'home', name: 'Start page', strip: 1 },
     { id: 'raven', name: 'Raven', strip: 1, quick: 1 }, { id: 'shot', name: 'Screenshot', strip: 1 }, { id: 'pin', name: 'Pin the window', strip: 1 }, { id: 'reader', name: 'Reading view', strip: 1 }, { id: 'translate', name: 'Translate the page', strip: 1 },
     { id: 'timer', name: 'Timer', quick: 1, fill: ['timer 5m', 'таймер 5 хв'] }, { id: 'note', name: 'Note', quick: 1, fill: ['n ', 'н '] }, { id: 'clips', name: 'Copied', quick: 1, fill: ['cb ', 'бф '] },
-    { id: 'notes', name: 'Notes', strip: 1, quick: 1 }, { id: 'keys', name: 'Keys', strip: 1 }, { id: 'cards', name: 'Raven’s cards', strip: 1 }, { id: 'draw', name: 'Draw', strip: 1, quick: 1 }, { id: 'settings', name: 'Settings', strip: 1, quick: 1 }
+    { id: 'notes', name: 'Notes', strip: 1, quick: 1 }, { id: 'keys', name: 'Keys', strip: 1 }, { id: 'cards', name: 'Raven’s cards', strip: 1 }, { id: 'asmr', name: 'ASMR station', strip: 1 }, { id: 'draw', name: 'Draw', strip: 1, quick: 1 }, { id: 'settings', name: 'Settings', strip: 1, quick: 1 }
   ];
   var FAN = { strip: ['back', 'reload', 'tab', 'raven', 'shot', 'pin'], quick: ['timer', 'note', 'clips', 'raven', 'draw', 'settings'] };
   function act(id) { return ACTS.filter(function (a) { return a.id === id; })[0]; }

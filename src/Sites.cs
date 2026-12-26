@@ -15,7 +15,9 @@ namespace Sidearm
         public bool noLookup { get; set; }
         public bool autoTranslate { get; set; } // always translate this site
 
-        [ScriptIgnore] public bool IsDefault { get { return !allowAds && !autoFog && !forceDark && readerSize == 0 && !noLookup && !autoTranslate; } }
+        public bool noPlayer { get; set; }     // 1.0: the site keeps its own buttons on videos
+
+        [ScriptIgnore] public bool IsDefault { get { return !allowAds && !autoFog && !forceDark && readerSize == 0 && !noLookup && !autoTranslate && !noPlayer; } }
     }
 
     internal static class Sites

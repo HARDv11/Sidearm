@@ -44,6 +44,8 @@ namespace Sidearm
             return x;
         }
 
+        internal static string OneLine(string s) { return Cut(s, 400); }
+
         static string Cut(string s, int max)
         {
             s = (s ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();
@@ -91,6 +93,7 @@ namespace Sidearm
                 Log.Info("Now playing: first report this session (" + HostOf(tab.Url) + (tab.Media.Artist.Length > 0 ? ", with media session" : "") + ")");
             }
             PushNowPlaying();
+            AsmrHeard(tab);
         }
 
         /// <summary>A tab closed, unloaded or left its page: what it played is gone.</summary>
@@ -99,6 +102,7 @@ namespace Sidearm
             if (tab == null || tab.Media == null) return;
             tab.Media = null;
             PushNowPlaying();
+            AsmrHeard(tab);
         }
 
         internal MediaInfo NowPlaying
@@ -125,6 +129,7 @@ namespace Sidearm
         void PushNowPlaying()
         {
             UpdateMini();
+            RegisterPauseKey();
             var msg = NowPlayingMessage();
             string json = Json.Serialize(msg);
             if (json == lastNowPlaying) return;

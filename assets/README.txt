@@ -37,6 +37,12 @@ NEW IN 1.0
                         drop it on the screen to play it. A curtain, lights, a seat plan, a drive-in
   The cassette look     a deck with meters, a boombox, or a tape with a handwritten card; turn a reel to wind,
                         the coming songs are tapes to sort
+  Videos                Sidearm's own buttons over a video on any site: chapters, 10 seconds back, speed, volume up
+                        to 300 %, and a shutter that hides the picture (H, or pull the cord). Five looks. Videos
+                        pause when Windows locks and go on from a little earlier
+  ASMR station          type :asmr in the bar, or press the ear on a video: a queue that remembers where you
+                        stopped, as a list, an old radio or candles. It steps aside when the game gets loud, keeps
+                        other tabs silent, and starts by itself with the games you mark as angry
   Mini-player           the music over your game: swipe the island down, or tray icon -> Mini-player. Drag it
                         anywhere, the wheel is the volume, right-click for its editor: ten looks
                         with pictures, their forms, colors and buttons, changed live (subtitles, the pulse and the

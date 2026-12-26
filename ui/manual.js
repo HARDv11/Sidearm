@@ -130,6 +130,15 @@
       ['Buttons beside the Glance', 'Close · open here · new tab · ' + BR + ' · copy link · send to a friend'],
       ['Right-click a link', 'Glance · ' + BR + ' · private window · Send to ' + AI + ' · Copy link (clean)']
     ]],
+    ['Video and ASMR', [
+      ['Point at a video', 'Sidearm\'s own buttons over it, on any site: chapters, 10 seconds back and on, speed, volume up to 300 % · five looks: the sliders button on the player, or Workshop → Screens'],
+      ['H|pull the cord', 'The shutter: hides the picture as far as you pull it, the sound goes on'],
+      ['[|]|\\', 'Slower, faster, back to 1×'],
+      ['The ear on the player', 'ASMR mode: the other tabs are silent, so is Sidearm, and this tab never sleeps · add the video to the station\'s queue'],
+      [':asmr in the bar', 'The ASMR station: the queue goes on where you stopped · it can step aside when the game gets loud, or come forward · games marked as angry turn the mode on by themselves'],
+      ['Play on the keyboard', 'A video paused for over half an hour asks first: press it again within four seconds'],
+      ['Middle click on the tray icon', 'Pause and play without drawing the window; a key of your own for it: Settings → Video and ASMR'],
+    ]],
     ['YouTube Music', [
       ['Open music.youtube.com', 'The player is Sidearm\'s: cover or video, lyrics that follow the song, a queue you sort by dragging. Pages, search and playlists stay YouTube Music\'s, in Sidearm\'s colors'],
       ['The looks button in the top corner', 'Shell, Scope, Cinema, Cassette, or YouTube Music as it is'],

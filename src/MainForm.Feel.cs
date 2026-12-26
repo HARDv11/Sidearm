@@ -101,7 +101,8 @@ namespace Sidearm
             if (!tab.MuteKnown) { tab.Muted = S.muteByDefault; tab.MuteKnown = true; }
             try
             {
-                core.IsMuted = tab.Muted;
+                tab.Silent = Silenced(tab);
+                core.IsMuted = tab.Muted || tab.Silent;
                 core.IsDocumentPlayingAudioChanged += (s, e) =>
                 {
                     tab.Audible = core.IsDocumentPlayingAudio;
@@ -128,7 +129,8 @@ namespace Sidearm
             if (tab == null) return;
             tab.Muted = muted;
             tab.MuteKnown = true;
-            try { if (tab.View != null && tab.View.CoreWebView2 != null) tab.View.CoreWebView2.IsMuted = muted; }
+            if (!muted && Silenced(tab)) tab.LoudAnyway = true; // you want to hear it, ASMR mode or not
+            try { if (tab.View != null && tab.View.CoreWebView2 != null) tab.View.CoreWebView2.IsMuted = muted || (tab.Silent = Silenced(tab)); }
             catch (Exception ex) { Log.Error("Mute", ex); }
             PushTabs();
         }
@@ -137,7 +139,7 @@ namespace Sidearm
         {
             var tab = glance ?? active;
             if (tab == null) return;
-            SetMuted(tab, !tab.Muted);
+            SetMuted(tab, !(tab.Muted || Silenced(tab)));
             Toast(tab.Muted ? "Muted this tab" : "Sound on for this tab", null, null, "sound");
         }
 
@@ -146,7 +148,7 @@ namespace Sidearm
             int id = (int)Json.Num(m, "id", -1);
             var tab = tabs.FirstOrDefault(t => t.Id == id) ?? (glance != null && glance.Id == id ? glance : null);
             if (tab == null) return;
-            bool muted = m.ContainsKey("on") ? Json.Bool(m, "on") : !tab.Muted;
+            bool muted = m.ContainsKey("on") ? Json.Bool(m, "on") : !(tab.Muted || Silenced(tab));
             SetMuted(tab, muted);
         }
 

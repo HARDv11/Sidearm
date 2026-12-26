@@ -16,6 +16,8 @@ namespace Sidearm
         public const int Rate = 22050;
         /// <summary>The interface sounds (Settings → Feel → Sounds). Timers ring regardless.</summary>
         public static bool On = true;
+        /// <summary>1.0: ASMR mode is on: no interface sounds meanwhile (timers still ring).</summary>
+        public static bool Quiet;
         /// <summary>0-100. 60 is the loudness the timer chime always had; interface sounds sit far below it.</summary>
         public static int Volume = 60;
 
@@ -29,7 +31,7 @@ namespace Sidearm
 
         public static void Play(string name)
         {
-            if (name != "timer" && !On) return;
+            if (name != "timer" && (!On || Quiet)) return;
             if (Volume <= 0) return;
             // nothing repeats faster than ~80 ms: a key held down or a burst of events stays one sound
             var now = DateTime.UtcNow;
@@ -51,7 +53,7 @@ namespace Sidearm
         /// <summary>One sound over and over until Hush: the tape running while a key is held.</summary>
         public static void Loop(string name)
         {
-            if (!On || Volume <= 0) return;
+            if (!On || Quiet || Volume <= 0) return;
             try { if (player != null) player.Dispose(); player = new SoundPlayer(new MemoryStream(Wav(Make(name, Volume)))); player.PlayLooping(); }
             catch (Exception ex) { Log.Error("Sound " + name, ex); }
         }

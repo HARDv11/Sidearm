@@ -174,7 +174,7 @@
     if (capturing !== this) return;
     e.preventDefault();
     if (e.key === 'Escape') { this.blur(); return; }
-    if ((e.key === 'Backspace' || e.key === 'Delete') && (name === 'back10Hotkey' || name === 'arcHotkey')) { S[name] = ''; set(name, ''); this.blur(); return; }
+    if ((e.key === 'Backspace' || e.key === 'Delete') && (name === 'back10Hotkey' || name === 'arcHotkey' || name === 'pauseHotkey')) { S[name] = ''; set(name, ''); this.blur(); return; }
     var code = e.code, key = null;
     if (/^Key[A-Z]$/.test(code)) key = code.slice(3);
     else if (/^Digit\d$/.test(code)) key = code.slice(5);
@@ -188,7 +188,7 @@
     if (e.shiftKey) mods.push('Shift');
     if (!mods.length && !/^F\d/.test(key)) { this.textContent = 'Add Ctrl, Alt or Shift'; return; }
     var combo = mods.concat([key]).join('+');
-    var taken = ['hotkey', 'ghostHotkey', 'quickHotkey', 'back10Hotkey', 'arcHotkey'].some(function (k) { return k !== name && S[k] && S[k].toLowerCase() === combo.toLowerCase(); });
+    var taken = ['hotkey', 'ghostHotkey', 'quickHotkey', 'back10Hotkey', 'arcHotkey', 'pauseHotkey'].some(function (k) { return k !== name && S[k] && S[k].toLowerCase() === combo.toLowerCase(); });
     if (taken) { this.textContent = 'Already used'; return; }
     capturing = null;
     this.classList.remove('rec');
@@ -610,6 +610,7 @@
       tr.appendChild(el('td', s.forceDark ? 'on' : 'dim', s.forceDark ? 'forced' : '—'));
       tr.appendChild(el('td', s.noLookup ? 'warn' : 'dim', s.noLookup ? 'off' : 'on'));
       tr.appendChild(el('td', s.autoTranslate ? 'on' : 'dim', s.autoTranslate ? 'always' : '—'));
+      tr.appendChild(el('td', s.noPlayer ? 'warn' : 'dim', s.noPlayer ? 'its own' : '—'));
       tr.appendChild(el('td', s.zoom ? 'on' : 'dim', s.zoom ? s.zoom + '%' : '—'));
       var td = el('td'), b = el('button', 'link', 'Reset');
       b.addEventListener('click', function () { action('resetSite', { arg: k }); flashSaved(); });

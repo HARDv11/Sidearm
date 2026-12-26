@@ -272,7 +272,7 @@ namespace Sidearm
         /// <summary>A new message while you weren't looking at that chat: a side tab, and a quick-reply card if Sidearm is up.</summary>
         void OnRavenNewMessage(RavenStore.Friend f, RavenStore.Msg msg)
         {
-            if (!Visible || ghost) return; // it waits in the side tabs and on the start page until you draw
+            if (!Visible || ghost || asmrOn) return; // it waits in the side tabs and on the start page until you draw
             if (ravenWin != null && ravenWin.Visible && ravenWin.Mode != "peek") return; // the chat is open: its list shows it
             if (S.island) { IslandRaven(f, msg); return; } // 1.0: the island shows it, with a reply box
             ShowRavenPeek(f.key);

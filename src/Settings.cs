@@ -199,6 +199,13 @@ namespace Sidearm
         public int pulseLong { get; set; }         // 1.0: the levels' and the line's length, in % of the screen
         public string pulseMain { get; set; }
         public int pulseSize { get; set; }
+        public bool playerOn { get; set; }         // 1.0: Sidearm's own controls over any page's video (ui/player.js); its look is in "screens"
+        public string playerCover { get; set; }    // 1.0: the shutter: cloth (the look's own), black, blur, pixels
+        public bool playerEven { get; set; }       // 1.0: whispers louder, bangs softer
+        public bool mediaGuard { get; set; }       // 1.0: a tab paused for over half an hour asks before the Play key starts it
+        public bool mediaSmooth { get; set; }      // 1.0: videos fade in and out, and go on from a few seconds earlier
+        public bool lockPause { get; set; }        // 1.0: pause when Windows locks, go on when it unlocks
+        public string pauseHotkey { get; set; }    // 1.0: pause and play from anywhere without drawing the window; empty = none
         public string back10Hotkey { get; set; }   // 1.0: ten seconds back, from anywhere; empty = none
         public bool miniPin { get; set; }          // 1.0: it stays over every other window
         public bool miniSubs { get; set; }         // 1.0: subtitles, the pulse and the arc can come along with any look
@@ -316,6 +323,7 @@ namespace Sidearm
             ytmLook = "shell"; miniLook = "compact"; miniPlaces = ""; miniPin = true;
             miniForm = "sleeve"; miniWax = "tint"; miniShow = "hover"; miniSide = "auto"; miniDisc = 187; miniEdge = true;
             pillForm = "caps"; pillTone = "cover"; pillSeek = "bg"; pillEnd = PillStyle.End0; pillMain = PillStyle.Main0; pillMore = PillStyle.More0; pillNext = true; pillSize = 100; back10Hotkey = "";
+            playerOn = true; playerCover = "cloth"; playerEven = false; mediaGuard = true; mediaSmooth = true; lockPause = true; pauseHotkey = "";
             subsForm = "col"; subsTone = "sh"; subsInk = "white"; subsFont = "bitter"; subsAlign = "center"; subsRows = 5; subsFill = true; subsGap = "dots"; subsHit = "me"; subsMain = PillStyle.SubsMain0; subsSize = 100;
             cmpForm = "tile"; cmpTone = "cover"; cmpPaper = "cream"; cmpBody = "tint"; cmpRing = "seek"; cmpFace = 6; cmpTurn = true; cmpMain = PillStyle.CmpMain0; cmpCube = PillStyle.Cube0; cmpW = 23; cmpH = 8.6; cmpSize = 100;
             markForm = "spine"; markTone = "cover"; markPeek = "tips"; markPaper = "mix"; markSay = "ten"; markMain = PillStyle.CmpMain0; markNotes = PillStyle.Notes0; markSize = 100;
@@ -580,6 +588,7 @@ namespace Sidearm
             pa = s.earMain; pb = s.earMore; PillStyle.Fix(ref pa, ref pb, PillStyle.SlimMore); s.earMain = pa; s.earMore = pb; s.earKeys = PillStyle.Clean(s.earKeys, PillStyle.EarKeys, 2);
             s.stripSize = s.stripSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.stripSize)); s.earSize = s.earSize == 0 ? 100 : Math.Max(60, Math.Min(160, s.earSize)); s.stripWide = s.stripWide == 0 ? 25 : Math.Max(19, Math.Min(60, s.stripWide));
             if (s.back10Hotkey == null) s.back10Hotkey = "";
+            if (s.pauseHotkey == null) s.pauseHotkey = ""; if (Array.IndexOf(PlayerCovers, s.playerCover) < 0) s.playerCover = "cloth";
             if (s.miniPlaces == null || s.miniPlaces.Length > 400) s.miniPlaces = "";
             if (Array.IndexOf(IslandAnims, s.islandAnimRaven) < 0) s.islandAnimRaven = "seal";
             if (Array.IndexOf(IslandAnims, s.islandAnimShot) < 0) s.islandAnimShot = "shell";
@@ -732,6 +741,8 @@ namespace Sidearm
         /// <summary>To try something on without keeping it.</summary>
         internal Settings Copy() { return (Settings)MemberwiseClone(); }
 
+        internal static readonly string[] PlayerCovers = { "cloth", "black", "blur", "pixels" };
+
         /// <summary>Sets one setting by name from a value that came from JSON (the settings page).</summary>
         public bool Set(string name, object value)
         {
@@ -762,7 +773,8 @@ namespace Sidearm
                 if (name == "miniForm" && Array.IndexOf(MiniPaint.Forms, (string)v) < 0 || name == "miniWax" && Array.IndexOf(MiniPaint.Waxes, (string)v) < 0) return false;
                 if (name == "pillForm" && Array.IndexOf(PillStyle.Forms, (string)v) < 0 || name == "pillTone" && Array.IndexOf(PillStyle.Tones, (string)v) < 0 || name == "pillSeek" && Array.IndexOf(PillStyle.Seeks, (string)v) < 0) return false;
                 for (int i = 0; i < Picks.Length; i += 2) if ((string)Picks[i] == name && Array.IndexOf((string[])Picks[i + 1], (string)v) < 0) return false;
-                if ((name == "back10Hotkey" || name == "arcHotkey") && (string)v != "") { uint hm, hk; if (!Native.ParseHotkey((string)v, out hm, out hk)) return false; }
+                if (name == "playerCover" && Array.IndexOf(PlayerCovers, (string)v) < 0) return false;
+                if ((name == "back10Hotkey" || name == "arcHotkey" || name == "pauseHotkey") && (string)v != "") { uint hm, hk; if (!Native.ParseHotkey((string)v, out hm, out hk)) return false; }
                 if (name.StartsWith("islandAnim", StringComparison.Ordinal) && Array.IndexOf(IslandAnims, (string)v) < 0) return false;
                 if (name == "islandAnim" && (string)v != "morph" && (string)v != "holster") return false;
                 if (name == "blocker" && (string)v != "sidearm" && (string)v != "ublock") return false;

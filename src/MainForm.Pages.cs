@@ -269,6 +269,8 @@ namespace Sidearm
                 gestures = S.gestures ? S.GestureMap() : null,
                 myGestures = S.gestures ? MyGesturesForPages() : null,
                 joy = JoyCfg(),
+                player = PlayerCfg(),
+                media = MediaCfg(),
                 selColor = S.selectColor ?? "",
                 ravenTitle = RavenTitle,
                 dict = Lang.Code == "en" ? null : Lang.Page,
@@ -277,7 +279,7 @@ namespace Sidearm
                 fog = Sites.Where(x => x.autoFog),
                 noLookup = Sites.Where(x => x.noLookup)
             });
-            return injectJs.Replace("/*SIDEARM_CFG*/{}", cfg).Replace("/*SIDEARM_SHAPES*/", shapesJs).Replace("/*SIDEARM_YTM*/", ytmJs);
+            return injectJs.Replace("/*SIDEARM_CFG*/{}", cfg).Replace("/*SIDEARM_SHAPES*/", shapesJs).Replace("/*SIDEARM_YTM*/", ytmJs).Replace("/*SIDEARM_PLAYER*/", playerJs);
         }
 
         /// <summary>0.9.5: the joystick's settings for the pages.</summary>
@@ -306,7 +308,7 @@ namespace Sidearm
                     t.InjectId = await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
                     var site = Sites.Get(t.PageHost);
                     PostToContent(t, new { t = "cfg", lookup = S.lookup && !site.noLookup, siteOff = S.lookup && site.noLookup, dbl = S.lookupOnDoubleClick, gestures = S.gestures ? S.GestureMap() : null,
-                        myGestures = S.gestures ? MyGesturesForPages() : null, joy = JoyCfg(), selColor = S.selectColor ?? "" });
+                        myGestures = S.gestures ? MyGesturesForPages() : null, joy = JoyCfg(), selColor = S.selectColor ?? "", media = MediaCfg() });
                 }
                 catch (Exception ex) { Log.Error("Refresh injection", ex); }
             }
@@ -491,7 +493,7 @@ namespace Sidearm
             {
                 var ss = Sites.Get(key);
                 double z; zoomBySite.TryGetValue(key, out z);
-                sites[key] = new { ss.allowAds, ss.autoFog, ss.forceDark, ss.noLookup, ss.autoTranslate, zoom = z };
+                sites[key] = new { ss.allowAds, ss.autoFog, ss.forceDark, ss.noLookup, ss.autoTranslate, ss.noPlayer, zoom = z };
             }
             return new
             {
@@ -622,7 +624,8 @@ namespace Sidearm
                     break;
                 case "screens": case "motion": case "island": case "islandAnim": case "islandAnimRaven": case "islandAnimShot": case "islandAnimDownload": case "islandAnimCopied": case "islandAnimTimer":
                     SendInit(); // the strip saves it, and the open start pages and settings follow (look.js)
-                    if (key == "motion") { PushYtm(); foreach (var w in Minis()) { w.Motion = MotionLevel; w.Apply(); } }
+                    if (key == "screens") { RefreshInjection(); PushPlayer(); }
+                    if (key == "motion") { PushPlayer(); PushYtm(); foreach (var w in Minis()) { w.Motion = MotionLevel; w.Apply(); } }
                     break;
                 case "ytmLook":
                     foreach (var y in EveryTab.Where(IsYtm)) { y.ZoomHost = null; ApplySiteZoom(y); }
@@ -659,6 +662,12 @@ namespace Sidearm
                     if (mini != null && mini.Model.Steps) { mini.SetPill(S.Style(mini.Model.Look)); if (WantThumbs) LoadThumbs(); }
                     break;
                 case "arcHotkey": RegisterArc(); break;
+                case "playerOn": case "playerCover": case "playerEven": RefreshInjection(); PushPlayer(); break;
+                case "mediaGuard": case "mediaSmooth": RefreshInjection(); break;
+                case "pauseHotkey":
+                    RegisterPauseKey();
+                    if (S.pauseHotkey.Length > 0 && NowPlaying != null && !pauseKeyOk) Toast(S.pauseHotkey + " is taken by another app", null, null);
+                    break;
                 case "back10Hotkey":
                     RegisterBack10();
                     if (S.back10Hotkey.Length > 0 && NowPlaying != null && !back10Ok) Toast(S.back10Hotkey + " is taken by another app", null, null);

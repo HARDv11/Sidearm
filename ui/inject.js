@@ -255,9 +255,11 @@
     else if (m.t === 'media-cmd') { if (!YTM || !YTM.cmd(m.a, m.v)) mediaCmd(m.a, m.v); }
     else if (m.t === 'ytm') { if (YTM) YTM.cfg(m); }
     else if (m.t === 'player') { if (PLAYER) { if ('motion' in m) PLAYER.motion(m.motion); if (m.cfg) PLAYER.set(m.cfg); if ('cover' in m) PLAYER.cover(m.cover === 'flip' ? null : m.cover); } }
+    else if (m.t === 'duck') { duckK = Math.max(0.05, Math.min(2, +m.k || 1)); loud(mainMedia()); }
     else if (m.t === 'ytm-tr') { if (YTM) YTM.tr(m.id, m.texts); }
     else if (m.t === 'cfg') {
       CFG.lookup = !!m.lookup && !OURS; SITE_OFF = !!m.siteOff && !OURS; CFG.dbl = !!m.dbl;
+      if (m.media) CFG.media = m.media;
       if ('gestures' in m) GEST = m.gestures || null;
       if ('myGestures' in m) MINE = m.myGestures || [];
       if ('joy' in m) CFG.joy = m.joy;
@@ -1708,13 +1710,14 @@
   // video element's state. The shell keeps one "now playing" for the island and the mini-player, and may send
   // back play/pause, next, previous and seek. Nothing runs while nothing plays: no timers, only media events.
 
-  var mediaHandlers = {};
+  var mediaHandlers = {}, origSet = null;
   try {
     var ms0 = navigator.mediaSession;
     if (ms0 && ms0.setActionHandler) {
-      var origSet = ms0.setActionHandler.bind(ms0);
+      origSet = ms0.setActionHandler.bind(ms0);
       // the site's own next/previous buttons, so the island's skip does what the site's would
-      ms0.setActionHandler = function (action, fn) { mediaHandlers[action] = fn || null; return origSet(action, fn); };
+      // (and Play on the keyboard goes through keyPlay, below)
+      ms0.setActionHandler = function (action, fn) { mediaHandlers[action] = fn || null; return origSet(action, action === 'play' && fn ? keyPlay : fn); };
     }
   } catch (e) {}
 
@@ -1778,7 +1781,7 @@
       title: clip(md && md.title || (el ? document.title : ''), 200),
       artist: clip(md && md.artist, 120), album: clip(md && md.album, 120), art: mediaArt(md),
       wait: playing && mediaStuck, video: !!(el && el.tagName === 'VIDEO'), pos: el ? Math.round(el.currentTime * 10) / 10 : 0, dur: dur,
-      rate: el ? el.playbackRate : 1, vol: YTM ? YTM.vol() : el ? Math.round((el.muted ? 0 : el.volume) * 100) : -1, next: !!(mediaHandlers.nexttrack || document.querySelector('.ytp-next-button')),
+      rate: el ? el.playbackRate : 1, vol: YTM ? YTM.vol() : el ? Math.round((el.muted ? 0 : siteVol(el)) * 100) : -1, next: !!(mediaHandlers.nexttrack || document.querySelector('.ytp-next-button')),
       prev: !!mediaHandlers.previoustrack
     };
   }
@@ -1806,7 +1809,7 @@
       if (!t || t.tagName !== 'VIDEO' && t.tagName !== 'AUDIO') return;
       mediaReport(ev === 'play' || ev === 'pause' || ev === 'seeked');
       if (t !== mainMedia()) return;
-      if (ev === 'pause') { pausedAt = Date.now(); clearTimeout(stuckTimer); mediaStuck = false; }
+      if (ev === 'pause') { pausedAt = Date.now(); if (!mediaHandlers.play && origSet) try { origSet('play', keyPlay); } catch (e2) {} clearTimeout(stuckTimer); mediaStuck = false; }
       else if (ev === 'play') { if (pausedAt && Date.now() - pausedAt > 60000) sleptLong = true; nudges = 0; mediaCheck(t, 900); }
     }, true);
   });
@@ -1817,14 +1820,63 @@
   }, true);
   window.addEventListener('pagehide', function () { if (mediaLast) post({ t: 'media', gone: true }); });
 
+  // ── 1.0: a softer play and pause ──
+  // How loud the element should be is the site's volume × how far ASMR stepped aside for the game × the fade. The site's own
+  // number (base) is kept apart, reported as the volume and put back, so nothing of this ever sticks.
+  var loudEl = null, base = -1, duckK = 1, fadeK = 1, ownVol = -1, fadeTimer = 0;
+  function loud(el) {
+    if (loudEl !== el) { if (loudEl && base >= 0) loudEl.volume = base; loudEl = el; base = -1; }
+    if (!el) return;
+    var k = duckK * fadeK;
+    if (PLAYER && PLAYER.gain(el, k)) k = 1; // the player's own gain does it, without touching the site's volume
+    if (base < 0) { if (k === 1) return; base = el.volume; }
+    ownVol = Math.min(1, base * k); el.volume = ownVol; if (k === 1) base = -1;
+  }
+  function siteVol(el) { return el === loudEl && base >= 0 ? base : el.volume; }
+  function setSiteVol(el, v) { if (el === loudEl && base >= 0) { base = v; loud(el); } else el.volume = v; }
+  document.addEventListener('volumechange', function (e) { // you (or the site) moved the slider meanwhile: that's the new number
+    var el = e.target; if (el !== loudEl || base < 0 || Math.abs(el.volume - ownVol) < 0.006) return;
+    base = Math.min(1, el.volume / Math.max(0.05, Math.min(1, duckK * fadeK)));
+  }, true);
+  window.addEventListener('pagehide', function () { duckK = fadeK = 1; loud(loudEl); });
+  function fade(el, from, to, ms, done) {
+    clearInterval(fadeTimer); var t0 = Date.now();
+    function step() { var p = Math.min(1, (Date.now() - t0) / ms); fadeK = from + (to - from) * p; loud(el); if (p === 1) { clearInterval(fadeTimer); if (done) done(); } }
+    fadeTimer = setInterval(step, 30); step();
+  }
+  /** After a pause a video goes on from a little earlier, the more the longer it stood: 3 s after five seconds, 10 s after half an hour. */
+  function mediaBack(sec) { return sec < 5 ? 0 : Math.min(10, Math.round(3 + 7 * Math.log(sec / 5) / Math.log(360))); }
+  /** Not for music (a song goes on where it stopped), live streams and clips. */
+  function smooth(el) { return !!(CFG.media && CFG.media.smooth && el && el.tagName === 'VIDEO' && !YTM && isFinite(el.duration) && el.duration > 60); }
+  function mediaPlay(el, site) {
+    if (smooth(el) && el.paused) {
+      var back = pausedAt ? mediaBack((Date.now() - pausedAt) / 1000) : 0;
+      if (back && el.currentTime < el.duration - 1) el.currentTime = Math.max(0, el.currentTime - back);
+      fade(el, 0, 1, 600);
+    } else if (fadeK !== 1) { clearInterval(fadeTimer); fadeK = 1; loud(el); }
+    if (site) site({ action: 'play' }); else { var p = el.play(); if (p && p.catch) p.catch(function () { clearInterval(fadeTimer); fadeK = 1; loud(el); }); }
+  }
+  function mediaPause(el) { if (!smooth(el) || el.paused) { el.pause(); return; } fade(el, fadeK, 0, 220, function () { el.pause(); fadeK = 1; loud(el); }); }
+  /** Play on the keyboard. A video that stood for half an hour isn't what you meant: it asks first, and the second press within
+      four seconds is a yes (Knight, November). The clock is read when the key comes, so nothing runs meanwhile. */
+  var staleAsked = 0;
+  function keyPlay() {
+    var el = mediaEl, site = mediaHandlers.play;
+    if (!el || !el.paused) { if (site) site({ action: 'play' }); return; }
+    if (CFG.media && CFG.media.guard && pausedAt && Date.now() - pausedAt > 18e5 && Date.now() - staleAsked > 4000) {
+      staleAsked = Date.now(); var st = mediaState() || {}; post({ t: 'media-stale', title: st.title || '', mins: Math.round((Date.now() - pausedAt) / 6e4) }); return;
+    }
+    staleAsked = 0; mediaPlay(el, site); setTimeout(function () { mediaReport(true); }, 120);
+  }
+
   function mediaCmd(a, v) {
     var el = mainMedia() || mediaEl;
     try {
       if (a === 'toggle') {
         if (!el) { var h = mediaHandlers.play || mediaHandlers.pause; if (h) h({ action: 'play' }); }
-        else if (el.paused) el.play(); else el.pause();
-      } else if (a === 'play' && el) el.play();
-      else if (a === 'pause' && el) el.pause();
+        else if (el.paused) mediaPlay(el); else mediaPause(el);
+      } else if (a === 'play' && el) { if (el.paused) mediaPlay(el); }
+      else if (a === 'pause' && el) mediaPause(el);
       else if (a === 'next' || a === 'prev') {
         var fn = mediaHandlers[a === 'next' ? 'nexttrack' : 'previoustrack'];
         if (fn) fn({ action: a === 'next' ? 'nexttrack' : 'previoustrack' });
@@ -1839,7 +1891,7 @@
           else if (el) el.currentTime = 0;
         }
       } else if (a === 'seek' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, Math.min(v, el.duration || v));
-      else if (a === 'volume' && el && typeof v === 'number' && isFinite(v)) { el.volume = Math.max(0, Math.min(1, v / 100)); if (v > 0) el.muted = false; }
+      else if (a === 'volume' && el && typeof v === 'number' && isFinite(v)) { v = Math.max(0, Math.min(100, v)); setSiteVol(el, v / 100); if (v > 0) el.muted = false; }
       else if (a === 'skip' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, el.currentTime + v);
     } catch (e) {}
     setTimeout(function () { mediaReport(true); }, 120);

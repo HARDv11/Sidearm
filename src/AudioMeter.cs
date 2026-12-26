@@ -7,7 +7,7 @@ namespace Sidearm
     /// <summary>
     /// 1.0: how loud Sidearm's own sound is right now, asked from Windows (Core Audio's per-app meters), so the pulse and the
     /// island's bars keep time while Sidearm is holstered: a hidden page's own timers slow to one a second. Only sessions
-    /// of the given processes count, never the game's. No web view, no recording: it reads one number.
+    /// of the given processes count: Sidearm's own, or (AsmrMix) the game's. No web view, no recording: it reads one number.
     /// </summary>
     internal sealed class AudioMeter : IDisposable
     {
@@ -23,20 +23,23 @@ namespace Sidearm
         /// <summary>One reading serves every window that asks within a few milliseconds.</summary>
         public double Level() { var now = DateTime.UtcNow; if ((now - readAt).TotalMilliseconds > 20) { level = Read(); readAt = now; } return level; }
 
+        /// <summary>1.0: the plain peak, 0-1, for the mix with the game (AsmrMix does its own evening out); 0 when Windows can't say.</summary>
+        public double Peak() { return Read(true); }
+
         /// <summary>0-1, evened out so quiet music moves as much as loud; -1 when Windows can't say.</summary>
-        double Read()
+        double Read(bool plain = false)
         {
-            if (broken) return -1;
+            if (broken) return plain ? 0 : -1;
             try
             {
                 var now = DateTime.UtcNow;
                 if (now >= lookAt) { Look(); lookAt = now.AddSeconds(meters.Count > 0 ? 6 : 2); } // devices and sessions come and go
-                if (meters.Count == 0) return -1;
+                if (meters.Count == 0) return plain ? 0 : -1;
                 float max = 0;
                 foreach (var m in meters) { float v; if (m.GetPeakValue(out v) != 0) { lookAt = DateTime.MinValue; continue; } if (v > max) max = v; }
-                return Shape(max, ref top, ref slow);
+                return plain ? max : Shape(max, ref top, ref slow);
             }
-            catch (Exception ex) { broken = true; Log.Info("Sound level: Windows' meter isn't available: " + ex.Message); return -1; }
+            catch (Exception ex) { broken = true; Log.Info("Sound level: Windows' meter isn't available: " + ex.Message); return plain ? 0 : -1; }
         }
 
         /// <summary>The peak against the loudest of late, with what stands out from the average (the beat) pushed forward.</summary>

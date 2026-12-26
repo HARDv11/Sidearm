@@ -94,6 +94,7 @@ namespace Sidearm
             catch (Exception ex) { Log.Error("shapes.js", ex); }
             try { ytmJs = File.ReadAllText(Path.Combine(Program.UiDir, "ytm.js")).Replace("/*SIDEARM_YTM_ROOMS*/", File.ReadAllText(Path.Combine(Program.UiDir, "ytm-rooms.js"))).Replace("/*SIDEARM_YTM_SHELL*/", File.ReadAllText(Path.Combine(Program.UiDir, "ytm-shell.js"))); } // 1.0: YouTube Music's looks
             catch (Exception ex) { Log.Error("ytm.js", ex); }
+            ReadPlayerScript();
             try { injectJs = File.ReadAllText(Path.Combine(Program.UiDir, "inject.js")); }
             catch (Exception ex) { Log.Error("Could not read ui\\inject.js", ex); }
         }
@@ -176,7 +177,8 @@ namespace Sidearm
             ApplyAccentFrame();
             RegisterHotkey();
             RegisterQuickHotkey();
-            back10Held = ""; RegisterBack10(); arcHeld = ""; RegisterArc();
+            back10Held = ""; RegisterBack10(); arcHeld = ""; RegisterArc(); pauseKeyHeld = ""; RegisterPauseKey();
+            HookSessionLock(); AsmrStart();
             if (S.opacity < 1) Opacity = S.opacity;
         }
 
@@ -186,6 +188,7 @@ namespace Sidearm
             Native.UnregisterHotKey(Handle, GhostHotkeyId);
             Native.UnregisterHotKey(Handle, QuickHotkeyId);
             Native.UnregisterHotKey(Handle, Back10HotkeyId);
+            Native.UnregisterHotKey(Handle, PauseHotkeyId);
             base.OnHandleDestroyed(e);
         }
 
@@ -844,6 +847,8 @@ namespace Sidearm
                         else if (name == "notes") OpenNotesPage();
                         else if (name == "keys") OpenKeysPage();
                         else if (name == "cards") OpenCardsPage();
+                        else if (name == "asmr") OpenAsmrPage();
+                        else if (name == "playerBack") PlayerBack();
                         else if (name == "unmute") SetMuted(glance ?? active, false);
                         else if (name == "translate") ToggleTranslate(active);
                         else if (name == "ghost") ToggleGhost();
@@ -1094,6 +1099,7 @@ namespace Sidearm
                     else if (m.WParam.ToInt32() == QuickHotkeyId) SummonQuick();
                     else if (m.WParam.ToInt32() == Back10HotkeyId) SkipBack();
                     else if (m.WParam.ToInt32() == ArcHotkeyId) OpenArc();
+                    else if (m.WParam.ToInt32() == PauseHotkeyId) TogglePlayback();
                     return;
                 case Native.WM_NCHITTEST:
                     base.WndProc(ref m);
@@ -1228,7 +1234,7 @@ namespace Sidearm
                 ContextMenuStrip = BuildTrayMenu(),
                 Visible = true
             };
-            tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Draw(); };
+            tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Draw(); else if (e.Button == MouseButtons.Middle) TogglePlayback(); };
         }
 
         /// <summary>The tray menu, in the interface language (rebuilt when the language changes).</summary>
@@ -1346,6 +1352,7 @@ namespace Sidearm
             quitting = true;
             try
             {
+                StopAsmr();
                 if (Visible) SaveBounds();
                 S.Save();
                 SaveSession();

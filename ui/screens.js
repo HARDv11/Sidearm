@@ -32,7 +32,7 @@
     cards: { name: 'Raven’s cards', usual: { alpha: 'album', medieval: 'album', military: 'table' }, looks: [
       ['album', 'Album', 'A binder with pockets, cards by their number'], ['table', 'Card table', 'A deck for each friend, unread letters in your hand']] },
     // no page of its own: it lies over the video on any site (player.js), and the shell passes the pick on
-    player: { name: 'Video player', usual: { alpha: 'clean', medieval: 'scroll', military: 'hud' }, looks: [
+    player: { name: 'Video player', over: true, usual: { alpha: 'clean', medieval: 'scroll', military: 'hud' }, looks: [
       ['clean', 'Clean', 'One line over the picture, chapters on it'], ['deck', 'Control desk', 'Knobs and a wheel to wind by; a steel roller for a shutter'],
       ['hall', 'Movie theater', 'The page goes dark around the video; a red curtain'], ['hud', 'HUD', 'A ruler for the time, tapes for speed and volume; blast doors'],
       ['scroll', 'Scroll', 'Parchment, a wax seal, a quill on the line; a banner']] },

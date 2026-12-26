@@ -20,7 +20,7 @@ function videoPlayer() {
   var cfg = { on: true, look: '', cover: 'cloth', even: false, off: [], asmr: false }, motion = CFG.motion || 'full';
   var video = null, box = null, kind = '', host = null, root = null, w = null, view = null, pop = null, siteCss = null;
   var P = null, scrub = null, idle = 0, raf = 0, seekAt = 0, chaps = null, chapsFor = '', drop = 0, hidden = false, soundOnly = false, tiny = null, tinyTimer = 0, dead = false;
-  var au = null, boost = 1, own = 0, last = 1.25, glow = null, held = false, native = false;
+  var au = null, boost = 1, aside = 1, own = 0, last = 1.25, glow = null, held = false, native = false;
 
   function take(c) { for (var k in cfg) if (c && typeof c[k] === typeof cfg[k]) cfg[k] = c[k]; }
   take(CFG.player);
@@ -82,15 +82,15 @@ function videoPlayer() {
     } catch (e) { return null; }
   }
   /** Whispers louder, bangs softer: 6:1 above -42 dB, with what that takes off given back. */
-  function evenOut() { if (!au) return; var n = au.even, on = cfg.even; n.threshold.value = on ? -42 : 0; n.knee.value = on ? 12 : 0; n.ratio.value = on ? 6 : 1; n.attack.value = 0.004; n.release.value = 0.25; au.gain.gain.value = boost * (on ? 1.8 : 1); }
-  function vol() { return video.muted ? 0 : boost > 1 ? Math.round(boost * 100) : Math.round((yt() ? yt().getVolume() / 100 : video.volume) * 100); }
+  function evenOut() { if (!au) return; var n = au.even, on = cfg.even; n.threshold.value = on ? -42 : 0; n.knee.value = on ? 12 : 0; n.ratio.value = on ? 6 : 1; n.attack.value = 0.004; n.release.value = 0.25; au.gain.gain.value = boost * (on ? 1.8 : 1) * aside; }
+  function vol() { return video.muted ? 0 : boost > 1 ? Math.round(boost * 100) : Math.round((yt() ? yt().getVolume() / 100 : siteVol(video)) * 100); }
   function setVol(v, quiet) {
     v = clamp(Math.round(v), 0, 300);
     if (Math.abs(v - 100) < 5) v = 100;
     if (v > 100 && !graph()) { v = 100; note(L('This site’s sound can’t go over 100 %')); quiet = true; }
     own = Date.now(); boost = Math.max(1, v / 100); if (au) evenOut();
     var p = yt(), x = Math.min(100, v); if (p) { p.setVolume(x); if (v) p.unMute(); }
-    video.volume = x / 100; video.muted = v === 0;
+    setSiteVol(video, x / 100); video.muted = v === 0;
     if (!quiet) note(v + ' %'); draw();
   }
   // the slider: 0–100 % on its first 60 %, the rest up to 300 %
@@ -380,7 +380,7 @@ function videoPlayer() {
     var v = video; hidden = false; soundOnly = false; v.style.visibility = ''; if (native) v.controls = true;
     if (ro) ro.disconnect(); box.removeEventListener('pointermove', wake); clearInterval(tinyTimer); clearTimeout(idle); shut();
     video = null; w = null; if (glow) { clearInterval(glow.timer); glow.remove(); glow = null; }
-    if (siteCss) siteCss.remove(); siteCss = null; if (host) host.remove(); host = root = box = null; if (au && boost > 1) { boost = 1; evenOut(); }
+    if (siteCss) siteCss.remove(); siteCss = null; if (host) host.remove(); host = root = box = null; if (au && (boost > 1 || aside !== 1)) { boost = aside = 1; evenOut(); }
   }
   function guard(f) { return function (e) { if (dead) return; try { f(e); } catch (x) { dead = true; try { leave(); } catch (y) {} post({ t: 'player-err', e: clip(x && (x.stack || x), 400) }); } }; } // never leave a page without its buttons
   ['play', 'playing', 'pause', 'loadedmetadata', 'seeked', 'ratechange', 'volumechange', 'timeupdate', 'ended'].forEach(function (ev) {
@@ -411,6 +411,8 @@ function videoPlayer() {
 
   return {
     set: function (c) { take(c); if (!cfg.on || cfg.off.indexOf(SITE) >= 0) { leave(); return; } if (video) { evenOut(); build(); } else { var v = mainMedia(); if (v && v.tagName === 'VIDEO') enter(v); } },
+    /** The page script fades and steps aside through the player's gain once there is one; it's never made for that alone. */
+    gain: function (el, k) { if (!au || au.of !== el || !video) return false; aside = k; evenOut(); return true; },
     theme: function () { if (host) { colors(); build(); } }, motion: function (m) { motion = m; if (w) w.dataset.motion = m; },
     cover: function (on) { if (video) cover(on == null ? !hidden : !!on); }, get covered() { return hidden; }, get video() { return video; }
   };

@@ -43,6 +43,7 @@ namespace Sidearm
         public int TrBatches;
         public bool HasVideo;             // the page played a video (offers Pop out)
         public MediaInfo Media;           // 1.0: what it plays (now-playing model), null when nothing
+        public bool Station, Stay, Silent, LoudAnyway; // 1.0, ASMR: made by the station; never sleeps; silenced by ASMR mode; you gave its sound back meanwhile
         public DateTime LastCrash = DateTime.MinValue; // 0.9.8: when its page last crashed
 
         public bool IsNewTab { get { return Url == null || Url.StartsWith(MainForm.NewTabUrl, StringComparison.OrdinalIgnoreCase); } }
@@ -226,6 +227,7 @@ namespace Sidearm
             tabs.Remove(tab);
             tab.Closed = true;
             DisposeView(tab);
+            if (tab == asmrTab) LostAsmrTab();
         }
 
         void Remember(Tab tab)
@@ -282,11 +284,11 @@ namespace Sidearm
         /// <summary>
         /// 0.9.8: a page you can hear (music, a video, a stream) is never put to sleep, unloaded or recycled,
         /// and keeps the normal memory level, so background music doesn't stutter or stop when Sidearm is holstered.
-        /// A muted tab doesn't count: nobody is listening to it.
+        /// A muted tab doesn't count: nobody is listening to it. 1.0: ASMR mode's tab (Stay) is kept even while it's paused.
         /// </summary>
         static bool KeepAwake(Tab tab)
         {
-            return tab != null && !tab.Closed && (tab.Audible && !tab.Muted || tab.Waking);
+            return tab != null && !tab.Closed && (tab.Audible && !tab.Muted && !tab.Silent || tab.Waking || tab.Stay);
         }
 
         static void StopSuspendTimer(Tab tab)
@@ -658,7 +660,7 @@ namespace Sidearm
             // alone isn't enough: a site could put our page in a frame, and the answers go to the tab's top page.
             if (t == "raven-open" || t.StartsWith("home-", StringComparison.Ordinal) || t.StartsWith("notes-", StringComparison.Ordinal) || t.StartsWith("pins-", StringComparison.Ordinal) || t.StartsWith("drawings-", StringComparison.Ordinal))
             {
-                if ((IsStartPage(e.Source) || IsNotesPage(e.Source) && NotesPageMay(t) || t == "home-screens-set" && IsDrawPage(e.Source) || IsKeysPage(e.Source) && KeysPageMay(t, m) || IsCardsPage(e.Source) && CardsPageMay(t, m)) && IsOwnTop(tab, t)) OnHomeMessage(tab, m);
+                if ((IsStartPage(e.Source) || IsNotesPage(e.Source) && NotesPageMay(t) || t == "home-screens-set" && (IsDrawPage(e.Source) || IsAsmrPage(e.Source)) || IsKeysPage(e.Source) && KeysPageMay(t, m) || IsCardsPage(e.Source) && CardsPageMay(t, m)) && IsOwnTop(tab, t)) OnHomeMessage(tab, m);
                 return;
             }
             // our own settings page may change settings; web pages never can
@@ -677,6 +679,12 @@ namespace Sidearm
             if (t.StartsWith("cards-", StringComparison.Ordinal))
             {
                 if (IsCardsPage(e.Source) && IsOwnTop(tab, t)) OnCardsMessage(tab, m);
+                return;
+            }
+            // 1.0: the ASMR station's own page; its videos play elsewhere
+            if (t.StartsWith("asmr-", StringComparison.Ordinal))
+            {
+                if (IsAsmrPage(e.Source) && IsOwnTop(tab, t)) OnAsmrPage(tab, m);
                 return;
             }
             // everything below comes from the page script (inject.js), which signs with the key. Two exceptions: the
@@ -698,6 +706,9 @@ namespace Sidearm
             // any tab, even in the background, may ask for its hiding rules or report a result
             if (t == "cosmetic") { OnCosmeticRequest(tab, m); return; }
             if (t == "media") { OnMediaMessage(tab, m); return; } // 1.0: background tabs are the ones that play music
+            if (t == "media-stale") { OnMediaStale(tab, m); return; }
+            if (t.StartsWith("player-", StringComparison.Ordinal)) { OnPlayerMessage(tab, t, m); return; } // 1.0: ui/player.js
+            if (t == "asmr") { OnAsmrMessage(tab, m); return; }
             if (t == "mini") { if (IsYtm(tab)) SetMini(Json.Bool(m, "on")); return; }
             if (t.StartsWith("ytm-", StringComparison.Ordinal)) { OnYtmMessage(tab, t, m); return; } // 1.0: ui/ytm.js
             if (t == "yt-ad")
@@ -1083,7 +1094,7 @@ namespace Sidearm
                 loading = t.Loading,
                 active = t == active,
                 audible = t.Audible,
-                muted = t.Muted,
+                muted = t.Muted || Silenced(t),
                 asleep = t.View == null || (t.View.CoreWebView2 != null && t.View.CoreWebView2.IsSuspended)
             }).ToList();
             bool back = false, forward = false;

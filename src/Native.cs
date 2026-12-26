@@ -268,6 +268,22 @@ namespace Sidearm
             }
         }
 
+        // ── 1.0: which window came to the front, told by Windows (nothing is asked in a loop, nothing goes into another program) ──
+        public delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint thread, uint time);
+        [DllImport("user32.dll")] public static extern IntPtr SetWinEventHook(uint from, uint to, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);
+        [DllImport("user32.dll")] public static extern bool UnhookWinEvent(IntPtr hook);
+        public const uint EVENT_SYSTEM_FOREGROUND = 3, WINEVENT_OUTOFCONTEXT = 0;
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hwnd, System.Text.StringBuilder s, int max);
+        public static string WindowText(IntPtr hwnd) { var s = new System.Text.StringBuilder(200); GetWindowText(hwnd, s, 200); return s.ToString(); }
+
+        /// <summary>The window fills its whole screen, taskbar included: a game, or something like one.</summary>
+        public static bool CoversScreen(IntPtr hwnd)
+        {
+            WRECT r; if (!IsWindowVisible(hwnd) || !GetWindowRect(hwnd, out r)) return false;
+            var b = System.Windows.Forms.Screen.FromHandle(hwnd).Bounds;
+            return r.l <= b.Left && r.t <= b.Top && r.r >= b.Right && r.b >= b.Bottom;
+        }
+
         public static int ForegroundProcessId()
         {
             uint pid;
