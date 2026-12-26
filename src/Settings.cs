@@ -41,6 +41,7 @@ namespace Sidearm
         public bool lookupOnDoubleClick { get; set; }
         public string claudeOpenIn { get; set; }
         public string theme { get; set; }          // dark, light or system
+        public string screens { get; set; }        // 1.0: looks picked for Sidearm's screens, "settings:lock,raven:radar"; what isn't here follows the theme (ui/screens.js)
         public string motion { get; set; }         // 1.0: auto (Windows' animation effects), full, calm or off
         public bool sounds { get; set; }           // 1.0: interface sounds; timers ring regardless
         public int soundVolume { get; set; }       // 1.0: 0-100, 60 = the timer chime's old loudness
@@ -215,6 +216,8 @@ namespace Sidearm
         public string accent2 { get; set; }        // second gradient color, "" = none
         public int tint { get; set; }              // 0-100: how much the strip takes the color
         public int tone { get; set; }              // 1.0, 0-100: how much the pages, cards and lines take the main color (Workshop → Color)
+        public string paper { get; set; }          // 1.0: the pages' own color for `tone`, '' = the main color
+        public int wash { get; set; }              // 1.0, 0-100: how strong the gradient of both colors is over the start page
         public int grain { get; set; }             // 0-100
         public string language { get; set; }       // en or uk: Sidearm's own menus and pages
         public bool spareTab { get; set; }         // keep one tab engine ready while drawn
@@ -304,7 +307,7 @@ namespace Sidearm
             lookupOnDoubleClick = true;
             claudeOpenIn = "app"; // app = Claude desktop app, tab = a Sidearm tab, browser = your default browser
             theme = "dark";
-            motion = "auto"; sounds = true; soundVolume = 60; island = true; islandAnim = "morph";
+            screens = ""; motion = "auto"; sounds = true; soundVolume = 60; island = true; islandAnim = "morph";
             shForm = "cover"; shBack = "cover"; shShape = "round"; shSide = "words"; shInk = "dark"; shPaper = "cream"; shDisc = "peek"; shVinyl = "tint"; shSeek = "line"; shHide = true; shSize = 100; shKeys = ShKeys0;
             kinoForm = "hall"; kinoScr = "film"; kinoSub = true; kinoVelvet = "wine"; kinoGap = "curtain"; kinoLight = true;
             aimForm = "scope"; aimSee = "field"; aimRet = "mil"; aimRcol = "red"; aimRad = "green"; aimGls = "day"; aimGap = "shot"; aimSub = true; aimSway = true; aimAwn = "red";
@@ -327,7 +330,7 @@ namespace Sidearm
             sendTo = "auto"; browserPath = "";
             aiProvider = "claude";
             translateTo = "uk"; autoTranslate = "offer"; neverTranslate = "uk, en";
-            accent = ""; accent2 = ""; tint = 0; grain = 0; tone = 0;
+            accent = ""; accent2 = ""; tint = 0; grain = 0; tone = 0; paper = ""; wash = 0;
             spareTab = true; warmStart = true;
             language = "en";
             gestures = true;
@@ -545,6 +548,7 @@ namespace Sidearm
             if (s.claudeOpenIn != "browser" && s.claudeOpenIn != "tab") s.claudeOpenIn = "app";
             if (s.autoZoomBelow < 300) s.autoZoomBelow = 900;
             if (s.theme != "light" && s.theme != "system") s.theme = "dark";
+            if (!ScreensOk(s.screens)) s.screens = "";
             if (s.motion != "full" && s.motion != "calm" && s.motion != "off") s.motion = "auto";
             s.soundVolume = Math.Max(0, Math.Min(100, s.soundVolume));
             if (s.islandAnim != "holster") s.islandAnim = "morph"; // the panel: morph or holster; the extras belong to events
@@ -592,6 +596,8 @@ namespace Sidearm
             if (s.neverTranslate == null) s.neverTranslate = "uk, en";
             if (!IsHex(s.accent)) s.accent = "";
             if (!IsHex(s.accent2)) s.accent2 = "";
+            if (!IsHex(s.paper)) s.paper = "";
+            s.wash = Math.Max(0, Math.Min(100, s.wash));
             s.tint = Math.Max(0, Math.Min(100, s.tint));
             s.grain = Math.Max(0, Math.Min(100, s.grain));
             s.tone = Math.Max(0, Math.Min(100, s.tone));
@@ -720,6 +726,8 @@ namespace Sidearm
 
         internal PillStyle Pill() { return new PillStyle { Form = pillForm, Tone = pillTone, Seek = pillSeek, Big = pillBig, Edge = pillEdge, Line = pillLine, Next = pillNext, Size = pillSize, End = PillStyle.Parts(pillEnd), Main = PillStyle.Parts(pillMain), More = PillStyle.Parts(pillMore) }; }
 
+        static bool ScreensOk(string s) { return s != null && s.Length <= 200 && System.Text.RegularExpressions.Regex.IsMatch(s, "^([a-z]{1,12}:[a-z]{1,12}(,(?!\\z)|\\z))*\\z"); }
+
         /// <summary>To try something on without keeping it.</summary>
         internal Settings Copy() { return (Settings)MemberwiseClone(); }
 
@@ -740,12 +748,13 @@ namespace Sidearm
                     && Array.IndexOf(GestureActions, (string)v) < 0) return false;
                 // values that are refused outright; ranges and clean-ups are Normalize's, below
                 if (name == "ghostOpacity") v = Math.Max(0.2, Math.Min(0.9, (double)v)); // a slider: clamp rather than reset
-                if ((name == "accent" || name == "accent2" || name == "selectColor") && (string)v != "" && !IsHex((string)v)) return false;
+                if ((name == "accent" || name == "accent2" || name == "paper" || name == "selectColor") && (string)v != "" && !IsHex((string)v)) return false;
                 if (name == "joystickKey" && (string)v != "" && Array.IndexOf(JoystickKeys, (string)v) < 0) return false;
                 if (name == "sendTo" && Array.IndexOf(SendTargets, (string)v) < 0) return false;
                 if (name == "aiProvider" && Array.IndexOf(AiIds, (string)v) < 0) return false;
                 if (name == "autoTranslate" && (string)v != "off" && (string)v != "offer" && (string)v != "always") return false;
                 if (name == "language" && (string)v != "en" && (string)v != "uk") return false;
+                if (name == "screens" && !ScreensOk((string)v)) return false;
                 if (name == "motion" && Array.IndexOf(new[] { "auto", "full", "calm", "off" }, (string)v) < 0) return false;
                 if (name == "ytmLook" && Array.IndexOf(YtmLooks, (string)v) < 0) return false;
                 if (name == "miniLook" && Array.IndexOf(MiniPaint.Looks, (string)v) < 0) return false;

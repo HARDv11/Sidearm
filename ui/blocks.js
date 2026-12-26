@@ -914,7 +914,7 @@
      ornaments are themes/<name>.css (look.js loads it, and the rest of the program wears it too). fx = what may drift over
      the backdrop. Alpha is today's look, day and night, so it changes nothing. */
   B.themes = {
-    alpha: { name: 'Alpha', icon: 'cross', about: 'Sidearm as it is today. Day and night follow Settings → General → Theme', backs: [['grid', 'Grid'], ['glow', 'Glow'], ['dots', 'Dots'], ['plain', 'Plain color'], ['topo', 'Contours'], ['stars', 'Stars'], ['hex', 'Honeycomb'], ['lines', 'Diagonals']], styles: {}, opts: {} },
+    alpha: { name: 'Alpha', icon: 'cross', about: 'Sidearm as it is today. Day and night follow Settings → General → Theme', backs: [['grid', 'Grid'], ['glow', 'Glow'], ['dots', 'Dots'], ['plain', 'Plain color'], ['topo', 'Contours'], ['flow', 'Gradient'], ['aurora', 'Aurora'], ['stars', 'Stars'], ['hex', 'Honeycomb'], ['lines', 'Diagonals']], styles: {}, opts: {} },
     medieval: { name: 'Medieval', icon: 'dagger', about: 'Parchment, wax and stone under a summer sky. Always day, and the whole program wears it', fx: 'Falling leaves', air: 'leaves', backs: [['hills', 'Hills'], ['vellum', 'Parchment'], ['wall', 'Stone wall'], ['lozenge', 'Lozenges'], ['plain', 'Plain color']],
       styles: { clock: 'tower', pins: 'shields', raven: 'sealed', timers: 'candles', notes: 'scroll' }, opts: { clock: { nums: 'roman', frame: 'tower' }, emblem: { mark: 'dagger' } } },
     military: { name: 'Military', icon: 'cross', about: 'A night forest through binoculars, canvas, stencil and steel. Always night, and the whole program wears it', fx: 'Scan lines', air: 'scan', backs: [['forest', 'Night forest'], ['camo', 'Camouflage'], ['webbing', 'Webbing'], ['topo', 'Contours'], ['plain', 'Plain color']],

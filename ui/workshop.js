@@ -6,7 +6,7 @@
   'use strict';
   var H = window.SidearmHome, L = window.SidearmLayout, B = window.SidearmBlocks, T = B.T, el = B.el, home = H.el, root = document.documentElement;
   var open = false, picked = null, tab = 'layout', past = [], next = [], sheet, pane, tabs, title, drag = null, folded = false;
-  var TABS = [['layout', 'Layout'], ['blocks', 'Blocks'], ['look', 'Look'], ['color', 'Color'], ['fonts', 'Fonts'], ['theme', 'Theme'], ['icon', 'Icon']];
+  var TABS = [['layout', 'Layout'], ['blocks', 'Blocks'], ['look', 'Look'], ['color', 'Color'], ['fonts', 'Fonts'], ['theme', 'Theme'], ['icon', 'Icon'], ['screens', 'Screens']];
   var LAYOUTS = [['classic', 'Classic'], ['scene', 'Scene'], ['cockpit', 'Cockpit'], ['quiet', 'Quiet'], ['desk', 'Desk'], ['observatory', 'Observatory']];
   var ICON = {
     undo: '<path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-3" transform="translate(0 -2.5)"/>', redo: '<path d="M15 7l4.5 4.5L15 16"/><path d="M19 11.5h-9a5 5 0 0 0 0 10h3" transform="translate(0 -2.5)"/>',
@@ -20,8 +20,8 @@
 
   // ───────────── changes and their way back ─────────────
   // one step back is the page and the program's color together: whichever of them the step changed
-  var Look = window.SidearmLook;
-  function color() { var c = Look.load(); return { accent: c.accent || '', accent2: c.accent2 || '', tint: +c.tint || 0, grain: +c.grain || 0, tone: +c.tone || 0 }; }
+  var Look = window.SidearmLook, tried = ''; // tried: night or day as it was, while the other one is only looked at
+  function color() { var c = Look.load(); return { accent: c.accent || '', accent2: c.accent2 || '', tint: +c.tint || 0, grain: +c.grain || 0, tone: +c.tone || 0, paper: c.paper || '', wash: +c.wash || 0, day: tried || Look.own() }; } // day: Alpha's night or day
   function sameColor(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function now() { return { l: H.layout(), c: color() }; }
   function step(was) { past.push(was); if (past.length > 100) past.shift(); next = []; }
@@ -29,8 +29,14 @@
     if (L.same(l, H.layout())) { H.show(null); return false; }
     step(now()); H.commit(l); marks(); return true;
   }
-  function keepColor(c) { if (sameColor(c, color())) { Look.apply(c); return; } Look.save(c); Look.apply(c); H.post({ t: 'home-look-set', look: c }); }
-  function paint(c) { if (sameColor(c, color())) { Look.apply(c); return; } step(now()); keepColor(c); marks(); }
+  function tryColor(c) { var was = root.dataset.theme; Look.wear(root.dataset.skin, c.day); Look.apply(c); if (root.dataset.theme !== was) H.show(null); }
+  function keepColor(c) {
+    var was = color(), own = JSON.parse(JSON.stringify(c)), m; delete own.day; tried = '';
+    if (sameColor(c, was)) { tryColor(c); return; }
+    m = { t: 'home-look-set', look: own }; if (c.day !== was.day) { m.theme = c.day; try { localStorage.setItem('sidearm.theme', c.day); } catch (e) {} }
+    Look.save(own); tryColor(c); H.post(m);
+  }
+  function paint(c) { var was = now(); if (sameColor(c, was.c)) { tried = ''; tryColor(c); return; } step(was); keepColor(c); marks(); }
   function undo(redo) {
     var a = redo ? next : past, b = redo ? past : next, to;
     if (!a.length) return;
@@ -260,10 +266,11 @@
     return b;
   }
   /** With a mouse, what a card would do shows on the page while the pointer is on it. */
-  var peek = 0;
+  var peek = 0, px = -1, py = -1;
+  window.addEventListener('pointermove', function (e) { px = e.clientX; py = e.clientY; }, true);
   function preview(node, make, show) { // show: how, when it isn't the layout that changes (null = back to what is kept)
     show = show || function (x) { H.show(x); marks(); };
-    node.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && !drag && !press) { clearTimeout(peek); peek = setTimeout(function () { if (!drag) show(make()); }, 120); } });
+    node.addEventListener('pointerenter', function (e) { if (e.clientX === px && e.clientY === py) return; /* the sheet was filled again under a still pointer */ if (e.pointerType === 'mouse' && !drag && !press) { clearTimeout(peek); peek = setTimeout(function () { if (!drag) show(make()); }, 120); } });
     node.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !drag) { clearTimeout(peek); peek = setTimeout(function () { if (!drag && open) show(null); }, 60); } });
   }
   function apply(l) { clearTimeout(peek); change(l); marks(); fill(true); }
@@ -277,14 +284,15 @@
   }
 
   /** Swatches: the first gives back what it was without a color, the last is any color. set(color or '') makes the layout. */
-  function swatches(now, usual, any0, set, done, show) {
+  function swatches(now, usual, any0, set, done, show, list) {
     show = show || function (x) { H.show(x); marks(); };
     var inks = el('span', 'ws-inks'), any = el('label', 'ws-ink any'), pick = el('input');
-    [''].concat(B.accents).forEach(function (c) {
+    list = list || B.accents;
+    [''].concat(list).forEach(function (c) {
       var b = B.button('ws-ink' + (c ? '' : ' auto'), null, c ? null : usual, function () { done(set(c)); }); if (c) { b.style.setProperty('--ink', c); b.setAttribute('aria-label', T('Color') + ' ' + c); }
       b.setAttribute('aria-pressed', now === c ? 'true' : 'false'); preview(b, function () { return set(c); }, show); inks.appendChild(b);
     });
-    any.title = T('Any color'); pick.type = 'color'; pick.value = now || any0; pick.setAttribute('aria-label', T('Any color')); any.classList.toggle('on', !!now && B.accents.indexOf(now) < 0);
+    any.title = T('Any color'); pick.type = 'color'; pick.value = now || any0; pick.setAttribute('aria-label', T('Any color')); any.classList.toggle('on', !!now && list.indexOf(now) < 0);
     pick.addEventListener('input', function () { show(set(pick.value)); }); pick.addEventListener('change', function () { done(set(pick.value)); });
     any.appendChild(pick); inks.appendChild(any); return inks;
   }
@@ -371,9 +379,14 @@
       var r = rail(), k = H.layout().look;
       Object.keys(B.themes).forEach(function (id) {
         var t = B.themes[id], set = function () { return L.wear(H.layout(), id, B.stylesOf()); };
-        var pic = picture(pageOf(set()), 520, 'page'); pic.classList.add('skin-' + id); pic.dataset.back = t.backs[0][0]; if (id === 'alpha' && window.SidearmLook && window.SidearmLook.own() === 'light') pic.classList.add('day');
-        if (window.SidearmLook) window.SidearmLook.fetchSkin(id);
-        r.appendChild(card(t.name, pic, k.theme === id, function () { apply(set()); }, set));
+        Look.fetchSkin(id);
+        (id === 'alpha' ? ['dark', 'light'] : ['']).forEach(function (day) { // Alpha has a night and a day
+          var pic = picture(pageOf(set()), 520, 'page'), on = k.theme === id && (!day || day === Look.own()), c; pic.classList.add('skin-' + id); pic.dataset.back = t.backs[0][0]; if (day === 'light') pic.classList.add('day');
+          c = card(day ? (day === 'light' ? 'Alpha, day' : 'Alpha, night') : t.name, pic, on, function () {
+            if (!day || day === Look.own()) { apply(set()); return; }
+            var was = now(), n = color(), l = set(); n.day = day; clearTimeout(peek); step(was); if (!L.same(l, H.layout())) H.commit(l); keepColor(n); marks(); fill(true);
+          }, set); if (day) c.dataset.day = day; r.appendChild(c);
+        });
       });
       var t = B.themes[k.theme] || B.themes.alpha, n = el('div', 'ws-note'); n.appendChild(el('b', null, t.name)); n.appendChild(el('span', null, t.about)); r.appendChild(n); // about the one that's on
       pane.appendChild(r);
@@ -381,17 +394,34 @@
     // the color of the whole program: the same settings as in Settings → Look, on top of any theme
     color: function () {
       var f = el('div', 'ws-form ws-colors'), c = color(), l = H.layout(), own = Object.keys(l.blocks).filter(function (id) { return l.blocks[id].accent && L.where(l, id); });
-      var set = function (key, v) { var n = color(); n[key] = v; return n; }, show = function (x) { Look.apply(x || color()); }, done = function (x) { clearTimeout(peek); paint(x); fill(true); };
+      var set = function (key, v) { var n = color(); n[key] = v; return n; }, show = function (x) { if (x && !tried) tried = Look.own(); if (!x) { x = color(); tried = ''; } tryColor(x); }, done = function (x) { clearTimeout(peek); paint(x); fill(true); };
       var row = function (name, about, body) { var w = el('div', 'ws-field'), n = el('span', 'ws-lab', name); n.title = T(about); w.appendChild(n); body.forEach(function (x) { w.appendChild(x); }); f.appendChild(w); return w; };
-      var inks = function (key, usual, any0) { var r = rail(); r.appendChild(swatches(c[key], usual, any0, function (v) { return set(key, v); }, done, show)); return r; };
+      var inks = function (key, usual, any0) { var r = rail(); r.dataset.key = key; r.appendChild(swatches(c[key], usual, any0, function (v) { return set(key, v); }, done, show)); return r; };
       var slide = function (key, name) {
         var s = el('input'), v = B.raw('span', 'ws-val', String(c[key])); s.type = 'range'; s.min = 0; s.max = 100; s.step = 5; s.value = c[key]; s.setAttribute('aria-label', T(name));
         s.addEventListener('input', function () { v.textContent = s.value; show(set(key, +s.value)); }); s.addEventListener('change', function () { paint(set(key, +s.value)); }); return [s, v];
       };
+      // two colors that go well together, one click; the slope is seen at once, so the choice is too
+      var both = function (n) { if (n.accent2) { if (!n.tint) n.tint = 45; if (!n.wash) n.wash = 45; } return n; }, ready = rail(), base = el('div', 'ws-seg'), alpha = l.look.theme === 'alpha', bars = el('div', 'ws-bars'), strip = el('div', 'ws-strip');
+      Look.presets.forEach(function (p) {
+        if (!p[2]) return; var set2 = function () { var n = color(); n.accent = p[1]; n.accent2 = p[2]; return both(n); }, b = B.button('ws-pair', null, p[0], function () { done(set2()); });
+        b.style.background = 'linear-gradient(135deg in oklab, ' + p[1] + ' 18%, ' + p[2] + ' 82%)'; b.setAttribute('aria-label', T(p[0])); b.setAttribute('aria-pressed', c.accent === p[1] && c.accent2 === p[2] ? 'true' : 'false'); preview(b, set2, show); ready.appendChild(b);
+      });
+      if (alpha) {
+        [['dark', 'Night'], ['light', 'Day']].forEach(function (x) { var b = B.button('', x[1], null, function () { done(set('day', x[0])); }); b.dataset.day = x[0]; b.setAttribute('aria-pressed', c.day === x[0] ? 'true' : 'false'); preview(b, function () { return set('day', x[0]); }, show); base.appendChild(b); });
+        base.title = T('Light or dark, for Alpha');
+      }
+      var papers = rail(); papers.dataset.key = 'paper'; papers.appendChild(swatches(c.paper, 'The main color', '#3a5f8a', function (v) { var n = set('paper', v); if (v && !n.tone) n.tone = 70; return n; }, done, show, ['#8a8a8a', '#3f6fb0', '#2f8f86', '#4f8a4a', '#b0823f', '#b0563f', '#a8486e', '#7a58b8']));
+      row('Page', 'The backdrop, the cards and the lines. Words stay as easy to read', alpha ? [base, papers] : [papers]);
+      row('Pairs', 'Two colors that flow into each other', [ready]);
       row('Main', 'Buttons, marks and everything chosen, in all of Sidearm, and the edge of the window', [inks('accent', 'The color of the theme', '#d4a24c')]);
-      row('Second', 'Small marks, the headings of Military, and the other end of the strip', [inks('accent2', 'The color of the theme', '#8fb35a')]);
-      row('Pages', 'How much of the main color the pages take: their backdrop, cards and lines', slide('tone', 'Pages'));
+      row('Second', 'Small marks, the headings of Military, and the other end of the gradient', [function () { var r = rail(); r.appendChild(swatches(c.accent2, 'The color of the theme', '#8fb35a', function (v) { return both(set('accent2', v)); }, done, show)); return r; }()]);
+      row('Page color', 'How much of its color the page takes: the backdrop, the cards and the lines', slide('tone', 'Page color'));
+      row('Gradient', 'How strongly both colors flow over the start page', slide('wash', 'Gradient'));
       row('Strip', 'How much of your colors the strip at the top takes', slide('tint', 'Strip'));
+      row('Grain', 'Fine film grain over the pages of Sidearm', slide('grain', 'Grain'));
+      [].slice.call(f.children, -4).forEach(function (x) { bars.appendChild(x); }); f.appendChild(bars);
+      strip.setAttribute('aria-hidden', 'true'); strip.appendChild(el('i')); strip.appendChild(B.raw('b', null, 'Sidearm')); strip.appendChild(el('span', null, 'The strip at the top')); f.appendChild(strip); // the page has no strip of its own to look at
       var note = el('div', 'ws-tell');
       note.appendChild(el('span', null, 'For the whole program, over any theme.'));
       if (own.length) { note.appendChild(el('span', null, own.length === 1 ? 'One block has a color of its own.' : 'Some blocks have colors of their own.')); note.appendChild(B.button('ws-link', 'Take them off', null, function () { var n = H.layout(); own.forEach(function (id) { n = L.set(n, id, 'accent', null); }); apply(n); })); }
@@ -446,11 +476,24 @@
       pane.appendChild(r); pane.appendChild(rest); pane.appendChild(bar);
     }
   };
+  // the looks of Sidearm's other screens. The same choice is on each of them, behind the brush in its corner
+  var screen = 'settings';
+  FILL.screens = function () {
+    var S = window.SidearmScreens, all = Object.keys(S.all), x = S.all[screen], now = S.now(screen), r = rail(), bar = el('div', 'ws-acts');
+    if (all.length > 1) { var w = seg('Screen', all.map(function (k) { return [k, S.all[k].name]; }), screen, function (k) { screen = k; fill(); }); w.classList.add('ws-which'); pane.appendChild(w); }
+    else r.appendChild(el('b', 'ws-of', x.name));
+    x.looks.forEach(function (l) {
+      var c = card(l[1], S.pic(screen, l[0]), l[0] === now, function () { S.pick(screen, l[0]); fill(true); }); c.title = T(l[2]); r.appendChild(c);
+    });
+    pane.appendChild(r);
+    var open = B.button('ws-act', 'Open it', null, function () { H.post({ t: 'home-open', page: screen }); }); bar.appendChild(open);
+    bar.appendChild(el('span', 'ws-none', S.own(screen) ? 'Yours, in every theme' : 'From the theme. Pick another and it stays in every theme')); pane.appendChild(bar);
+  };
   function art(what, style) { var h = { fill: 60, small: 14, medium: 28, large: 44 }[style] || 44, s = el('span', 'ws-air'); s.innerHTML = '<svg viewBox="0 0 60 64" width="60" height="64"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 ' + (32 - h / 2) + 'H52M8 ' + (32 + h / 2) + 'H52"/><path d="M30 ' + (36 - h / 2) + 'V' + (28 + h / 2) + '" stroke-dasharray="' + (style === 'fill' ? '3 4' : 'none') + '" opacity=".6"/></g></svg>'; return s; }
 
   var SIDE = '.ws-rail, .ws-opts, .ws-acts'; // what scrolls sideways
   function inView() { // the chosen look is never out of sight
-    pane.querySelectorAll('.ws-rail').forEach(function (r) { var b = r.querySelector('[aria-pressed="true"]'); if (b && (b.offsetLeft < r.scrollLeft + 10 || b.offsetLeft + b.offsetWidth > r.scrollLeft + r.clientWidth)) r.scrollLeft = b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; });
+    pane.querySelectorAll('.ws-rail').forEach(function (r) { var b = r.querySelector('[aria-pressed="true"]'); if (!b) return; var x = b.getBoundingClientRect().left - r.getBoundingClientRect().left; if (x < 10 && r.scrollLeft || x + b.offsetWidth > r.clientWidth) r.scrollLeft += x - (r.clientWidth - b.offsetWidth) / 2; });
   }
   function fill(still) {
     if (!sheet) return;
@@ -517,7 +560,7 @@
   function close() {
     if (!open) return;
     if (drag) letGo(true);
-    clearTimeout(peek); Look.apply(color()); open = false; picked = null; unmark(); sheet.remove(); document.body.classList.remove('ws-on'); room();
+    clearTimeout(peek); tryColor(color()); tried = ''; open = false; picked = null; unmark(); sheet.remove(); document.body.classList.remove('ws-on'); room();
     document.removeEventListener('pointerdown', down); document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', lost);
     document.removeEventListener('touchmove', noScroll); document.removeEventListener('click', outside); document.removeEventListener('contextmenu', menu);
     window.removeEventListener('keydown', keys, true); window.removeEventListener('resize', size); window.removeEventListener('blur', lost);

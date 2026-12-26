@@ -57,12 +57,20 @@ namespace Sidearm
                         var look = lk as Dictionary<string, object>;
                         if (look == null) break;
                         bool set = false;
-                        foreach (string name in new[] { "accent", "accent2", "tint", "tone" })
+                        foreach (string name in new[] { "accent", "accent2", "tint", "tone", "grain", "paper", "wash" })
                         {
                             object v;
                             if (look.TryGetValue(name, out v) && S.Set(name, v)) set = true;
                         }
+                        string day = Json.Str(m, "theme"); // night or day, for Alpha
+                        if ((day == "dark" || day == "light") && day != S.theme && S.Set("theme", day)) { ApplySetting("theme"); set = true; }
                         if (set) { ApplySetting("accent"); S.Save(); }
+                        break;
+                    case "home-open": // Workshop → Screens → Open
+                        if (Json.Str(m, "page") == "settings") OpenSettingsPage();
+                        break;
+                    case "home-screens-set": // the Workshop's looks for the other screens
+                        if (S.Set("screens", Json.Str(m, "value") ?? "")) { ApplySetting("screens"); S.Save(); }
                         break;
                     case "home-run": // the search block: the same as typing it in the command bar
                         string typed = (Json.Str(m, "text") ?? "").Replace("\r", " ").Replace("\n", " ").Trim();

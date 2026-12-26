@@ -110,6 +110,7 @@
     renderFolders(m);
     $('version').textContent = 'Sidearm ' + (m.version || '');
     renderSites(m.sites || {});
+    if (window.SidearmSettingsLooks) window.SidearmSettingsLooks.fresh(S);
   }
 
   // ───────────── 0.9: Raven ─────────────
@@ -418,16 +419,15 @@
 
   // ───────────── look: color, gradient, tint, grain ─────────────
 
-  var PRESETS = [['Brass', '', ''], ['Olive', '#8fb35a', ''], ['Steel', '#6f9bd1', ''], ['Teal', '#3fb7a5', ''], ['Violet', '#9b7be0', ''],
-    ['Crimson', '#d0505a', ''], ['Rose', '#e07aa6', ''], ['Sand', '#d9b98c', ''], ['Ukraine', '#0057b7', '#ffd700']];
+  var PRESETS = (window.SidearmLook || {}).presets || [];
   var swBuilt = false;
   var DEF = '#d4a24c';
   function T(x) { return window.SidearmI18n ? window.SidearmI18n.T(x) : x; }
-  function look() { return { accent: S.accent || '', accent2: S.accent2 || '', tint: +S.tint || 0, grain: +S.grain || 0, tone: +S.tone || 0 }; }
+  function look() { return { accent: S.accent || '', accent2: S.accent2 || '', tint: +S.tint || 0, grain: +S.grain || 0, tone: +S.tone || 0, paper: S.paper || '', wash: +S.wash || 0 }; }
   function preview() { if (window.SidearmLook) { SidearmLook.apply(look()); SidearmLook.save(look()); } }
   function swatchFill(a, b) {
-    // a gradient preset is a split circle (Ukraine: blue over yellow, like the flag)
-    return b ? 'linear-gradient(180deg,' + a + ' 50%,' + b + ' 50%)' : (a || DEF);
+    // two colors flow into each other; Ukraine is blue over yellow, like the flag
+    return b ? (b === '#ffd700' ? 'linear-gradient(180deg,' + a + ' 50%,' + b + ' 50%)' : 'linear-gradient(135deg in oklab,' + a + ' 15%,' + b + ' 85%)') : (a || DEF);
   }
   function renderLook() {
     var box = $('swatches');
@@ -488,7 +488,7 @@
     if (/^#[0-9a-f]{6}$/i.test(v)) set('accent', v.toLowerCase());
     this.value = (S.accent || DEF).toUpperCase(); this.classList.remove('bad');
   });
-  ['tint', 'grain', 'tone'].forEach(function (k) {
+  ['tint', 'grain', 'tone', 'wash'].forEach(function (k) {
     var r = document.querySelector('[data-range="' + k + '"]');
     r.addEventListener('input', function () { S[k] = +r.value; preview(); });
   });

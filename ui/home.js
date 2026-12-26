@@ -197,8 +197,8 @@
     if (window.SidearmWorkshop) { window.SidearmWorkshop.open(first); return; }
     if (loading) return;
     loading = true;
-    var css = document.createElement('link'), js = document.createElement('script'), left = 2, done = function () { if (!--left) window.SidearmWorkshop.open(first); };
-    css.rel = 'stylesheet'; css.href = 'workshop.css'; css.onload = done; js.src = 'workshop.js'; js.onload = done;
+    var css = document.createElement('link'), pics = document.createElement('link'), js = document.createElement('script'), left = 2, done = function () { if (!--left) window.SidearmWorkshop.open(first); };
+    pics.rel = 'stylesheet'; pics.href = 'screens.css'; document.head.appendChild(pics); css.rel = 'stylesheet'; css.href = 'workshop.css'; css.onload = done; js.src = 'workshop.js'; js.onload = done;
     css.onerror = js.onerror = function () { loading = false; };
     document.head.appendChild(css); document.head.appendChild(js);
   }

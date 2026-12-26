@@ -1,4 +1,4 @@
-/* Sidearm look: your accent color, an optional gradient tint on the strip, and grain.
+/* Sidearm look: your accent color, an optional gradient on the strip and over the start page, and grain.
    Loaded by the strip, the start page and settings. The strip saves the look here (localStorage)
    so the other pages can paint it before they show anything. */
 (function () {
@@ -18,7 +18,12 @@
     medieval: ['#efe2c2', '#e8d7ae', '#f8efd6', '#ecdcb2', '#d2bb86', '#a88a55', '#3a2414', '#6b4a2a', '#7d5f38', '#7a1f1f'],
     military: ['#0f1511', '#161d17', '#1c251d', '#26322a', '#2f3b2e', '#46543f', '#e3e8d8', '#a5b097', '#87937b', '#e2574e']
   };
-  var PROPS = ['--accent', '--accent-rgb', '--accent-soft', '--on-accent', '--accent-2', '--chrome-fill', '--grain-op', '--tone'].concat(TONED);
+  var PROPS = ['--accent', '--accent-rgb', '--accent-soft', '--on-accent', '--accent-2', '--chrome-fill', '--grain-op', '--tone', '--paper', '--wash'].concat(TONED);
+
+  /* Ready colors, the same in Settings → Look and in the Workshop. With a second color: the two flow into each other. */
+  var PRESETS = [['Brass', '', ''], ['Olive', '#8fb35a', ''], ['Steel', '#6f9bd1', ''], ['Teal', '#3fb7a5', ''], ['Violet', '#9b7be0', ''],
+    ['Crimson', '#d0505a', ''], ['Rose', '#e07aa6', ''], ['Sand', '#d9b98c', ''], ['Ukraine', '#0057b7', '#ffd700'], ['Sunset', '#e8743b', '#8e5bd0'],
+    ['Lagoon', '#2f8fd6', '#3fc7a5'], ['Meadow', '#6fa04a', '#d9b24c'], ['Neon', '#e0559f', '#46c8e8'], ['Ember', '#d0453a', '#e8a13a'], ['Berry', '#7a4fd0', '#e0559f'], ['Frost', '#6fa3e8', '#c9a8e8']];
 
   function hexToRgb(h) {
     var m = /^#?([0-9a-f]{6})$/i.exec(h || '');
@@ -63,7 +68,7 @@
     return rgbToHex(mix(c, t, k));
   }
 
-  /** The CSS values for a look: {accent, accent2, tint 0-100, grain 0-100, tone 0-100}. Empty object = the default theme. */
+  /** The CSS values for a look: {accent, accent2, tint 0-100, grain 0-100, tone 0-100, paper, wash 0-100}. Empty object = the default theme. */
   function compute(look, theme) {
     look = look || {};
     theme = theme === 'light' ? 'light' : 'dark';
@@ -79,7 +84,8 @@
     if (raw2) out['--accent-2'] = rgbToHex(readable(raw2, theme)); // the second color: small marks, and the headings of Military
     var skin = SKINS[root.dataset.skin] ? root.dataset.skin : theme, tone = Math.max(0, Math.min(100, +look.tone || 0)) / 100;
     if (tone) {
-      var ink = raw || hexToRgb(PLAIN[skin][9]);
+      var own = hexToRgb(look.paper), ink = own || raw || hexToRgb(PLAIN[skin][9]); // the pages' own color, or the main one
+      if (own) out['--paper'] = look.paper;
       TONED.forEach(function (p, i) { out[p] = toned(PLAIN[skin][i], ink, tone, theme); });
       out['--tone'] = String(tone);
     }
@@ -87,10 +93,12 @@
     if (tint && (raw || raw2)) {
       var base = hexToRgb(out['--chrome'] || (SKINS[root.dataset.skin] || BASE[theme]).chrome), k = tint * (theme === 'light' ? 0.32 : 0.38);
       var c1 = rgbToHex(mix(base, raw || raw2, k));
-      out['--chrome-fill'] = raw2 ? 'linear-gradient(100deg, ' + c1 + ', ' + rgbToHex(mix(base, raw2, k)) + ')' : c1;
+      out['--chrome-fill'] = raw2 ? 'linear-gradient(100deg in oklab, ' + c1 + ', ' + rgbToHex(mix(base, raw2, k)) + ')' : c1;
     }
     var grain = Math.max(0, Math.min(100, +look.grain || 0)) / 100;
     if (grain) out['--grain-op'] = String(Math.round(grain * (theme === 'light' ? 34 : 30)) / 100);
+    var wash = Math.max(0, Math.min(100, +look.wash || 0)) / 100;
+    if (wash) out['--wash'] = String(wash);
     return out;
   }
 
@@ -100,6 +108,7 @@
     PROPS.forEach(function (p) { if (vars[p] == null) root.style.removeProperty(p); else root.style.setProperty(p, vars[p]); });
     root.classList.toggle('grain', !!vars['--grain-op']);
     root.classList.toggle('toned', !!vars['--tone']);
+    root.classList.toggle('washed', !!vars['--wash']);
     return vars;
   }
 
@@ -126,7 +135,7 @@
   }
   function saveSkin(skin) { try { if (SKINS[skin]) localStorage.setItem('sidearm.skin', skin); else localStorage.removeItem('sidearm.skin'); } catch (e) {} }
 
-  window.SidearmLook = { compute: compute, apply: apply, save: save, load: load, skins: SKINS, wear: wear, fetchSkin: fetchSkin, saveSkin: saveSkin, own: function () { return own; } };
+  window.SidearmLook = { presets: PRESETS, compute: compute, apply: apply, save: save, load: load, skins: SKINS, wear: wear, fetchSkin: fetchSkin, saveSkin: saveSkin, own: function () { return own; } };
   try { wear(localStorage.getItem('sidearm.skin')); } catch (e) {}
   apply(load()); // paint the saved look before anything shows
   // 1.0: how much moves (full, calm, off), saved by the strip from Settings → Feel → Motion

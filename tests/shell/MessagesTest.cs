@@ -54,6 +54,8 @@ class M {
     set.Invoke(s, new object[] { "suspendAfterHideSeconds", 999999999 }); Ok((int)G("suspendAfterHideSeconds") == 86400, "timer capped");
     Ok(!(bool)set.Invoke(s, new object[] { "language", "ru" }) && (string)G("language") != "ru", "unknown language refused");
     set.Invoke(s, new object[] { "tint", 500 }); Ok((int)G("tint") == 100, "tint capped"); set.Invoke(s, new object[] { "tone", -5 }); Ok((int)G("tone") == 0, "tone capped");
+    set.Invoke(s, new object[] { "wash", 900 }); Ok((int)G("wash") == 100, "gradient capped"); Ok((bool)set.Invoke(s, new object[] { "paper", "#3f6fb0" }) && !(bool)set.Invoke(s, new object[] { "paper", "blue" }) && (string)G("paper") == "#3f6fb0", "the pages' color is a color");
+    Ok((bool)set.Invoke(s, new object[] { "screens", "settings:lock,raven:radar" }) && !(bool)set.Invoke(s, new object[] { "screens", "settings:<b>" }) && (string)G("screens") == "settings:lock,raven:radar", "looks of the screens: names only");
 
     // files a new version drops
     var up = asm.GetType("Sidearm.Updater"); var dropped = up.GetMethod("Dropped", BF);

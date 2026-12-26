@@ -142,8 +142,8 @@ namespace Sidearm
             return Color.FromArgb((int)Math.Round(f(p2, q2, h + 1f / 3) * 255), (int)Math.Round(f(p2, q2, h) * 255), (int)Math.Round(f(p2, q2, h - 1f / 3) * 255));
         }
 
-        /// <summary>A surface in the hue of the main color and exactly as light as it was: the same rule as `toned` in ui\look.js.</summary>
-        Color Toned(Color c) { return S.tone <= 0 ? c : ToneOf(c, AccentColor, S.tone / 100.0, IsLight); }
+        /// <summary>A surface in the hue of the pages' color (the main one, or their own) and exactly as light as it was: the same rule as `toned` in ui\look.js.</summary>
+        Color Toned(Color c) { return S.tone <= 0 ? c : ToneOf(c, ParseHex(S.paper) ?? AccentColor, S.tone / 100.0, IsLight); }
 
         internal static Color ToneOf(Color c, Color ink, double k, bool light)
         {

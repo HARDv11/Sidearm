@@ -1,0 +1,15 @@
+/* 1.0, the Workshop: the button on a page that picks its look, and the small panel it opens (screens.js) */
+.scr-btn { flex: none; width: 34px; height: 34px; display: grid; place-items: center; margin: -4px 0 -4px auto; padding: 0; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--faint); cursor: pointer; transition: color var(--t-fast), background var(--t-fast); }
+.scr-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.scr-btn:hover, .scr-btn[aria-expanded="true"] { color: var(--text); background: var(--panel); border-color: var(--line-2); }
+.scr-box { position: fixed; z-index: 60; width: min(340px, calc(100vw - 20px)); max-height: calc(100vh - 80px); box-sizing: border-box; overflow-y: auto; padding: 7px; display: grid; gap: 3px; border: 1px solid var(--line-2); border-radius: 13px; background: var(--panel); color: var(--text); box-shadow: 0 14px 40px rgba(0,0,0,.34); animation: scr-in var(--t-med) var(--ease-out); }
+@keyframes scr-in { from { opacity: 0; transform: translateY(-6px); } }
+.scr-box button { display: flex; align-items: center; gap: 12px; padding: 7px; border: 1px solid transparent; border-radius: 9px; background: none; color: inherit; text-align: left; cursor: pointer; }
+.scr-box button:hover { background: var(--raise); } .scr-box button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.scr-box b { display: block; font: 600 14.5px/1.2 var(--font-text); } .scr-box small { display: block; margin-top: 3px; color: var(--dim); font: 12.5px/1.3 var(--font-text); }
+.scr-pic { flex: none; display: block; width: 84px; height: 60px; border: 1px solid var(--line); border-radius: 7px; background: var(--page); color: var(--dim); } .scr-pic svg { display: block; width: 100%; height: 100%; }
+.scr-pic :is(.l, .a) { fill: none; stroke: var(--line-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .scr-pic .l { stroke: color-mix(in srgb, var(--dim) 60%, var(--page)); } .scr-pic .a { stroke: var(--accent); stroke-width: 2.4; }
+.scr-pic .f { fill: color-mix(in srgb, var(--dim) 28%, var(--page)); } .scr-pic .b { fill: var(--accent); } .scr-pic .on { fill: color-mix(in srgb, var(--accent) 30%, var(--page)); stroke: var(--accent); stroke-width: 1.5; }
+.scr-btn:focus-visible, .scr-box :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 480px) { .s-top > .s-saved { position: absolute; right: 58px; top: 21px; } }
+.s-top > .scr-btn { margin-block: -9px; } /* as tall a header as without it */

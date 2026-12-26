@@ -875,6 +875,7 @@ namespace Sidearm
                 firstRun = S.IsFirstRun,
                 theme = OwnTheme, skin = skin, // 1.0: the pages put the Workshop's theme over day or night (ui/look.js)
                 motion = MotionLevel,
+                screens = S.screens,
                 island = S.island,
                 islandAnim = S.islandAnim,
                 islandAnims = new { raven = S.islandAnimRaven, request = S.islandAnimRaven, shot = S.islandAnimShot, download = S.islandAnimDownload, copied = S.islandAnimCopied, timerdone = S.islandAnimTimer },
@@ -884,7 +885,7 @@ namespace Sidearm
                 gestures = S.gestures ? S.GestureMap() : null,
                 browserName = BrowserName,
                 aiName = AiName,
-                look = new { accent = S.accent, accent2 = S.accent2, tint = S.tint, grain = S.grain, tone = S.tone },
+                look = new { accent = S.accent, accent2 = S.accent2, tint = S.tint, grain = S.grain, tone = S.tone, paper = S.paper, wash = S.wash },
                 rates = Rates.Snapshot(),
                 currency = S.currency,
                 quickHotkey = S.quickBar ? S.quickHotkey : ""

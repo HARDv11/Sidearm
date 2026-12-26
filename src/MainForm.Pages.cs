@@ -565,7 +565,7 @@ namespace Sidearm
                     SendInit();
                     RefreshInjection();
                     break;
-                case "accent": case "accent2": case "tint": case "grain": case "tone":
+                case "accent": case "accent2": case "tint": case "grain": case "tone": case "paper": case "wash":
                     ApplyTheme(); // frame, border, strip, open pages and their look-up cards
                     RefreshInjection();
                     break;
@@ -620,7 +620,7 @@ namespace Sidearm
                     if (Visible && !ghostKeyOk) Toast(S.ghostHotkey + " is taken by another app", null, null);
                     SendInit();
                     break;
-                case "motion": case "island": case "islandAnim": case "islandAnimRaven": case "islandAnimShot": case "islandAnimDownload": case "islandAnimCopied": case "islandAnimTimer":
+                case "screens": case "motion": case "island": case "islandAnim": case "islandAnimRaven": case "islandAnimShot": case "islandAnimDownload": case "islandAnimCopied": case "islandAnimTimer":
                     SendInit(); // the strip saves it, and the open start pages and settings follow (look.js)
                     if (key == "motion") { PushYtm(); foreach (var w in Minis()) { w.Motion = MotionLevel; w.Apply(); } }
                     break;

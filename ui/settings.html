@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('sidearm.theme')||'dark'}catch(e){}</script>
 <script src="look.js"></script>
+<script src="screens.js" data-screen="settings"></script>
 <script>try{if(localStorage.getItem('sidearm.lang')==='uk')document.write('<script src="lang/uk.js"><\/script>')}catch(e){}</script>
 <script src="i18n.js"></script>
 <title>Sidearm settings</title>
 <link rel="stylesheet" href="sidearm.css">
+<link rel="stylesheet" href="screens.css">
+<link rel="stylesheet" href="settings-looks.css">
 </head>
 <body class="settings">
 <header class="s-top">
@@ -86,6 +89,7 @@
     </div>
     <div class="s-row"><div><b>Tint the strip</b><small>How much of your color the top strip takes.</small></div><span class="s-range"><input type="range" min="0" max="100" step="5" data-range="tint" data-scale="1"><output></output></span></div>
     <div class="s-row"><div><b>Pages take the color</b><small>How much of your color the backdrop, the cards and the lines take. Words stay as easy to read.</small></div><span class="s-range"><input type="range" min="0" max="100" step="5" data-range="tone" data-scale="1"><output></output></span></div>
+    <div class="s-row"><div><b>Gradient</b><small>Both of your colors flow into each other over the start page.</small></div><span class="s-range"><input type="range" min="0" max="100" step="5" data-range="wash" data-scale="1"><output></output></span></div>
     <div class="s-row"><div><b>Grain</b><small>A fine film-grain texture over Sidearm's own pages, like Zen. Websites stay untouched.</small></div><span class="s-range"><input type="range" min="0" max="100" step="5" data-range="grain" data-scale="1"><output></output></span></div>
     <div class="s-preview" id="lookPreview" aria-hidden="true">
       <div class="pv-strip">
@@ -257,7 +261,7 @@
     <div class="s-row s-sub" data-when="ytmLook=shell|ytmLook=scope|ytmLook=cinema|ytmLook=radio"><div><b>Its main buttons</b><small>Up to seven. On the page, hold a button to move it.</small></div><span class="s-seg" data-multi="shKeys" data-max="7"><button data-v="prev">Previous</button><button data-v="back10">10 s back</button><button data-v="play">Pause</button><button data-v="next">Next</button><button data-v="like">Like</button><button data-v="shuffle">Shuffle</button><button data-v="repeat">Repeat</button><button data-v="timer">Sleep timer</button><button data-v="link">Link</button><button data-v="ghost">Mini-player</button></span></div>
     <div class="s-row"><div><b>Mini-player</b><small>The music over your game, from any tab. Swipe the island down, or use the tray menu. Drag it anywhere; the wheel changes the volume; right-click it to dress it up; turn the record by hand to wind the song. For games in a window or borderless.</small></div>
       <select data-select="miniLook"><option value="compact">Compact</option><option value="island">Pill</option><option value="strip">Strip</option><option value="ear">Ear at the side</option><option value="cas">Cassette</option><option value="hud">Arc</option><option value="vinyl">Record</option><option value="tab">Bookmark at the side</option><option value="subs">Subtitles</option><option value="pulse">Pulse</option></select></div>
-    <div class="s-row s-sub"><div><b>The mini-player's editor</b><small>Pictures of every form, buttons to drag, and the player beside it changes at once. A right-click on the player opens it too.</small></div><button class="btn" id="miniEditor">Open the editor</button></div>
+    <div class="s-row s-sub"><div><b>The mini-player's editor</b><small>Pictures of every form, buttons to drag, and the player beside it changes at once. A right-click on the player opens it too.</small></div><button class="pbtn" id="miniEditor">Open the editor</button></div>
     <div class="s-row s-sub" data-when="miniLook=compact"><div><b>The compact player</b><small>Hold a button to change the buttons right on it.</small></div><select data-select="cmpForm"><option value="tile">A tile of any size</option><option value="show">Showcase</option><option value="cube">Cube</option><option value="tick">Ticket</option><option value="whl">Click wheel</option></select></div>
     <div class="s-row s-sub" data-when="miniLook=compact&amp;cmpForm=tile|miniLook=compact&amp;cmpForm=cube"><div><b>The player's background</b><small>Frosted glass shows the game behind it, blurred. Then the player stays out of screenshots and recordings.</small></div><select data-select="cmpTone"><option value="cover">The cover</option><option value="black">Black</option><option value="mica">Frosted glass</option></select></div>
     <div class="s-row s-sub" data-when="miniLook=compact&amp;cmpForm=cube"><div><b>Buttons on a face</b><small>Pull the cube sideways to turn it: the cover, the buttons, the lyrics, the queue.</small></div><select data-select="cmpFace"><option value="4">4</option><option value="6">6</option><option value="9">9</option></select></div>
@@ -386,5 +390,6 @@
 
 <script src="shapes.js"></script>
 <script src="settings.js"></script>
+<script src="settings-looks.js"></script>
 </body>
 </html>
