@@ -84,8 +84,10 @@
   }
 
   function update(R) {
+    var th = document.querySelector('.rv-thread'), low = th && th.scrollHeight - th.scrollTop - th.clientHeight < 8; // the bar takes room: the last letter stays in sight
     if (bar && bar.isConnected) barFill(R); if (chips && chips.isConnected) chipsFill(R);
     document.querySelectorAll('.tg-foot').forEach(function (f) { songFoot(R, f); });
+    if (low) th.scrollTop = th.scrollHeight;
   }
   window.SidearmTogether = { cover: cover, song: song, ping: ping, chips: chipsNew, bar: barNew, update: update };
 })();
