@@ -264,6 +264,7 @@ namespace Sidearm
                 if (S.language == "uk") options.Language = "uk"; // pages (Google first of all) answer in Ukrainian, not Windows' language
                 Sites.Load(Path.Combine(Program.DataDir, "sites.json"));
                 if (!pagesInited) { pagesInited = true; InitPages(); }
+                StartHdr();
                 env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"), options);
                 Log.Info("WebView2 environment ready, browser " + env.BrowserVersionString);
 
@@ -792,6 +793,7 @@ namespace Sidearm
                     case "opacity":
                         double next = Math.Round(Math.Max(0.3, Math.Min(1.0, Opacity + Json.Num(m, "delta", 0))), 2);
                         Opacity = next;
+                        ApplyHdr();
                         S.opacity = next;
                         PostToUi(new { type = "opacity", value = next });
                         SaveSettingsSoon();
@@ -1073,6 +1075,7 @@ namespace Sidearm
         protected override void OnLocationChanged(EventArgs e)
         {
             base.OnLocationChanged(e);
+            HdrMoved(this);
             PositionRaven(); // Raven's side tabs and chat move with the window
         }
 
@@ -1202,6 +1205,8 @@ namespace Sidearm
         {
             if (fullscreen == on) return;
             fullscreen = on;
+            if (!on) hdrFilm = false;
+            ApplyHdr();
             if (!on && ui != null) SetViewVisible(ui, true);
             LayoutChildren();
         }

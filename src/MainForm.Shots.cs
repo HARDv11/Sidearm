@@ -56,7 +56,7 @@ namespace Sidearm
                 {
                     Log.Info("Screenshot: the page didn't show its picker; taking what you see");
                     shotToken = null;
-                    var png = await Capture(tab, "visible", 0, 0, 0, 0, 0, 0);
+                    var png = await CaptureTrue(tab, () => Capture(tab, "visible", 0, 0, 0, 0, 0, 0));
                     if (png != null) OpenDraw(png, tab);
                 }
             }
@@ -73,7 +73,7 @@ namespace Sidearm
             string kind = Json.Str(m, "kind"), op = Json.Str(m, "op") ?? "draw";
             try
             {
-                var png = await Capture(tab, kind, Json.Num(m, "x", 0), Json.Num(m, "y", 0), Json.Num(m, "w", 0), Json.Num(m, "h", 0), Json.Num(m, "sx", 0), Json.Num(m, "sy", 0));
+                var png = await CaptureTrue(tab, () => Capture(tab, kind, Json.Num(m, "x", 0), Json.Num(m, "y", 0), Json.Num(m, "w", 0), Json.Num(m, "h", 0), Json.Num(m, "sx", 0), Json.Num(m, "sy", 0)));
                 if (png == null) { Toast("Couldn't take the screenshot", null, null); return; }
                 Log.Info("Screenshot: " + kind + " → " + op + " (" + (png.Length / 1024) + " KB)");
                 switch (op)

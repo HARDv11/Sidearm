@@ -250,13 +250,14 @@ namespace Sidearm
 
         string onAccentTmp;
 
-        string InjectScript()
+        string InjectScript(string soft)
         {
             var cfg = Json.Serialize(new
             {
                 key = pageKey, // 0.9.8: what the page script signs its messages with (see OnContentMessage)
                 lookup = S.lookup,
                 ytmLook = S.ytmLook, ytmShell = ShellCfg(), motion = MotionLevel, miniOn = miniOn, // 1.0: ui/ytm.js
+                soft = soft, // 1.0: MainForm.Hdr.cs
                 ytAds = S.youtubeAds && S.adblock && !UblockOn,
                 dbl = S.lookupOnDoubleClick,
                 adblock = S.adblock,
@@ -295,7 +296,6 @@ namespace Sidearm
         /// <summary>Settings changed: future pages get the new script, open pages get the new config now.</summary>
         async void RefreshInjection()
         {
-            string script = InjectScript();
             foreach (var t in tabs.ToList())
             {
                 if (t.View == null || t.View.CoreWebView2 == null) continue;
@@ -303,7 +303,7 @@ namespace Sidearm
                 {
                     var core = t.View.CoreWebView2;
                     if (t.InjectId != null) core.RemoveScriptToExecuteOnDocumentCreated(t.InjectId);
-                    t.InjectId = await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
+                    t.InjectId = await core.AddScriptToExecuteOnDocumentCreatedAsync(InjectScript(t.Soft));
                     var site = Sites.Get(t.PageHost);
                     PostToContent(t, new { t = "cfg", lookup = S.lookup && !site.noLookup, siteOff = S.lookup && site.noLookup, dbl = S.lookupOnDoubleClick, gestures = S.gestures ? S.GestureMap() : null,
                         myGestures = S.gestures ? MyGesturesForPages() : null, joy = JoyCfg(), selColor = S.selectColor ?? "" });
@@ -512,6 +512,7 @@ namespace Sidearm
                 raven = new { on = S.raven, online = ravenOnline, ready = RavenReady, title = RavenTitle, friends = raven == null ? 0 : raven.Friends.Count(f => f.status == "friend"), requests = raven == null ? 0 : raven.Friends.Count(f => f.status == "request"), key = raven != null && raven.Identity != null ? Json.Str(raven.Identity, "key") : "" },
                 shortcuts = new { desktop = Shortcuts.State(Shortcuts.DesktopPath), start = Shortcuts.State(Shortcuts.StartMenuPath) },
                 folders = new { shots = ShortPath(ShotDir), downloads = (S.downloadFolder ?? "").Length > 0 ? ShortPath(S.downloadFolder) : "Downloads\\<site>" },
+                hdr = HdrView(),
                 drawings = DrawStore.List().Count,
                 sites = sites
             };
@@ -538,6 +539,7 @@ namespace Sidearm
                     break;
                 case "opacity":
                     Opacity = Math.Max(0.3, Math.Min(1, S.opacity));
+                    ApplyHdr();
                     break;
                 case "uiScale":
                     if (ui != null && ui.CoreWebView2 != null) ui.ZoomFactor = S.uiScale;
@@ -665,6 +667,10 @@ namespace Sidearm
                     break;
                 case "miniPin":
                     foreach (var w in Minis()) w.SetPin(S.miniPin);
+                    break;
+                case "hdrSoft": case "hdrLevel": case "hdrWhite":
+                    ApplyHdr();
+                    if (key == "hdrSoft") LookAtHdr();
                     break;
                 case "sounds":
                     ApplySounds();

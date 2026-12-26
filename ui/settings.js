@@ -32,6 +32,10 @@
     document.querySelectorAll('[data-when]').forEach(function (row) { row.hidden = !row.getAttribute('data-when').split('|').some(function (any) { return any.split('&').every(function (one) { var w = one.split('='); return String(S[w[0]]) === w[1]; }); }); });
   }
 
+  function unitOf(input) { var u = input.getAttribute('data-unit'); return u ? ' ' + T(u) : '%'; }
+  function renderHdr(h) {
+    $('hdrStatus').textContent = !h ? '' : !h.on ? T('HDR is off on this monitor.') : h.white ? T('HDR is on. Windows shows white at {1} nits.').replace('{1}', h.white) : T("HDR is on, but Windows didn't say how bright its white is.");
+  }
   function render(m) {
     S = m.s || {};
     document.querySelectorAll('[data-bool]').forEach(function (holder) {
@@ -48,7 +52,7 @@
     document.querySelectorAll('[data-range]').forEach(function (input) {
       var key = input.getAttribute('data-range'), scale = +input.getAttribute('data-scale') || 1;
       if (document.activeElement !== input) input.value = Math.round((S[key] != null ? S[key] : 1) * scale);
-      input.nextElementSibling.textContent = input.value + '%';
+      input.nextElementSibling.textContent = input.value + unitOf(input);
     });
     document.querySelectorAll('[data-num]').forEach(function (input) {
       if (document.activeElement !== input) input.value = S[input.getAttribute('data-num')];
@@ -107,6 +111,7 @@
     }
     renderRaven(m.raven || {});
     lastSnapshot = m;
+    renderHdr(m.hdr);
     renderFolders(m);
     $('version').textContent = 'Sidearm ' + (m.version || '');
     renderSites(m.sites || {});
@@ -369,7 +374,7 @@
 
   document.querySelectorAll('[data-range]').forEach(function (input) {
     var key = input.getAttribute('data-range'), scale = +input.getAttribute('data-scale') || 1;
-    input.addEventListener('input', function () { input.nextElementSibling.textContent = input.value + '%'; });
+    input.addEventListener('input', function () { input.nextElementSibling.textContent = input.value + unitOf(input); });
     input.addEventListener('change', function () { set(key, input.value / scale); });
   });
   document.querySelectorAll('[data-num]').forEach(function (input) {

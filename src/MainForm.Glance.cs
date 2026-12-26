@@ -176,6 +176,7 @@ namespace Sidearm
                 else if (op == "popout")
                 {
                     var w = new ImageWindow(img, Json.Str(m, "title") ?? SafeName(url), IsLight);
+                    WatchHdr(w);
                     w.Show();
                     img = null; // the window owns it now
                 }

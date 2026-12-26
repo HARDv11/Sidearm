@@ -58,6 +58,7 @@ namespace Sidearm
             await EnsureInitialized();
             if (env == null) return;
             quick = new QuickBar(FrameColor);
+            WatchHdr(quick);
             quick.ForegroundIsOurs = IsForegroundOurs; // Sidearm's own windows count too, not only the engine's
             quick.Message += OnQuickMessage;
             quick.VisibleChanged += (s, e) => { if (quick != null && !quick.Visible) { quickSleep.Stop(); quickSleep.Start(); } };

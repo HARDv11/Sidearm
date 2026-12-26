@@ -45,6 +45,9 @@ namespace Sidearm
         public string screens { get; set; }        // 1.0: looks picked for Sidearm's screens, "settings:lock,raven:radar"; what isn't here follows the theme (ui/screens.js)
         public string motion { get; set; }         // 1.0: auto (Windows' animation effects), full, calm or off
         public bool sounds { get; set; }           // 1.0: interface sounds; timers ring regardless
+        public bool hdrSoft { get; set; }          // 1.0: on an HDR monitor, bring Sidearm's brightness down to these (MainForm.Hdr.cs)
+        public int hdrLevel { get; set; }          // nits: everything in Sidearm's windows, 80-480
+        public int hdrWhite { get; set; }          // nits: white and light tones of pages, 60-480
         public int soundVolume { get; set; }       // 1.0: 0-100, 60 = the timer chime's old loudness
         public bool island { get; set; }           // 1.0: the island in the strip (music, timers, pocket)
         public string islandAnim { get; set; }     // 1.0: how its panel opens: morph, holster, or one of the extras
@@ -308,6 +311,7 @@ namespace Sidearm
             lookupOnDoubleClick = true;
             claudeOpenIn = "app"; // app = Claude desktop app, tab = a Sidearm tab, browser = your default browser
             theme = "dark";
+            hdrSoft = true; hdrLevel = 200; hdrWhite = 140;
             screens = ""; motion = "auto"; sounds = true; soundVolume = 60; island = true; islandAnim = "morph";
             shForm = "cover"; shBack = "cover"; shShape = "round"; shSide = "words"; shInk = "dark"; shPaper = "cream"; shDisc = "peek"; shVinyl = "tint"; shSeek = "line"; shHide = true; shSize = 100; shKeys = ShKeys0;
             kinoForm = "hall"; kinoScr = "film"; kinoSub = true; kinoVelvet = "wine"; kinoGap = "curtain"; kinoLight = true;
@@ -551,6 +555,7 @@ namespace Sidearm
             if (s.theme != "light" && s.theme != "system") s.theme = "dark";
             if (!ScreensOk(s.screens)) s.screens = "";
             if (s.motion != "full" && s.motion != "calm" && s.motion != "off") s.motion = "auto";
+            s.hdrLevel = Math.Max(80, Math.Min(480, s.hdrLevel)); s.hdrWhite = Math.Max(60, Math.Min(480, s.hdrWhite));
             s.soundVolume = Math.Max(0, Math.Min(100, s.soundVolume));
             if (s.islandAnim != "holster") s.islandAnim = "morph"; // the panel: morph or holster; the extras belong to events
             if (Array.IndexOf(YtmLooks, s.ytmLook) < 0) s.ytmLook = "shell";

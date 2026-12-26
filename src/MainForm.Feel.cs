@@ -71,6 +71,7 @@ namespace Sidearm
                     Opacity = Math.Max(0.3, Math.Min(1, S.opacity));
                     UpdateStyles();
                 }
+                ApplyHdr(); // the dark sheet follows the opacity
                 if (floats) SetFloatsGhost(ghost);
                 if (ghost && ravenWin != null) ravenWin.Hide();
                 UpdateRavenTabs(); // the side tabs step aside while you're a ghost
