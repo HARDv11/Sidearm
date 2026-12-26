@@ -176,6 +176,7 @@ body.newtab.newtab[data-back="hex"]::before { opacity: .06; mask: url("data:imag
 .se-field { display: flex; align-items: center; gap: 11px; height: 50px; padding: 0 16px; box-sizing: border-box; cursor: text; transition: border-color var(--t-fast); }
 .se-mark { flex: none; color: var(--faint); line-height: 0; } .se-mark[hidden], .se-quick[hidden] { display: none; }
 .se-mark svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.se-site { flex: none; max-width: 45%; overflow: hidden; padding: 5px 9px 4px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font: 700 13px/1.2 var(--font-text); text-overflow: ellipsis; white-space: nowrap; } .se-tab { flex: none; max-width: 45%; overflow: hidden; color: var(--dim); font: 13px var(--font-text); text-overflow: ellipsis; white-space: nowrap; } .se-site[hidden], .se-tab[hidden] { display: none; }
 .se-mark b { font: 700 20px/1 var(--font-mono); color: var(--accent); }
 .se-in { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--text); font: 16px var(--font-text); text-overflow: ellipsis; }
 .se-in::placeholder { color: var(--faint); opacity: 1; }
