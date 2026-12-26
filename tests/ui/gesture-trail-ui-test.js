@@ -38,7 +38,8 @@ const LOOKS = require('../../ui/gesture-trail.js').looks;
       ok(r.tip < 0.01, n + ': the tip is at the pointer ' + r.tip);
       ok(r.rough < 1.5, n + ': smoother than the hand ' + r.rough);
       ok(r.drawn && !r.stray, n + ': drawn, and only around the stroke');
-      ok(!r.bits && r.awake === (look === 'bolt' && motion === 'full'), n + ': sleeps while the pointer rests');
+      const lively = motion === 'full' && (look === 'bolt' || look === 'cosmos'); // these two shimmer for as long as you hold
+      ok((!r.bits || lively) && r.awake === lively, n + ': sleeps while the pointer rests');
       ok(!r.left && !r.left2, n + ': nothing left behind');
     }
   }));

@@ -323,7 +323,8 @@ GESTURES (hold the right mouse button, flick about 40 px, let go)
   Shapes: circle clockwise = screenshot, counter-clockwise = blank sheet, square = pop out the page,
   triangle = reader view, tick = send the page to a friend, Z = ghost mode, zigzag or wave = sound on/off.
   Your own: Settings -> Gestures -> draw it three times, name it, pick what it does.
-  The line: Settings -> Gestures -> The line: embers, comet, lightning, tracer, ink pen, runes or a clean line.
+  The line: Settings -> Gestures -> The line: embers, comet, lightning, tracer, ink pen, runes, cosmos
+  or a clean line.
   A plain right-click still opens the menu. Change or switch off any of them in Settings -> Gestures.
 
 GHOST MODE

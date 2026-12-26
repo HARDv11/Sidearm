@@ -454,7 +454,7 @@ namespace Sidearm
         internal static readonly string[] ShKeys = { "prev", "back10", "play", "next", "like", "shuffle", "repeat", "timer", "link", "ghost" };
         public static readonly string[] YtmLooks = { "shell", "scope", "cinema", "radio", "off" };
         /// <summary>How a gesture's line looks (ui\gesture-trail.js).</summary>
-        public static readonly string[] GestureTrails = { "ember", "comet", "bolt", "tracer", "ink", "rune", "plain" };
+        public static readonly string[] GestureTrails = { "ember", "comet", "bolt", "tracer", "ink", "rune", "cosmos", "plain" };
         public static readonly string[] IslandAnims = { "morph", "holster", "seal", "scroll", "shell", "ink", "lock", "crt" };
 
         static readonly string[] SendTargets = { "auto", "default", "zen", "chrome", "edge", "firefox", "brave", "opera", "vivaldi" };
