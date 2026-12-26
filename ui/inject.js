@@ -11,6 +11,7 @@
   var CFG = /*SIDEARM_CFG*/{};
   /*SIDEARM_SHAPES*/
   /*SIDEARM_YTM*/
+  /*SIDEARM_PLAYER*/
   var wv = window.chrome.webview;
   // 0.9.8: the shell only listens to messages that carry this key. It lives in this closure and nowhere else, and
   // the sender is taken now, before any of the page's scripts run, so the page can neither read it nor listen in.
@@ -183,6 +184,7 @@
       else { host.style.removeProperty('--acc'); host.style.removeProperty('--ink'); }
     }
     if (cardCss) cardCss.textContent = cardStyle();
+    if (PLAYER) PLAYER.theme();
     if (OURS) {
       try { localStorage.setItem('sidearm.theme', own || v); } catch (e) {}
       if (window.SidearmLook) { window.SidearmLook.saveSkin(CFG.skin); window.SidearmLook.wear(CFG.skin, own || v); }
@@ -252,6 +254,7 @@
     else if (m.t === 'dark') setDark(!!m.on);
     else if (m.t === 'media-cmd') { if (!YTM || !YTM.cmd(m.a, m.v)) mediaCmd(m.a, m.v); }
     else if (m.t === 'ytm') { if (YTM) YTM.cfg(m); }
+    else if (m.t === 'player') { if (PLAYER) { if ('motion' in m) PLAYER.motion(m.motion); if (m.cfg) PLAYER.set(m.cfg); if ('cover' in m) PLAYER.cover(m.cover === 'flip' ? null : m.cover); } }
     else if (m.t === 'ytm-tr') { if (YTM) YTM.tr(m.id, m.texts); }
     else if (m.t === 'cfg') {
       CFG.lookup = !!m.lookup && !OURS; SITE_OFF = !!m.siteOff && !OURS; CFG.dbl = !!m.dbl;
@@ -1844,4 +1847,6 @@
 
   // 1.0: YouTube Music's looks, its lyrics and queue for the mini-player (ui/ytm.js, put in by the shell above)
   var YTM = typeof ytmSkin === 'function' ? ytmSkin() : null;
+  // 1.0: Sidearm's own controls and the shutter over any page's video (ui/player.js, put in the same way)
+  var PLAYER = typeof videoPlayer === 'function' ? videoPlayer() : null;
 })();
