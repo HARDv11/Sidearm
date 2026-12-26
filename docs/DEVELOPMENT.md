@@ -283,6 +283,8 @@ Each of these cost a build to learn. Read them before changing the area they tou
 - **Esc on Sidearm's own pages (0.9.5).** `inject.js` holsters on Esc unless the page already handled it (`defaultPrevented`). Its listener is on `window`, so a page that wants Esc listens on `document` (it runs first) and calls `preventDefault`.
 - **Embeds want a parent page.** YouTube refuses an embed opened as the top page (no referrer) and Twitch needs `parent=`, so the pop-out loads them inside `ui/pop.html`.
 
+- **The engine changes the zoom too (1.0).** A zoom from Ctrl + scroll lasts only until the next navigation, and when a load changes the zoom, WebView2 raises the same `ZoomFactorChanged`, right after `ContentLoading`. `IsYourZoom` tells them apart: for 1 s after `ContentLoading`, or while the tab is off screen, a change isn't saved. `KeepZoom` puts the site's zoom back (after a load, on waking) and `HoldZoom` sets the current one again before each navigation. Log: `Zoom put back to …`.
+
 **State and data**
 
 - **Never overwrite the session before it was loaded.** Tabs load lazily on first draw, so quitting from the tray before drawing used to save an empty tab list (fixed in 0.6: `SaveSession` returns while `initTask` is null).

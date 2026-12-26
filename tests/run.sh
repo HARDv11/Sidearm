@@ -25,7 +25,7 @@ cp build/Sidearm/Sidearm.exe build/Sidearm/*.dll "$W"/
 echo "== clean links"
 mcs -nologo src/CleanLinks.cs tests/shell/CleanLinksTest.cs -out:"$W/CleanLinksTest.exe" 2>&1 | grep -v warning || true
 mono "$W/CleanLinksTest.exe" | tail -1
-for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest MessagesTest ProvingGroundTest Next098Test MotionSoundTest NowPlayingTest HomeLayoutTest; do
+for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest MessagesTest ProvingGroundTest Next098Test MotionSoundTest NowPlayingTest HomeLayoutTest ZoomTest; do
   mcs -nologo -r:"$W/Sidearm.exe" -r:System.Core.dll -r:System.Drawing.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll -r:System.Web.Extensions.dll \
     tests/shell/$t.cs -out:"$W/$t.exe" 2>&1 | grep -v warning || true
 done
@@ -56,6 +56,8 @@ echo "== now playing (1.0)"
 mono NowPlayingTest.exe | tail -3
 echo "== the start page's layout file (1.0)"
 mono HomeLayoutTest.exe | tail -3
+echo "== whose zoom change it was (1.0)"
+mono ZoomTest.exe | tail -1
 cd "$ROOT"
 echo "== mini-player (1.0)"
 mcs -nologo -sdk:4.5 -main:MiniTest -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Web.Extensions.dll -r:System.Core.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
