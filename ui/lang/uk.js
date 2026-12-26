@@ -9,6 +9,7 @@ window.SIDEARM_UK = {
 "Tracer": "Трасер",
 "Ink pen": "Чорнило",
 "Runes": "Руни",
+"Cosmos": "Космос",
 "A clean line": "Чиста лінія",
 "Switching to your sidearm is faster than opening a browser.": "Перемкнутися на пістолет швидше, ніж відкрити браузер.",
 "RAM": "ОЗП",

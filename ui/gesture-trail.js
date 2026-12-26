@@ -9,7 +9,7 @@
    it fades) or off (the line only, gone at once). */
 var SidearmTrail = (function () {
   'use strict';
-  var LOOKS = ['plain', 'ember', 'comet', 'bolt', 'tracer', 'ink', 'rune'];
+  var LOOKS = ['plain', 'ember', 'comet', 'bolt', 'tracer', 'ink', 'rune', 'cosmos'];
   var CAP = 260, TAU = Math.PI * 2;
 
   function rgb(h) { var n = parseInt(String(h).slice(1), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
@@ -35,6 +35,8 @@ var SidearmTrail = (function () {
     return s;
   }
 
+  var VIOLET = [104, 86, 232], PALE = [150, 166, 205]; // the edges of the "cosmos" band; this look has its own colors
+
   // small signs in a unit box, for the "rune" look
   var RUNES = [
     [[[0, -1], [0, 1]], [[0, -1], [.7, -.4], [0, .1]]], [[[-.5, 1], [-.5, -1], [.5, 1], [.5, -1]]], [[[0, -1], [0, 1]], [[-.6, -.5], [0, 0], [.6, -.5]]],
@@ -57,7 +59,7 @@ var SidearmTrail = (function () {
     var dots = {};
     function dot(name, c) { return dots[name] || (dots[name] = spot(c)); }
 
-    var P = [], S = [], bits = [], marks = [], raf = 0, last = 0, moved = 0, fin = null, gone = false, owed = 0, seed = 1, seedAt = 0, old = null;
+    var P = [], S = [], bits = [], marks = [], raf = 0, last = 0, moved = 0, fin = null, gone = false, owed = 0, seed = 1, seedAt = 0, old = null, rounds = [], fired = 0, reach = [];
 
     // ── the line ──
 
@@ -105,6 +107,19 @@ var SidearmTrail = (function () {
       return true;
     }
     function fill(c, a, from, size, pts) { if (a > .004 && ribbon(from, size, pts)) { g.fillStyle = Array.isArray(c) ? css(c) : c; g.globalAlpha = a; g.fill(); g.globalAlpha = 1; } }
+    /** The point at a distance along the line; past its end, straight on. */
+    function along(d) {
+      var lo = 0, hi = S.length - 1, z = S[hi];
+      if (d >= z.d) { var b = S[Math.max(0, hi - 6)], l = Math.sqrt((z.x - b.x) * (z.x - b.x) + (z.y - b.y) * (z.y - b.y)) || 1, m = d - z.d; return { x: z.x + (z.x - b.x) / l * m, y: z.y + (z.y - b.y) / l * m }; }
+      if (d <= S[0].d) return S[0];
+      while (hi - lo > 1) { var c = lo + hi >> 1; if (S[c].d > d) hi = c; else lo = c; }
+      var f = (d - S[lo].d) / (S[hi].d - S[lo].d || 1);
+      return { x: S[lo].x + (S[hi].x - S[lo].x) * f, y: S[lo].y + (S[hi].y - S[lo].y) * f };
+    }
+    /** Which way is across the line at a point: a unit vector. */
+    function across(i) { var a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, l = Math.sqrt(dx * dx + dy * dy) || 1; return [-dy / l, dx / l]; }
+    /** 0-1, always the same for the same number. */
+    function noise(n) { var v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); }
     function taper(p) { return clamp(.25 + p.d / 90); }
     /** The usual body: a quiet edge that keeps it visible on any page, a glow, the line itself. */
     function body(c, half, k, glow) {
@@ -123,10 +138,19 @@ var SidearmTrail = (function () {
     function bit(b) { if (bits.length < CAP) { b.age = 0; bits.push(b); } }
     function spark(x, y, vx, vy, big) { bit({ k: 'spark', x: x, y: y, vx: vx, vy: vy, g: 520, drag: 1.6, life: rnd(.35, .85), s: rnd(.8, big ? 2.1 : 1.5) }); }
     function star(x, y, sp) { var a = rnd(0, TAU); bit({ k: 'star', x: x + rnd(-7, 7), y: y + rnd(-7, 7), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: -14, drag: 1.4, life: rnd(.6, 1.3), s: rnd(2.2, 6.5), c2: Math.random() < .5, tw: rnd(0, TAU) }); }
+    /** Star dust off the pale edge: mostly specks, now and then a clump with a bright one in it. */
+    function dust(i, v, clumps) {
+      var p = S[i], n = across(i), side = Math.random() < .8 ? -1 : 1, off = 6 + rnd(0, 1) * rnd(0, 24), many = clumps && Math.random() < .14 ? 6 : 1;
+      while (many--) {
+        var big = Math.random() < .13, s = big ? rnd(1.8, 2.8) : rnd(.5, 1.6), pts = [];
+        for (var c = 0; c < 4; c++) pts.push([Math.cos(c * 1.57 + rnd(0, 1)) * s * rnd(.5, 1.2), Math.sin(c * 1.57 + rnd(0, 1)) * s * rnd(.5, 1.2)]);
+        bit({ k: 'shard', x: p.x + n[0] * side * off + rnd(-6, 6), y: p.y + n[1] * side * off + rnd(-6, 6), vx: n[0] * side * rnd(.2, 1) * v + rnd(-6, 6), vy: n[1] * side * rnd(.2, 1) * v + rnd(-6, 6), g: 0, drag: .9, life: fin ? rnd(.3, .8) : rnd(.5, 1.5), big: big, pts: pts, tw: rnd(0, TAU), c: Math.random() });
+      }
+    }
     /** What falls off the line as it moves: by distance, so a slow and a quick hand shed alike. */
     function shed(x, y, ux, uy, len) {
       owed += len;
-      var every = { ember: 7, comet: 11, bolt: 20, tracer: 30, ink: 30, rune: 58 }[look];
+      var every = { ember: 7, comet: 11, bolt: 20, ink: 30, rune: 58, cosmos: 9 }[look];
       if (!every) return;
       for (var n = 0; owed >= every && n < 24; n++) {
         owed -= every;
@@ -134,10 +158,8 @@ var SidearmTrail = (function () {
         if (look === 'ember') spark(px, py, -ux * rnd(0, 90) - uy * side * v, -uy * rnd(0, 90) + ux * side * v - 60, true);
         else if (look === 'comet') star(px, py, rnd(6, 34));
         else if (look === 'bolt') spark(px, py, -uy * side * v * 1.6, ux * side * v * 1.6 - 40);
-        else if (look === 'tracer') {
-          bit({ k: 'smoke', x: px, y: py, vx: rnd(-8, 8), vy: rnd(-22, -8), g: 0, drag: .6, life: rnd(.6, 1.1), s: rnd(5, 9) });
-          if (n % 2 === 0) bit({ k: 'case', x: px, y: py, vx: -uy * 110 + rnd(-30, 30), vy: ux * 40 - rnd(120, 210), g: 760, drag: .4, life: .8, s: 1, r: rnd(0, TAU), vr: rnd(-16, 16) });
-        } else if (look === 'ink') {
+        else if (look === 'cosmos') { if (S.length > 4) dust(S.length - 2 - (Math.random() * Math.min(10, S.length - 3) | 0), 26, true); }
+        else if (look === 'ink') {
           var far = rnd(5, 17);
           marks.push({ k: 'blot', x: px - uy * side * far, y: py + ux * side * far, s: rnd(.7, 2.8), t: performance.now() });
         } else if (look === 'rune') {
@@ -154,7 +176,7 @@ var SidearmTrail = (function () {
         var k = 1 - b.age / b.life, dr = Math.exp(-b.drag * dt);
         if (b.to) { var pull = 1 - Math.exp(-7 * dt); b.vx += (b.to.x - b.x) * pull * 9; b.vy += (b.to.y - b.y) * pull * 9; }
         b.vx *= dr; b.vy = b.vy * dr + b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt;
-        g.globalCompositeOperation = light || b.k === 'smoke' || b.k === 'case' ? 'source-over' : 'lighter';
+        g.globalCompositeOperation = light ? 'source-over' : 'lighter';
         if (b.k === 'spark') {
           var c = k > .55 ? hot : col, r = b.s * 5;
           if (!light) { g.globalAlpha = k * .55; g.drawImage(dot('c', col), b.x - r, b.y - r, r * 2, r * 2); }
@@ -166,12 +188,12 @@ var SidearmTrail = (function () {
           g.globalAlpha = Math.min(1, k * 1.8); g.fillStyle = css(c2);
           g.beginPath(); g.moveTo(b.x, b.y - s); g.lineTo(b.x + q, b.y - q); g.lineTo(b.x + s, b.y); g.lineTo(b.x + q, b.y + q);
           g.lineTo(b.x, b.y + s); g.lineTo(b.x - q, b.y + q); g.lineTo(b.x - s, b.y); g.lineTo(b.x - q, b.y - q); g.fill();
-        } else if (b.k === 'smoke') {
-          var z = b.s * (1 + (1 - k) * 1.8);
-          g.globalAlpha = k * .2; g.drawImage(dot('s', light ? [70, 74, 70] : [190, 196, 186]), b.x - z, b.y - z, z * 2, z * 2);
-        } else if (b.k === 'case') {
-          g.save(); g.translate(b.x, b.y); g.rotate(b.r + b.vr * b.age); g.globalAlpha = Math.min(1, k * 2.5);
-          g.fillStyle = light ? '#9a6f22' : '#d9ab4e'; g.fillRect(-4, -1.6, 6.5, 3.2); g.fillStyle = light ? '#6d4c14' : '#8f6a26'; g.fillRect(2.5, -1.9, 1.5, 3.8); g.restore();
+        } else if (b.k === 'shard') { // a sliver that flashes as it turns; on a bright page dust can't be white
+          var fl = .25 + .75 * Math.pow(Math.abs(Math.sin(b.tw + b.age * (b.big ? 5 : 9))), 2), fade = Math.min(1, k * 2.5) * Math.min(1, b.age * 8);
+          var tone = light ? (b.c < .5 ? VIOLET : [24, 24, 44]) : b.c < .08 ? [255, 190, 160] : b.c < .25 ? [176, 170, 255] : [250, 251, 255];
+          if (b.big) { g.globalAlpha = fl * fade * (light ? .35 : .85); g.drawImage(light ? dot('v', VIOLET) : dot('w', [225, 230, 255]), b.x - 8, b.y - 8, 16, 16); }
+          g.globalAlpha = fl * fade; g.fillStyle = css(tone); g.beginPath();
+          b.pts.forEach(function (q, i) { g[i ? 'lineTo' : 'moveTo'](b.x + q[0], b.y + q[1]); }); g.fill();
         } else if (b.k === 'wisp') {
           var u = b.s * (1 + (1 - k) * 2.2);
           g.globalAlpha = k * .3; g.drawImage(dot('c', col), b.x - u, b.y - u, u * 2, u * 2);
@@ -196,6 +218,10 @@ var SidearmTrail = (function () {
     function ink() { return light ? mix(base, [20, 12, 10], .55) : mix(base, white, .12); }
 
     // ── the looks ── k: 1 while you draw, then down to 0 over the finish
+
+    /** A round's outline along its streak: a long thin tail, a rounded head. */
+    function bullet(f) { return f < .88 ? Math.pow(f / .88, 1.3) : Math.sqrt(Math.max(0, 1 - Math.pow((f - .88) / .12, 2))); }
+    function glow(a, from, m, pts) { [7.5, 5.6, 4, 2.8].forEach(function (w, i) { fill(col, a * [.07, .1, .16, .3][i], from, function (p, f) { return w * m * bullet(f); }, pts); }); }
 
     var DRAW = {
       plain: function (now, k) { body(col, 2.5, k, .5); },
@@ -243,28 +269,51 @@ var SidearmTrail = (function () {
         g.globalAlpha = 1;
         if (full) tip(k, 17);
       },
-      tracer: function (now, k) {
-        var n = S.length, z = S[n - 1];
-        body(col, 1.25, k * .9, .8);
-        // a tick across the line every 44 px, like the marks on a scope
-        g.beginPath();
-        for (var i = 2, next = 44; i < n - 1; i++) if (S[i].d >= next) {
-          var a = S[i - 1], b = S[i + 1], l = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)) || 1, h = Math.round(next / 44) % 4 ? 3.5 : 7, ux = -(b.y - a.y) / l * h, uy = (b.x - a.x) / l * h;
-          g.moveTo(S[i].x - ux, S[i].y - uy); g.lineTo(S[i].x + ux, S[i].y + uy); next += 44;
+      tracer: function (now, k) { // nothing but light: rounds race along the path one after another, and the path glows after them
+        var all = S[S.length - 1].d, go = fin ? Math.max(1900, all / .26) : 1900, i;
+        body(col, .8, k * (full ? .5 : .95), .9);
+        if (!full) return;
+        if (!fin) { i = young(now, 170); g.globalCompositeOperation = light ? 'source-over' : 'lighter'; glow(1, i, .8); g.globalCompositeOperation = 'source-over'; fill(hot, 1, i, function (p, f) { return .3 + 1.6 * bullet(f); }); tip(1, 18); }
+        if (!fin && now - fired > 105 && now - moved < 130 && all - S[0].d > 70) { rounds.push(now); fired = now; }
+        for (i = rounds.length - 1; i >= 0; i--) {
+          var d = S[0].d + (now - rounds[i]) / 1000 * go, far = d - all, len = Math.min(120, 40 + go * .03), out = fin && fin.ok ? 300 : 0;
+          if (d < S[0].d) continue; // the last burst leaves one by one
+          if (far - (out ? 0 : len) > out) { rounds.splice(i, 1); continue; }
+          var a = far > 0 && out ? 1 - far / out : 1, z = [];
+          for (var q = 0; q <= 16; q++) z.push(along(Math.min(out ? 1e9 : all, d - len * (1 - q / 16))));
+          if (out && far > 0) reach.push(z[16]);
+          var born = clamp((d - S[0].d) / len);
+          g.globalCompositeOperation = light ? 'source-over' : 'lighter';
+          glow(a, 0, born, z);
+          g.globalCompositeOperation = 'source-over';
+          fill(light ? hot : white, a, 0, function (p, f) { return .25 + 1.7 * bullet(f) * born; }, z);
+          if (!light) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .9 * a; g.drawImage(dot('h', hot), z[16].x - 13, z[16].y - 13, 26, 26); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
         }
-        g.strokeStyle = css(col); g.lineWidth = 1.4; g.globalAlpha = .85 * k; g.stroke();
-        if (full && !fin) { var y = young(now, 160); fill(hot, 1, y, function (p, f) { return .4 + 2 * f; }); }
-        if (!fin) { // the sight at the pointer
-          g.globalAlpha = 1; g.lineWidth = 1.6; g.beginPath(); g.arc(z.x, z.y, 10, 0, TAU);
-          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { g.moveTo(z.x + v[0] * 7, z.y + v[1] * 7); g.lineTo(z.x + v[0] * 15, z.y + v[1] * 15); });
-          g.strokeStyle = light ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.4)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = css(col); g.lineWidth = 1.6; g.stroke();
-        } else if (fin.ok && full) { // corners close in around what you drew
-          var B = fin.box, e = 1 - Math.pow(1 - clamp(fin.f * 2.6), 3), pad = 12 + (1 - e) * 44, blink = fin.f > .4 && (fin.f * 14 | 0) % 2 ? .35 : 1, c = 16;
+      },
+      cosmos: function (now, k) { // a polished black band, violet on one side and pale on the other, with glints inside and star dust off its edge
+        var n = S.length, from = fin && fin.ok && full ? Math.min(n - 2, Math.floor(fin.f * 1.15 * n)) : 0, H = 5.2, a = fin && fin.ok && full ? Math.min(1, k * 3) : k, i, p, h;
+        var wide = function (m) { return function (p) { return (H * p.w * .5 + H * .5) * m * taper(p); }; };
+        g.globalCompositeOperation = light ? 'source-over' : 'lighter';
+        [3, 2.4, 1.9, 1.45].forEach(function (m) { fill(VIOLET, (light ? .035 : .055) * a, from, wide(m)); });
+        g.globalCompositeOperation = 'source-over';
+        fill([9, 10, 16], .97 * a, from, wide(1));
+        [[1, VIOLET, 1.7, 1], [-1, PALE, 1, .75]].forEach(function (e) {
           g.beginPath();
-          [[B.x0 - pad, B.y0 - pad, 1, 1], [B.x1 + pad, B.y0 - pad, -1, 1], [B.x1 + pad, B.y1 + pad, -1, -1], [B.x0 - pad, B.y1 + pad, 1, -1]].forEach(function (q) { g.moveTo(q[0] + q[2] * c, q[1]); g.lineTo(q[0], q[1]); g.lineTo(q[0], q[1] + q[3] * c); });
-          g.lineCap = 'butt'; g.lineJoin = 'miter'; g.globalAlpha = Math.min(1, k * 2.4) * e * blink; g.lineWidth = 2.4; g.stroke();
+          for (var i = from; i < n; i++) { var v = across(i), h = wide(1)(S[i]) * e[0]; g[i > from ? 'lineTo' : 'moveTo'](S[i].x + v[0] * h, S[i].y + v[1] * h); }
+          g.lineJoin = 'round'; g.strokeStyle = css(e[1]); g.lineWidth = e[2]; g.globalAlpha = e[3] * a; g.stroke();
+        });
+        g.lineCap = 'butt';
+        for (i = from + 2; i < n - 1; i++) { // each glint keeps its place and flares in its own time
+          h = noise(Math.round(S[i].d * 3)); if (h > .62) continue;
+          var flare = Math.pow(Math.max(0, Math.sin(h * 90 + (full ? now / 1000 * (1.2 + h * 5) : 0))), 4) + .16, v = across(i), w = wide(1)(S[i]), at = (h * 13 % 1) * 1.1 - .9, l = .25 + (h * 29 % 1) * .7;
+          p = S[i]; g.strokeStyle = css(h < .06 ? [255, 206, 178] : h < .2 ? [178, 170, 255] : [236, 240, 255]); g.lineWidth = .7 + (h * 47 % 1) * 1.3; g.globalAlpha = Math.min(1, flare) * a;
+          g.beginPath(); g.moveTo(p.x + v[0] * w * at, p.y + v[1] * w * at); g.lineTo(p.x + v[0] * w * Math.min(.95, at + l), p.y + v[1] * w * Math.min(.95, at + l)); g.stroke();
         }
         g.globalAlpha = 1;
+        if (!full) return;
+        // the dust: a little all along while you hold, a lot where the band falls apart at the end
+        var many = fin ? (fin.ok && fin.f < 1 ? 5 : 0) : Math.random() < .55 ? 1 : 0;
+        while (many-- > 0 && n > 3) dust(fin ? Math.min(n - 1, from + (Math.random() * 6 | 0)) : 1 + Math.random() * (n - 2) | 0, fin ? 55 : 14, !fin);
       },
       ink: function (now, k) {
         var grow = fin ? 1 + (1 - k) * .5 : 1, nib = function (m, add) { // a broad nib held at 40 degrees: thick one way, thin the other
@@ -308,15 +357,16 @@ var SidearmTrail = (function () {
       if (fin) { fin.f = clamp((now - fin.t) / fin.ms); k = 1 - fin.f; k = fin.ok ? Math.min(1, k * 1.25) : k * k; }
       g.setTransform(D, 0, 0, D, 0, 0);
       if (old) g.clearRect(old[0], old[1], old[2], old[3]); // only what the last frame touched
+      reach = [];
       if (S.length > 1) { drawMarks(now, k); DRAW[look](now, k); }
       drawBits(dt);
       old = touched();
       if (fin && fin.f >= 1 && !bits.length) { stop(); return; }
-      if (fin || bits.length || now - moved < 600 || (look === 'bolt' && full)) raf = requestAnimationFrame(frame);
+      if (fin || bits.length || now - moved < 600 || rounds.length || ((look === 'bolt' || look === 'cosmos') && full)) raf = requestAnimationFrame(frame);
     }
     function touched() {
       var b = box(), x0 = b.x0, y0 = b.y0, x1 = b.x1, y1 = b.y1, pad = 70;
-      bits.forEach(function (q) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
+      bits.concat(reach).forEach(function (q) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
       if (fin && look === 'rune') pad += fin.r;
       x0 = Math.max(0, Math.floor(x0 - pad)); y0 = Math.max(0, Math.floor(y0 - pad));
       return [x0, y0, Math.min(W, Math.ceil(x1 + pad)) - x0, Math.min(H, Math.ceil(y1 + pad)) - y0];
@@ -347,14 +397,16 @@ var SidearmTrail = (function () {
       if (off || S.length < 2) { stop(); return; }
       var b = box(), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
       fin = { t: performance.now(), f: 0, ok: !!ok, ms: !full ? 220 : ok ? 620 : 260, box: b, cx: cx, cy: cy, r: Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2, ideal: ideal(shape, b) };
+      bits.forEach(function (q) { q.life = Math.min(q.life, q.age + .8); }); // nothing outlives the finish for long
+      rounds = [];
+      if (full && ok && look === 'tracer') for (var r = 0; r < 4; r++) rounds.push(fin.t + r * 75); // the last burst flies on past the end
       if (full && ok) {
-        var many = { ember: 90, comet: 60, bolt: 46, tracer: 14, ink: 34, rune: 40 }[look] || 0;
+        var many = { ember: 90, comet: 60, bolt: 46, ink: 34, rune: 40 }[look] || 0;
         for (var i = 0; i < many; i++) {
           var p = S[Math.random() * S.length | 0], a = rnd(0, TAU), v = rnd(40, 260);
           if (look === 'ember') spark(p.x, p.y, Math.cos(a) * v, Math.sin(a) * v - 90, true);
           else if (look === 'bolt') spark(p.x, p.y, Math.cos(a) * v * 1.5, Math.sin(a) * v * 1.5);
           else if (look === 'comet') { star(p.x, p.y, 60); var q = bits[bits.length - 1]; q.to = { x: cx, y: cy }; q.drag = 5; q.g = 0; q.life = rnd(.5, .95); }
-          else if (look === 'tracer') bit({ k: 'smoke', x: p.x, y: p.y, vx: rnd(-14, 14), vy: rnd(-40, -10), g: 0, drag: .6, life: rnd(.5, .9), s: rnd(7, 13) });
           else if (look === 'ink') bit({ k: 'wisp', x: p.x, y: p.y, vx: rnd(-16, 16), vy: rnd(-46, -12), g: -20, drag: .8, life: rnd(.5, 1), s: rnd(4, 9) });
           else if (look === 'rune') star(p.x, p.y, 50);
         }
