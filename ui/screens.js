@@ -12,7 +12,11 @@
     settings: { name: 'Settings', usual: { alpha: 'list', medieval: 'list', military: 'console' }, looks: [
       ['list', 'List', 'Every section one under another'], ['console', 'Console', 'Levers, knobs and a small screen that explains them'],
       ['inventory', 'Inventory', 'Sections as items in a bag'], ['ring', 'Ring', 'A dial with the sections around it: turn it'],
-      ['lock', 'Lock', 'Three drums: the section, the setting, its value']] }
+      ['lock', 'Lock', 'Three drums: the section, the setting, its value']] },
+    raven: { name: 'Raven', usual: { alpha: 'chat', medieval: 'letter', military: 'radar' }, looks: [
+      ['chat', 'Chat', 'Bubbles, friends along the top'], ['letter', 'Letters', 'Envelopes with seals, words on paper'],
+      ['radar', 'Radar', 'The closer to the middle, the more recently they wrote'], ['orbit', 'Orbit', 'Friends go round the one you talk to: turn them'],
+      ['cards', 'Stack', 'One letter at a time, the older ones under it'], ['duel', 'Duel', 'Letters as cards on a table, quick replies in your hand']] }
   };
   // small drawings of the looks, 96 × 68; a = the accent, l = lines, f = a filled part
   var PICS = {
@@ -20,7 +24,13 @@
     'settings.console': '<rect class="f" x="8" y="7" width="80" height="16" rx="2"/><path class="a" d="M14 15h34"/><circle class="l" cx="24" cy="44" r="12"/><path class="a" d="M24 44l-6-7"/><rect class="l" x="46" y="32" width="12" height="25" rx="6"/><rect class="b" x="48.5" y="34" width="7" height="10" rx="3.5"/><rect class="l" x="68" y="32" width="12" height="25" rx="6"/><rect class="f" x="70.5" y="45" width="7" height="10" rx="3.5"/>',
     'settings.inventory': [0, 1, 2, 3, 4].map(function (i) { return '<rect class="' + (i === 2 ? 'on' : 'f') + '" x="' + (9 + i * 16) + '" y="8" width="13" height="13" rx="2"/><rect class="f" x="' + (9 + i * 16) + '" y="24" width="13" height="13" rx="2"/>'; }).join('') + '<rect class="l" x="9" y="42" width="77" height="18" rx="2"/><path class="a" d="M15 48h22"/><path class="l" d="M15 54h40"/>',
     'settings.ring': '<path class="l" d="M12 50a36 36 0 0 1 72 0M28 50a20 20 0 0 1 40 0M20.6 26.200l11.5 11M48 14v16M75.4 26.200l-11.5 11"/><path class="on" d="M35 16.500a36 36 0 0 1 26 0l-5.8 14.900a20 20 0 0 0-14.4 0z"/><path class="l" d="M14 60h68"/>',
-    'settings.lock': '<path class="l" d="M34 24V17a14 14 0 0 1 28 0v7"/><rect class="l" x="12" y="24" width="72" height="36" rx="5"/><path class="l" d="M36 24v36M60 24v36"/><rect class="on" x="12" y="36" width="72" height="12"/><path class="a" d="M18 42h12M42 42h12M66 42h12"/>'
+    'settings.lock': '<path class="l" d="M34 24V17a14 14 0 0 1 28 0v7"/><rect class="l" x="12" y="24" width="72" height="36" rx="5"/><path class="l" d="M36 24v36M60 24v36"/><rect class="on" x="12" y="36" width="72" height="12"/><path class="a" d="M18 42h12M42 42h12M66 42h12"/>',
+    'raven.chat': '<circle class="b" cx="17" cy="13" r="6"/><circle class="f" cx="33" cy="13" r="4"/><circle class="f" cx="44" cy="13" r="4"/><rect class="f" x="10" y="26" width="42" height="11" rx="4"/><rect class="on" x="40" y="41" width="46" height="11" rx="4"/><path class="l" d="M10 60h76"/>',
+    'raven.letter': '<rect class="f" x="8" y="6" width="20" height="13" rx="1.5"/><path class="l" d="M8 7l10 7 10-7"/><rect class="f" x="33" y="6" width="20" height="13" rx="1.5"/><path class="l" d="M33 7l10 7 10-7M16 26h64v36H16zM24 35h34M24 43h44M24 51h26"/><circle class="b" cx="70" cy="53" r="6.500"/>',
+    'raven.radar': '<circle class="l" cx="36" cy="34" r="27"/><circle class="l" cx="36" cy="34" r="14"/><path class="on" d="M36 34V7a27 27 0 0 1 23 13z"/><circle class="b" cx="28" cy="42" r="3"/><circle class="b" cx="48" cy="44" r="3"/><path class="l" d="M72 18h16M72 30h12M72 42h16"/>',
+    'raven.orbit': '<ellipse class="l" cx="48" cy="34" rx="38" ry="20"/><circle class="on" cx="48" cy="32" r="13"/><circle class="b" cx="14" cy="42" r="5"/><circle class="f" cx="80" cy="24" r="4"/><circle class="f" cx="66" cy="52" r="6"/>',
+    'raven.cards': '<rect class="f" x="18" y="8" width="58" height="30" rx="4" transform="rotate(-5 47 23)"/><rect class="f" x="20" y="14" width="58" height="30" rx="4" transform="rotate(4 49 29)"/><rect class="on" x="18" y="24" width="60" height="36" rx="4"/><path class="a" d="M26 34h22M26 43h42M26 51h32"/>',
+    'raven.duel': '<rect class="f" x="26" y="6" width="17" height="24" rx="2.500"/><rect class="f" x="48" y="6" width="17" height="24" rx="2.500"/><rect class="on" x="37" y="33" width="17" height="24" rx="2.500"/><path class="l" d="M10 31.500h76"/><path class="a" d="M22 66l6-8M48 66v-5M74 66l-6-8"/>'
   };
 
   function read() {
@@ -77,7 +87,7 @@
       });
       box.addEventListener('pointerleave', function () { trying = ''; tell(); });
       document.body.appendChild(box); mark(); b.setAttribute('aria-expanded', 'true');
-      var r = b.getBoundingClientRect(); box.style.top = r.bottom + 8 + 'px'; box.style.right = Math.max(10, root.clientWidth - r.right) + 'px';
+      var r = b.getBoundingClientRect(); box.style.top = r.bottom + 8 + 'px'; box.style.right = Math.max(10, Math.min(root.clientWidth - r.right, root.clientWidth - box.offsetWidth - 10)) + 'px';
       addEventListener('pointerdown', out, true); addEventListener('keydown', esc, true);
       (box.querySelector('[aria-pressed="true"]') || box.firstChild).focus({ preventScroll: true });
     });

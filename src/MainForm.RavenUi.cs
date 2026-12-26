@@ -224,6 +224,9 @@ namespace Sidearm
                     case "ready":
                         ravenWin.Post(RavenStateMessage());
                         break;
+                    case "home-screens-set": // the brush in the list: another look (ui\screens.js)
+                        if (S.Set("screens", Json.Str(m, "value") ?? "")) { ApplySetting("screens"); S.Save(); }
+                        break;
                     case "close":
                         bool had = ravenWin.ContainsFocus;
                         ravenWin.Hide();

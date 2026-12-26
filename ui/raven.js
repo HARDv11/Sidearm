@@ -74,6 +74,12 @@
     render();
   }
 
+  // 1.0: the looks from the Workshop (raven-looks.js): each puts its own top, thread or map of friends in place of the usual one
+  var fresh = true, shown = '';  // fresh: this chat or list was just opened, so it may come in with a move
+  var R = { el: el, raw: raw, icon: icon, button: button, iconButton: iconButton, avatar: avatar, when: when, day: day, host: hostOf, send: send, open: function (key) { setMode('chat', key, true); }, all: function () { setMode('list', null, true); },
+    bubble: bubble, meta: meta, T: T, state: function () { return S; }, msgs: function (key) { return chats[key] || []; }, fresh: function () { return fresh; } };
+  function look(part) { var l = window.SidearmRavenLooks && window.SidearmScreens ? window.SidearmRavenLooks[window.SidearmScreens.now('raven')] : null; return l && l[part]; }
+
   // ───────────── the pieces every screen shares ─────────────
 
   function head(title, back) {
@@ -182,6 +188,7 @@
     var more = button('rv-more', null, function () { setMode('list', null, true); }, T('All friends'));
     more.appendChild(el('i')); more.appendChild(el('i')); more.appendChild(el('i'));
     top.appendChild(more);
+    if (look('top')) { top = look('top')(R, f); top.classList.add('rv-top'); }
     wrap.appendChild(top);
 
     var who = el('div', 'rv-who');
@@ -204,38 +211,48 @@
     var thread = el('div', 'rv-thread');
     var msgs = chats[f.key] || [], lastDay = '';
     if (!msgs.length) thread.appendChild(el('p', 'rv-empty', f.status === 'waiting' ? 'They haven’t accepted yet. Messages work once they do.' : 'No messages yet. Say hi, or send the page you’re on.'));
-    msgs.forEach(function (m) {
+    if (msgs.length && look('thread')) look('thread')(R, f, msgs, thread);
+    else msgs.forEach(function (m) {
       var d = day(m.at);
       if (d !== lastDay) { thread.appendChild(raw('div', 'rv-day', d)); lastDay = d; }
       var b = el('div', 'rv-msg' + (m.mine ? ' mine' : ''));
-      var bub = el('div', 'rv-bubble' + (m.pic ? ' pic' : ''));
-      if (m.pic) bub.appendChild(picture(m, f.key));
-      if (m.text) bub.appendChild(raw('div', 'rv-text', m.text));
-      if (m.url) {
-        var a = el('a', 'rv-card');
-        a.href = '#';
-        a.addEventListener('click', function (e) { e.preventDefault(); send({ t: 'link', url: m.url }); });
-        a.appendChild(icon('rv-link'));
-        var c = el('span', 'rv-card-t');
-        c.appendChild(raw('span', 'rv-card-title', m.title || hostOf(m.url)));
-        c.appendChild(raw('span', 'rv-card-host', hostOf(m.url)));
-        a.appendChild(c);
-        bub.appendChild(a);
-      }
-      b.appendChild(bub);
-      var meta = el('span', 'rv-meta');
-      meta.appendChild(raw('span', null, when(m.at)));
-      if (m.mine && m.state) meta.appendChild(el('span', 'rv-state ' + m.state, m.state === 'delivered' ? 'delivered' : m.state === 'sent' ? 'sent' : m.state === 'failed' ? 'not sent' : 'sending…'));
-      b.appendChild(meta);
+      b.appendChild(bubble(m, f.key)); b.appendChild(meta(m));
       thread.appendChild(b);
     });
     wrap.appendChild(thread);
     var err = errorLine(); if (err) wrap.appendChild(err);
     var comp = composer(f.key);
     if (f.status !== 'friend') comp.classList.add('disabled');
+    if (look('hand') && f.status === 'friend') wrap.appendChild(look('hand')(R, f, comp._input));
     wrap.appendChild(comp);
     app.appendChild(wrap);
-    requestAnimationFrame(function () { thread.scrollTop = thread.scrollHeight; if (f.status === 'friend') comp._input.focus(); });
+    requestAnimationFrame(function () { thread.scrollTop = thread.scrollHeight; if (thread._end) thread._end(); if (f.status === 'friend') comp._input.focus(); });
+  }
+
+  /** What a message says: its picture, words and link. */
+  function bubble(m, key) {
+    var bub = el('div', 'rv-bubble' + (m.pic ? ' pic' : ''));
+    if (m.pic) bub.appendChild(picture(m, key));
+    if (m.text) bub.appendChild(raw('div', 'rv-text', m.text));
+    if (m.url) {
+      var a = el('a', 'rv-card');
+      a.href = '#';
+      a.addEventListener('click', function (e) { e.preventDefault(); send({ t: 'link', url: m.url }); });
+      a.appendChild(icon('rv-link'));
+      var c = el('span', 'rv-card-t');
+      c.appendChild(raw('span', 'rv-card-title', m.title || hostOf(m.url)));
+      c.appendChild(raw('span', 'rv-card-host', hostOf(m.url)));
+      a.appendChild(c);
+      bub.appendChild(a);
+    }
+    return bub;
+  }
+  /** When it was sent, and what became of it. */
+  function meta(m) {
+    var n = el('span', 'rv-meta');
+    n.appendChild(raw('span', null, when(m.at)));
+    if (m.mine && m.state) n.appendChild(el('span', 'rv-state ' + m.state, m.state === 'delivered' ? 'delivered' : m.state === 'sent' ? 'sent' : m.state === 'failed' ? 'not sent' : 'sending\u2026'));
+    return n;
   }
 
   /** 0.9.5: a picture in the chat. Its file comes from the shell when it's first shown; a click opens it big. */
@@ -285,7 +302,8 @@
 
   function renderList() {
     var wrap = el('section', 'rv-list');
-    wrap.appendChild(head(S.title));
+    var hd = head(S.title); if (window.SidearmScreens) hd.insertBefore(window.SidearmScreens.button(), hd.lastChild);
+    wrap.appendChild(hd);
     var me = el('button', 'rv-me');
     me.type = 'button';
     me.title = T('Your call sign and avatar: Settings');
@@ -313,6 +331,7 @@
       });
     }
     var friends = S.friends.filter(function (f) { return f.status !== 'request'; });
+    if (look('list') && friends.length) list.insertBefore(look('list')(R, friends), list.firstChild);
     if (friends.length) list.appendChild(el('h2', 'rv-sec', 'Friends'));
     friends.forEach(function (f) {
       var r = button('rv-row' + (f.unread ? ' unread' : ''), null, function () { setMode('chat', f.key, true); });
@@ -534,7 +553,8 @@
 
   function render() {
     app.textContent = '';
-    app.className = 'rv-app mode-' + view.mode;
+    fresh = shown !== view.mode + view.key; shown = view.mode + view.key;
+    app.className = 'rv-app mode-' + view.mode + (fresh ? ' fresh' : '');
     if (!S.on) { app.appendChild(head(S.title)); app.appendChild(el('p', 'rv-empty', 'Raven is off. Turn it on in Settings.')); return; }
     if (view.mode === 'chat') renderChat();
     else if (view.mode === 'add') renderAdd();
@@ -651,5 +671,6 @@
   });
 
   render();
+  if (window.SidearmScreens) window.SidearmScreens.on(function (l, was) { if (was) { shown = ''; refreshChat(); } });
   send({ t: 'ready' });
 })();
