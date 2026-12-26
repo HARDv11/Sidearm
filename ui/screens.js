@@ -28,7 +28,9 @@
       ['float', 'Capsule', 'The sheet on the whole window, the tools in a capsule you can move']] },
     keys: { name: 'Keys', usual: { alpha: 'list', medieval: 'moments', military: 'board' }, looks: [
       ['list', 'List', 'Everything there is, by sections'], ['board', 'Keyboard', 'The lit keys do something: press one'],
-      ['moments', 'By the moment', 'What helps in a game, with a guide, on a page of files']] }
+      ['moments', 'By the moment', 'What helps in a game, with a guide, on a page of files']] },
+    cards: { name: 'Raven’s cards', usual: { alpha: 'album', medieval: 'album', military: 'table' }, looks: [
+      ['album', 'Album', 'A binder with pockets, cards by their number'], ['table', 'Card table', 'A deck for each friend, unread letters in your hand']] }
   };
   // small drawings of the looks, 96 × 68; a = the accent, l = lines, f = a filled part
   var PICS = {
@@ -55,7 +57,9 @@
     'draw.float': '<rect class="l" x="6" y="6" width="84" height="56" rx="2"/><path class="a" d="M16 36c14-28 26 10 38-8s14-10 24-12"/><rect class="on" x="24" y="46" width="48" height="12" rx="6"/><circle class="b" cx="34" cy="52" r="2.500"/><circle class="f" cx="44" cy="52" r="2.500"/><circle class="f" cx="53" cy="52" r="2.500"/><circle class="f" cx="62" cy="52" r="2.500"/>',
     'keys.list': '<path class="l" d="M10 12h14M10 24h14M10 36h14M10 48h14"/><rect class="on" x="34" y="8" width="14" height="10" rx="2.500"/><rect class="f" x="34" y="24" width="20" height="10" rx="2.500"/><rect class="f" x="34" y="40" width="11" height="10" rx="2.500"/><path class="l" d="M56 13h30M62 29h24M54 45h32"/>',
     'keys.board': '<rect class="l" x="6" y="14" width="84" height="42" rx="4"/>' + [0, 1, 2].map(function (r) { return [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<rect class="' + (r === 1 && i === 3 || r === 0 && i === 5 || r === 2 && i === 1 ? 'b' : 'f') + '" x="' + (12 + i * 10.500) + '" y="' + (20 + r * 10.500) + '" width="8" height="8" rx="1.500"/>'; }).join(''); }).join(''),
-    'keys.moments': '<rect class="on" x="8" y="8" width="37" height="30" rx="4"/><circle class="b" cx="16" cy="16" r="3.500"/><path class="l" d="M14 25h24M14 31h16M57 25h24M57 31h12"/><rect class="l" x="51" y="8" width="37" height="30" rx="4"/><circle class="f" cx="59" cy="16" r="3.500"/><rect class="l" x="8" y="44" width="37" height="18" rx="4"/><rect class="l" x="51" y="44" width="37" height="18" rx="4"/>'
+    'keys.moments': '<rect class="on" x="8" y="8" width="37" height="30" rx="4"/><circle class="b" cx="16" cy="16" r="3.500"/><path class="l" d="M14 25h24M14 31h16M57 25h24M57 31h12"/><rect class="l" x="51" y="8" width="37" height="30" rx="4"/><circle class="f" cx="59" cy="16" r="3.500"/><rect class="l" x="8" y="44" width="37" height="18" rx="4"/><rect class="l" x="51" y="44" width="37" height="18" rx="4"/>',
+    'cards.album': '<rect class="l" x="14" y="5" width="68" height="58" rx="5"/><path class="a" d="M20 16v.01M20 34v.01M20 52v.01"/>' + [0, 1, 2, 3, 4, 5].map(function (i) { return '<rect class="' + (i === 1 ? 'on' : 'f') + '" x="' + (28 + i % 3 * 17) + '" y="' + (11 + (i > 2 ? 25 : 0)) + '" width="14" height="21" rx="2"/>'; }).join(''),
+    'cards.table': '<rect class="l" x="5" y="5" width="86" height="58" rx="8"/><rect class="f" x="20" y="12" width="14" height="20" rx="2"/><rect class="b" x="17" y="10" width="14" height="20" rx="2"/><rect class="f" x="44" y="10" width="14" height="20" rx="2"/><rect class="f" x="68" y="10" width="14" height="20" rx="2"/><g transform="rotate(-10 38 62)"><rect class="on" x="30" y="40" width="14" height="21" rx="2"/></g><rect class="on" x="42" y="38" width="14" height="23" rx="2"/><g transform="rotate(10 60 62)"><rect class="on" x="54" y="40" width="14" height="21" rx="2"/></g>'
   };
 
   function read() {

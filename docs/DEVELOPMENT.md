@@ -128,6 +128,7 @@ The shell is one `MainForm` split into partial classes by concern. The UI is sta
 | `ui/draw-looks.css` | 1.0: the drawing page's pencil case and capsule; draw.css alone is the column at the side. The room around the sheet is the padding of `.dw-wrap`: `fit()` reads it |
 | `ui/manual.js` | 1.0: the field manual, every command in one list. A new key or command goes here: the start page's manual, the block "Keys and tips" and the page of keys all read it. `combo()` finds the keys in a line for the drawn keyboard |
 | `ui/keys.html`, `ui/keys.js`, `ui/keys.css` | 1.0: the page of keys in three looks: list, keyboard, by the moment |
+| `ui/cards-model.js`, `ui/cards.html`, `ui/cards.js`, `ui/cards.css` | 1.0: Raven's cards. The model says which card a letter is (`kinds`, `frames`, `deck()`), the page shows it as an album or a table. The shell answers `cards-*` only to this page (`OnCardsMessage` in MainForm.Home.cs) |
 | `ui/contours.svg` | The Contours backdrop, drawn by `node tools/contours.js 7 > ui/contours.svg` |
 | `ui/icons/`, `src/ThemeIcon.cs` | 1.0: the program's icons to pick from. Files, except the crosshair, which is drawn in any color and is the usual one since 1.0 (`assets/sidearm.ico`, the exe's own icon, is the same in brass). `B.icons` in blocks.js and `Icons` in MainForm.Theme.cs list them |
 | `ui/workshop.js`, `ui/workshop.css` | 1.0: the editor, loaded only when you press the pencil or E: dragging, the seam between two blocks, the sheet, undo |

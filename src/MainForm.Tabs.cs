@@ -658,7 +658,7 @@ namespace Sidearm
             // alone isn't enough: a site could put our page in a frame, and the answers go to the tab's top page.
             if (t == "raven-open" || t.StartsWith("home-", StringComparison.Ordinal) || t.StartsWith("notes-", StringComparison.Ordinal) || t.StartsWith("pins-", StringComparison.Ordinal) || t.StartsWith("drawings-", StringComparison.Ordinal))
             {
-                if ((IsStartPage(e.Source) || IsNotesPage(e.Source) && NotesPageMay(t) || t == "home-screens-set" && IsDrawPage(e.Source) || IsKeysPage(e.Source) && KeysPageMay(t, m)) && IsOwnTop(tab, t)) OnHomeMessage(tab, m);
+                if ((IsStartPage(e.Source) || IsNotesPage(e.Source) && NotesPageMay(t) || t == "home-screens-set" && IsDrawPage(e.Source) || IsKeysPage(e.Source) && KeysPageMay(t, m) || IsCardsPage(e.Source) && CardsPageMay(t, m)) && IsOwnTop(tab, t)) OnHomeMessage(tab, m);
                 return;
             }
             // our own settings page may change settings; web pages never can
@@ -671,6 +671,12 @@ namespace Sidearm
             if (t.StartsWith("draw-", StringComparison.Ordinal))
             {
                 if (IsDrawPage(e.Source) && IsOwnTop(tab, t)) OnDrawMessage(tab, m);
+                return;
+            }
+            // 1.0: the letters go to our own page of cards and nowhere else
+            if (t.StartsWith("cards-", StringComparison.Ordinal))
+            {
+                if (IsCardsPage(e.Source) && IsOwnTop(tab, t)) OnCardsMessage(tab, m);
                 return;
             }
             // everything below comes from the page script (inject.js), which signs with the key. Two exceptions: the

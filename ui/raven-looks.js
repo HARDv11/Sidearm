@@ -148,12 +148,7 @@
 
   // ───────────── duel: letters are cards on a table ─────────────
   var held = '', open = {}; // the reply lifted from the hand; the card looked at in each chat
-  /** What a letter is worth: attack is its feelings, armor its length, the gem the days of silence before it. */
-  function worth(m, prev) {
-    var t = m.text || '', emo = 0; try { emo = (t.match(/\p{Extended_Pictographic}/gu) || []).length; } catch (e) {}
-    var loud = (t.match(/[!?]/g) || []).length, caps = (t.match(/(^|[^\wА-Яа-яІіЇїЄєҐґ])[A-ZА-ЯІЇЄҐ]{3,}/g) || []).length;
-    return { hit: Math.min(9, 1 + emo * 2 + loud + caps * 2 + (m.pic ? 2 : 0)), armor: Math.min(9, Math.max(1, Math.round(t.length / 18) + (m.url ? 2 : 0) + (m.pic ? 1 : 0))), gem: Math.min(9, prev ? Math.floor((m.at - prev.at) / 86400e3) : 0) };
-  }
+  var worth = window.SidearmCards.worth; // what a letter is worth (cards-model.js)
   function face(R, f, m, prev, click) {
     var w = worth(m, prev), b = R.button('rl-duel' + (m.mine ? ' mine' : ''), null, click, R.when(m.at)), art = R.el('span', 'rl-art');
     if (m.pic) { var p = R.bubble({ pic: m.pic, w: m.w, h: m.h }, f.key).querySelector('img'); p.className = 'rl-pic'; art.appendChild(p); }

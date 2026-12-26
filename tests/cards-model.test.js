@@ -1,0 +1,13 @@
+// 1.0: letters as cards (cards-model.js).   node tests/cards-model.test.js
+const C = require('../ui/cards-model.js'); let good = 0, bad = 0; const ok = (c, what) => { if (c) good++; else { bad++; console.log('FAIL ' + what); } };
+const D = 864e5, noon = new Date(2026, 10, 2, 12).getTime(); let n = 0;
+const m = (at, text, x) => Object.assign({ id: 'm' + n++, mine: false, at, text: text || '', url: '', pic: '' }, x), f = (msgs, x) => Object.assign({ key: 'k', name: 'Fox', av: 1, added: noon - 120 * D, unread: 0, msgs }, x);
+const kinds = msgs => C.deck([f(msgs)], noon + 9 * D).map(c => c.kind).join();
+ok(kinds([m(noon, 'Go at nine?')]) === 'letter', 'plain'); ok(kinds([m(noon, 'Дякую, спрацювало')]) === 'thanks', 'thanks uk'); ok(kinds([m(noon, 'Thank you!')]) === 'thanks', 'thanks en'); ok(kinds([m(noon, 'подякувати треба')]) === 'letter', 'not every "дяк"');
+ok(kinds([m(noon, 'look', { url: 'https://example.com/a' })]) === 'spell', 'link'); ok(kinds([m(noon, '', { url: 'https://music.youtube.com/watch?v=1' })]) === 'song', 'song'); ok(kinds([m(noon, '', { url: 'https://evil.example/https://music.youtube.com/' })]) === 'spell', 'not a song');
+ok(kinds([m(noon, 'x'.repeat(260))]) === 'saga', 'long'); ok(kinds([m(noon, 'ТА НУ!!! ЙДУ!!!')]) === 'shout', 'loud'); ok(kinds([m(new Date(2026, 10, 2, 2).getTime(), 'спиш?')]) === 'night', 'night'); ok(kinds([m(noon, '', { pic: 'a.webp' })]) === 'pic', 'picture');
+ok(kinds([m(noon, 'a'), m(noon + 8 * D, 'b')]) === 'letter,comeback', 'a week of silence'); ok(kinds([m(noon, 'a'), m(noon + 1, 'b'), m(noon + 2, 'c'), m(noon + 3, 'd')]) === 'letter,letter,wanted,letter', 'three without an answer'); ok(kinds([m(noon, 'a'), m(noon + 1, 'b'), m(noon + 2, 'mine', { mine: true }), m(noon + 3, 'c')]) === 'letter,letter,letter', 'your answer starts it over');
+const two = C.deck([f([m(noon + 5, 'b'), m(noon + 9, 'd')], { unread: 1 }), f([m(noon, 'a'), m(noon + 7, 'c')], { key: 'z', unread: 5, added: noon - 400 * D })], noon);
+ok(two.map(c => c.m.text).join('') === 'abcd' && two.map(c => c.no).join('') === '1234', 'numbered by time'); ok(two.filter(c => c.fresh).map(c => c.m.text).join('') === 'acd', 'unread ones, never more than there are'); ok(two[1].frame.id === 'silver' && two[0].frame.id === 'gold', 'frames by friendship'); ok(C.frame(0, noon).id === 'wood' && C.frame(noon - 30 * D, noon).id === 'bronze', 'the first two');
+ok(Object.keys(C.kinds).every(k => /^(common|rare|epic|legend)$/.test(C.kinds[k][1])), 'every kind has a rarity'); ok(C.deck([], noon).length === 0 && C.deck([f([m(noon, 'x', { mine: true })])], noon).length === 0, 'nothing from nothing');
+console.log(good + ' passed, ' + bad + ' failed (cards)'); process.exit(bad ? 1 : 0);
