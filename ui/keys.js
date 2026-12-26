@@ -158,8 +158,8 @@
   addEventListener('keydown', function (e) {
     if (e.target === find) { if (e.key === 'Escape' && find.value) { e.stopPropagation(); e.preventDefault(); find.value = ''; if (look === 'board') light(); else draw(); } return; }
     if (look !== 'board') { if (e.key === '/') { e.preventDefault(); find.focus(); } return; }
-    var k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : /^Digit\d$/.test(e.code) ? e.code.slice(5) : /^F\d+$/.test(e.code) ? e.code : CODE[e.code]; if (!k || e.repeat) return;
-    if (MOD[k]) { if (held.indexOf(k) < 0) held.push(k); picked = ''; if (k === 'Alt') e.preventDefault(); } else if (!((k === 'Enter' || k === 'Space' || k === 'Tab') && !held.length)) picked = k; else return;
+    var k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : /^Digit\d$/.test(e.code) ? e.code.slice(5) : /^F\d+$/.test(e.code) ? e.code : CODE[e.code]; if (!k || e.repeat || document.querySelector('.scr-box')) return;
+    if (MOD[k]) { if (held.indexOf(k) < 0) held.push(k); picked = ''; if (k === 'Alt') e.preventDefault(); } else if (!((k === 'Enter' || k === 'Space' || k === 'Tab') && !held.length)) { picked = k; if (!held.length) latched = []; } else return;
     if (find.value) return; light();
   }, true);
   addEventListener('keyup', function (e) { var k = CODE[e.code], i = held.indexOf(k); if (i >= 0) { held.splice(i, 1); if (!held.length) latched = [k]; light(); } });
