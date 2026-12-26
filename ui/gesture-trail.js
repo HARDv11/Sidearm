@@ -3,7 +3,7 @@
    One canvas, one animation loop that sleeps when nothing moves; end() plays the finish, then removes everything.
 
      var t = SidearmTrail.start(parent, { look, color, color2, light, motion });
-     t.move(x, y); t.end(ok, shapeName); t.stop();
+     t.move(x, y); t.end(ok, shapeName); t.stop();   // o.gone() is called once everything is removed
 
    light: what's under the line is bright (then nothing glows, colors go deeper). motion: full, calm (the line only,
    it fades) or off (the line only, gone at once). */
@@ -14,6 +14,14 @@ var SidearmTrail = (function () {
 
   function rgb(h) { var n = parseInt(String(h).slice(1), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
   function mix(a, b, t) { return [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }); }
+  /** Your color as light or as deep as this page needs (the same limits as ui/look.js), whatever the theme made of it. */
+  function fit(c, light) {
+    var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    var want = light ? Math.max(.24, Math.min(.42, l)) : Math.max(.55, Math.min(.74, l));
+    if (Math.abs(want - l) < .004) return c;
+    var s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, C = (1 - Math.abs(2 * want - 1)) * Math.min(s, .85), m = want - C / 2;
+    return [r, g, b].map(function (v) { return Math.round((m + (d ? (v - min) / d : 0) * C) * 255); });
+  }
   function css(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a == null ? 1 : a) + ')'; }
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -43,7 +51,7 @@ var SidearmTrail = (function () {
     cv.style.cssText = 'position:fixed;left:0;top:0;width:' + W + 'px;height:' + H + 'px;pointer-events:none';
     parent.appendChild(cv);
 
-    var base = rgb(o.color), second = o.color2 ? rgb(o.color2) : mix(base, base[0] >= base[2] ? [232, 64, 128] : [64, 220, 232], .62);
+    var base = fit(rgb(o.color), light), second = o.color2 ? fit(rgb(o.color2), light) : mix(base, base[0] >= base[2] ? [232, 64, 128] : [64, 220, 232], .62);
     var white = [255, 252, 240], hot = light ? mix(base, [255, 120, 0], .45) : mix(base, white, .72);
     var col = light ? mix(base, [0, 0, 0], .12) : base;
     var dots = {};
@@ -353,7 +361,7 @@ var SidearmTrail = (function () {
       }
       wake();
     }
-    function stop() { gone = true; if (raf) cancelAnimationFrame(raf); raf = 0; cv.remove(); bits = []; marks = []; }
+    function stop() { gone = true; if (raf) cancelAnimationFrame(raf); raf = 0; cv.remove(); bits = []; marks = []; if (o.gone) { var f = o.gone; o.gone = null; f(); } }
 
     return { move: move, end: end, stop: stop, state: function () { return { gone: gone, running: !!raf, bits: bits.length, points: P.length, line: S }; } };
   }

@@ -240,6 +240,7 @@ namespace Sidearm
         public string gestureCheck { get; set; }       // ✓
         public string gestureZ { get; set; }
         public string gestureZigzag { get; set; }      // a wave: ⩘⩗ back and forth
+        public string gestureTrail { get; set; }       // 1.0: how the line looks, one of GestureTrails
         public string myGestures { get; set; }         // your own: JSON [{ "name", "action", "pts": [[x,y]…] }]
         public string ghostHotkey { get; set; }    // see-through, click-through window
         public double ghostOpacity { get; set; }
@@ -338,7 +339,7 @@ namespace Sidearm
             gestureLeft = "back"; gestureRight = "forward"; gestureUp = "top"; gestureDown = "close";
             gestureUpDown = "reload"; gestureDownRight = "home"; gestureDownLeft = "newTab";
             gestureCircle = "shot"; gestureCircleBack = "draw"; gestureSquare = "popPage"; gestureTriangle = "reader";
-            gestureCheck = "send"; gestureZ = "ghost"; gestureZigzag = "mute"; myGestures = "";
+            gestureCheck = "send"; gestureZ = "ghost"; gestureZigzag = "mute"; myGestures = ""; gestureTrail = "ember";
             ghostHotkey = "Alt+G";
             ghostOpacity = 0.6;
             muteByDefault = true;
@@ -452,6 +453,8 @@ namespace Sidearm
         internal const string ShKeys0 = "shuffle,prev,back10,play,next,like"; internal const int ShKeysMax = 7;
         internal static readonly string[] ShKeys = { "prev", "back10", "play", "next", "like", "shuffle", "repeat", "timer", "link", "ghost" };
         public static readonly string[] YtmLooks = { "shell", "scope", "cinema", "radio", "off" };
+        /// <summary>How a gesture's line looks (ui\gesture-trail.js).</summary>
+        public static readonly string[] GestureTrails = { "ember", "comet", "bolt", "tracer", "ink", "rune", "plain" };
         public static readonly string[] IslandAnims = { "morph", "holster", "seal", "scroll", "shell", "ink", "lock", "crt" };
 
         static readonly string[] SendTargets = { "auto", "default", "zen", "chrome", "edge", "firefox", "brave", "opera", "vivaldi" };
@@ -551,6 +554,7 @@ namespace Sidearm
             if (s.theme != "light" && s.theme != "system") s.theme = "dark";
             if (!ScreensOk(s.screens)) s.screens = "";
             if (s.motion != "full" && s.motion != "calm" && s.motion != "off") s.motion = "auto";
+            if (Array.IndexOf(GestureTrails, s.gestureTrail) < 0) s.gestureTrail = "ember";
             s.soundVolume = Math.Max(0, Math.Min(100, s.soundVolume));
             if (s.islandAnim != "holster") s.islandAnim = "morph"; // the panel: morph or holster; the extras belong to events
             if (Array.IndexOf(YtmLooks, s.ytmLook) < 0) s.ytmLook = "shell";
@@ -745,7 +749,8 @@ namespace Sidearm
                 else if (p.PropertyType == typeof(double)) v = Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture);
                 else if (p.PropertyType == typeof(string)) v = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "";
                 else return false;
-                if (name.StartsWith("gesture", StringComparison.Ordinal) && p.PropertyType == typeof(string)
+                if (name == "gestureTrail" && Array.IndexOf(GestureTrails, (string)v) < 0) return false;
+                if (name.StartsWith("gesture", StringComparison.Ordinal) && name != "gestureTrail" && p.PropertyType == typeof(string)
                     && Array.IndexOf(GestureActions, (string)v) < 0) return false;
                 // values that are refused outright; ranges and clean-ups are Normalize's, below
                 if (name == "ghostOpacity") v = Math.Max(0.2, Math.Min(0.9, (double)v)); // a slider: clamp rather than reset

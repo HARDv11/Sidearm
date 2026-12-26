@@ -7,7 +7,7 @@ const LOOKS = require('../../ui/gesture-trail.js').looks;
 (async () => {
   let bad = 0;
   const ok = (v, name) => { if (!v) { bad++; console.log('FAIL ' + name); } };
-  const b = await chromium.launch();
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--headless=new'] });
   await Promise.all(['full', 'calm', 'off'].flatMap(m => [[m, false], [m, true]]).map(async ([motion, light]) => {
     const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
     p.on('pageerror', e => ok(false, motion + ': ' + e.message));

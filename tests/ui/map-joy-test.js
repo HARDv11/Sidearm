@@ -13,7 +13,7 @@ function injectScript() {
   shapes = shapes.slice(0, shapes.indexOf('/*EXPORT*/'));
   const conf = { lookup: false, theme: 'dark', middleGlance: true, accent: '#d4a24c', onAccent: '#17120a', gestures: {}, myGestures: [],
     joy: { on: true, speed: 5, key: 'Alt+J' }, selColor: '', ravenTitle: 'Raven', dict: null, fontBase: 'http://127.0.0.1:1/' };
-  return fs.readFileSync(path.join(UI, 'inject.js'), 'utf8').replace('/*SIDEARM_CFG*/{}', JSON.stringify(conf)).replace('/*SIDEARM_SHAPES*/', shapes);
+  return fs.readFileSync(path.join(UI, 'inject.js'), 'utf8').replace('/*SIDEARM_CFG*/{}', JSON.stringify(conf)).replace('/*SIDEARM_SHAPES*/', shapes).replace('/*SIDEARM_TRAIL*/', () => fs.readFileSync(path.join(UI, 'gesture-trail.js'), 'utf8').split('/*EXPORT*/')[0]);
 }
 
 const PAGES = {
