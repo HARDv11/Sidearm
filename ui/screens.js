@@ -19,7 +19,10 @@
       ['cards', 'Stack', 'One letter at a time, the older ones under it'], ['duel', 'Duel', 'Letters as cards on a table, quick replies in your hand']] },
     search: { name: 'Search bar', usual: { alpha: 'list', medieval: 'list', military: 'cmd' }, looks: [
       ['list', 'List', 'Answers in a list under the bar'], ['card', 'Card', 'A floating card with the answer in big'],
-      ['fan', 'Fan', 'The answer in a card, what you do most as a fan in the corner'], ['cmd', 'Command line', 'A console at the bottom; ":" and a word is a command']] }
+      ['fan', 'Fan', 'The answer in a card, what you do most as a fan in the corner'], ['cmd', 'Command line', 'A console at the bottom; ":" and a word is a command']] },
+    notes: { name: 'Notes', usual: { alpha: 'tabs', medieval: 'board', military: 'folders' }, looks: [
+      ['tabs', 'Folder tabs', 'Folders along the top, notes as cards'], ['folders', 'Folders at the side', 'Folders, a list and the open note'],
+      ['board', 'Board', 'Stickers with pins: move them about']] }
   };
   // small drawings of the looks, 96 × 68; a = the accent, l = lines, f = a filled part
   var PICS = {
@@ -37,7 +40,10 @@
     'search.list': '<rect class="l" x="10" y="8" width="76" height="12" rx="3"/><path class="a" d="M16 14h20"/><rect class="on" x="10" y="26" width="76" height="11" rx="2"/><path class="l" d="M16 45h44M16 55h52"/>',
     'search.card': '<path class="l" d="M10 9h76"/><rect class="on" x="17" y="17" width="62" height="40" rx="8"/><path class="a" d="M26 29h30"/><path class="l" d="M26 40h42M26 48h28"/>',
     'search.fan': '<rect class="f" x="10" y="8" width="52" height="20" rx="5"/><path class="a" d="M17 18h22"/><circle class="b" cx="80" cy="56" r="7"/><circle class="on" cx="48" cy="56" r="5"/><circle class="on" cx="53" cy="40" r="5"/><circle class="on" cx="65" cy="28" r="5"/><circle class="on" cx="80" cy="24" r="5"/>',
-    'search.cmd': '<path class="l" d="M10 9h76"/><path class="l" d="M12 28h30M12 37h42"/><path class="a" d="M12 47l5 0M22 47h28"/><rect class="on" x="6" y="54" width="84" height="8"/><rect class="b" x="6" y="54" width="22" height="8"/>'
+    'search.cmd': '<path class="l" d="M10 9h76"/><path class="l" d="M12 28h30M12 37h42"/><path class="a" d="M12 47l5 0M22 47h28"/><rect class="on" x="6" y="54" width="84" height="8"/><rect class="b" x="6" y="54" width="22" height="8"/>',
+    'notes.tabs': '<path class="on" d="M10 20V9h22v11"/><path class="f" d="M35 20v-8h18v8zM56 20v-8h18v8z"/><rect class="l" x="8" y="20" width="80" height="42" rx="3"/><rect class="f" x="15" y="27" width="20" height="28" rx="2"/><rect class="f" x="38" y="27" width="20" height="28" rx="2"/><rect class="f" x="61" y="27" width="20" height="28" rx="2"/>',
+    'notes.folders': '<rect class="f" x="8" y="7" width="22" height="55" rx="3"/><path class="a" d="M13 16h12"/><path class="l" d="M13 25h12M13 34h12M38 11h48M38 20h36"/><rect class="on" x="36" y="28" width="52" height="34" rx="3"/><path class="a" d="M43 37h22"/><path class="l" d="M43 46h36M43 54h28"/>',
+    'notes.board': '<rect class="l" x="8" y="7" width="80" height="55" rx="3"/><g transform="rotate(-6 27 28)"><rect class="on" x="17" y="17" width="21" height="22"/><circle class="b" cx="27" cy="18" r="2.500"/></g><g transform="rotate(5 55 30)"><rect class="f" x="45" y="18" width="21" height="22"/><circle class="b" cx="55" cy="19" r="2.500"/></g><g transform="rotate(-3 70 48)"><rect class="f" x="60" y="37" width="21" height="20"/><circle class="b" cx="70" cy="38" r="2.500"/></g>'
   };
 
   function read() {

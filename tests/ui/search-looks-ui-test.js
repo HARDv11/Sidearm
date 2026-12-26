@@ -57,7 +57,7 @@ let good = 0, bad = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
       ok(r.h === r.said && r.h <= 410 && !r.wide && !r.low, 'quick bar ' + look + ' “' + q + '”: the window fits, got ' + JSON.stringify(r)); if (UK) { const f = await foreign(p); ok(!f.length, 'quick bar ' + look + ' “' + q + '”: all in Ukrainian, left: ' + f.join(' | ')); }
       if (q === '100 usd') await p.screenshot({ path: OUT + 'quick-look-' + look + '-' + LANG + (SKIN && '-' + SKIN) + '.png' }); }
     if (look === 'fan') { await p.click('.sk-petal[data-act=timer]'); ok(/5/.test(await p.inputValue('#q')) && await p.locator('.sk-hero.timer').count() === 1, 'the timer petal types one'); await p.click('.sk-petal[data-act=settings]'); ok((await posted(p, "m.op === 'act'")).map(m => m.name).join() === 'settings', 'the settings petal'); }
-    if (look === 'cmd') { await p.fill('#q', ':'); ok(await p.locator('.sk-ln.act').count() === 6, 'its own commands'); await p.fill('#q', '2^10'); await p.press('#q', 'Enter'); ok((await posted(p, "m.op === 'copy'")).length === 1, 'copies'); }
+    if (look === 'cmd') { await p.fill('#q', ':'); ok(await p.locator('.sk-ln.act').count() === 7, 'its own commands'); await p.fill('#q', '2^10'); await p.press('#q', 'Enter'); ok((await posted(p, "m.op === 'copy'")).length === 1, 'copies'); }
     await p.context().close(); }
   await b.close(); console.log(good + ' passed, ' + bad + ' failed (search looks, ' + LANG + (SKIN && '-' + SKIN) + ')'); process.exit(bad ? 1 : 0);
 })();

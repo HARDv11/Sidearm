@@ -137,6 +137,7 @@ namespace Sidearm
                         if (what == "raven") { if (S.raven) OpenRaven("list", null, null); else { await DrawAsync(); Toast(RavenTitle + " is off. Turn it on in Settings", "Settings", "settings"); } }
                         else if (what == "settings") { await DrawAsync(); OpenSettingsPage(); }
                         else if (what == "draw") { await DrawAsync(); OpenDrawing(null); }
+                        else if (what == "notes") { await DrawAsync(); OpenNotesPage(); }
                         break;
                 }
             }

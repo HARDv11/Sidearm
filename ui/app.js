@@ -535,7 +535,7 @@
     else if (name === 'tab') send({ type: 'tab', op: 'new' });
     else if (name === 'home') send({ type: 'tab', op: 'home' });
     else if (name === 'reader' || name === 'translate') { if (t && t.url) send({ type: 'page', op: name }); }
-    else if (name !== 'close') send({ type: 'cmd', name: name }); // raven, shot, draw, settings
+    else if (name !== 'close') send({ type: 'cmd', name: name }); // raven, shot, notes, draw, settings
   }
   /** Where the boxes of a look are: they float over the page, so the shell cuts the strip to them. In device px. */
   function placeLook(css, dpr) {

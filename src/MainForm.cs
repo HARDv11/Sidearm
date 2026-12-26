@@ -832,6 +832,7 @@ namespace Sidearm
                         string name = Json.Str(m, "name");
                         if (name == "reopen") ReopenClosed();
                         else if (name == "settings") OpenSettingsPage();
+                        else if (name == "notes") OpenNotesPage();
                         else if (name == "unmute") SetMuted(glance ?? active, false);
                         else if (name == "translate") ToggleTranslate(active);
                         else if (name == "ghost") ToggleGhost();

@@ -12,6 +12,7 @@ node tests/money-timer.test.js | tail -1
 echo "== the start page's layout (home-layout.js)"
 node tests/home-layout.test.js | tail -1
 node tests/look.test.js | tail -1
+node tests/notes-model.test.js | tail -1
 echo "== page script key (inject.js)"
 node tests/pagekey.test.js | tail -1
 echo "== shapes (gestures, the magic pen)"
@@ -102,6 +103,8 @@ if [ "$1" = "ui" ]; then
   node tests/ui/raven-looks-ui-test.js uk medieval | tail -3
   node tests/ui/search-looks-ui-test.js en | tail -3
   node tests/ui/search-looks-ui-test.js uk military | tail -3
+  node tests/ui/notes-ui-test.js en | tail -3
+  node tests/ui/notes-ui-test.js uk medieval | tail -3
   node tests/ui/map-joy-test.js | grep '"errors"'
   kill "$(cat "$W/http.pid")" 2>/dev/null || true
 fi

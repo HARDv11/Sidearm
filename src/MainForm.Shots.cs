@@ -210,6 +210,7 @@ namespace Sidearm
             var list = DrawingsView(12);
             int total = DrawStore.List().Count;
             foreach (var t in tabs) if (t.View != null && t.IsNewTab) PostToContent(t, new { t = "drawings", list = list, total = total });
+            foreach (var t in tabs) if (t.View != null && IsNotesPage(t.Url)) PostToContent(t, new { t = "drawings", list = DrawingsView(DrawStore.MaxDrawings), total = total });
         }
 
         object DrawConfig()

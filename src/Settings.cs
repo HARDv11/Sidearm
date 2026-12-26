@@ -41,6 +41,7 @@ namespace Sidearm
         public bool lookupOnDoubleClick { get; set; }
         public string claudeOpenIn { get; set; }
         public string theme { get; set; }          // dark, light or system
+        public bool notesFolders { get; set; }     // 1.0: the notes page has made folders in notes.txt, so a line from the bar goes to the general part
         public string screens { get; set; }        // 1.0: looks picked for Sidearm's screens, "settings:lock,raven:radar"; what isn't here follows the theme (ui/screens.js)
         public string motion { get; set; }         // 1.0: auto (Windows' animation effects), full, calm or off
         public bool sounds { get; set; }           // 1.0: interface sounds; timers ring regardless

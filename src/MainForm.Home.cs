@@ -23,9 +23,31 @@ namespace Sidearm
             return source != null && source.StartsWith(NewTabUrl, StringComparison.OrdinalIgnoreCase);
         }
 
+        // ── 1.0: the notes on a page of their own (ui\notes.html), over the same notes.txt ──
+
+        static string NotesUrl { get { return UiOrigin + "notes.html"; } }
+        internal static bool IsNotesPage(string url) { return url != null && url.StartsWith(NotesUrl, StringComparison.OrdinalIgnoreCase); }
+
+        void OpenNotesPage()
+        {
+            var open = tabs.FirstOrDefault(x => IsNotesPage(x.Url));
+            if (!Visible) Draw();
+            if (open != null) Forget(ActivateTab(open, true)); else Navigate(NotesUrl, true);
+        }
+
+        /// <summary>The notes page asks for less than the start page may.</summary>
+        internal static bool NotesPageMay(string t) { return t == "notes-get" || t == "notes-set" || t == "drawings-get" || t == "drawings-open" || t == "home-screens-set"; }
+
+        void PushNotes(Tab except)
+        {
+            string text = null;
+            foreach (var x in tabs) if (x != except && x.View != null && IsNotesPage(x.Url)) PostToContent(x, new { t = "notes", text = text ?? (text = ReadNotes()) });
+        }
+
         void OnHomeMessage(Tab tab, Dictionary<string, object> m)
         {
             string t = Json.Str(m, "t");
+            bool notesPage = IsNotesPage(tab.Url);
             try
             {
                 switch (t)
@@ -67,7 +89,7 @@ namespace Sidearm
                         if (set) { ApplySetting("accent"); S.Save(); }
                         break;
                     case "home-open": // Workshop → Screens → Open
-                        if (Json.Str(m, "page") == "settings") OpenSettingsPage(); else if (Json.Str(m, "page") == "raven") OpenRaven("list", null, null); else if (Json.Str(m, "page") == "search") { FocusBar(true); PostToUi(new { type = "prefill", text = Lang.Code == "uk" ? "100 доларів" : "100 usd" }); }
+                        if (Json.Str(m, "page") == "settings") OpenSettingsPage(); else if (Json.Str(m, "page") == "notes") OpenNotesPage(); else if (Json.Str(m, "page") == "raven") OpenRaven("list", null, null); else if (Json.Str(m, "page") == "search") { FocusBar(true); PostToUi(new { type = "prefill", text = Lang.Code == "uk" ? "100 доларів" : "100 usd" }); }
                         break;
                     case "home-screens-set": // the Workshop's looks for the other screens
                         if (S.Set("screens", Json.Str(m, "value") ?? "")) { ApplySetting("screens"); S.Save(); }
@@ -101,8 +123,19 @@ namespace Sidearm
                         if (key == "*") OpenRaven("list", null, null);
                         else if (raven != null && raven.Find(key) != null) OpenRaven("chat", key, null);
                         break;
+                    case "notes-get":
+                        PostToContent(tab, new { t = "notes", text = ReadNotes() });
+                        PostToContent(tab, new { t = "drawings", list = DrawingsView(DrawStore.MaxDrawings), total = DrawStore.List().Count });
+                        break;
+                    case "notes-open":
+                        OpenNotesPage();
+                        break;
                     case "notes-set":
-                        WriteNotes(Json.Str(m, "text") ?? "");
+                        string written = Json.Str(m, "text") ?? "";
+                        WriteNotes(written);
+                        if (notesPage && !S.notesFolders && System.Text.RegularExpressions.Regex.IsMatch(written, @"^#[ \t]+\S", System.Text.RegularExpressions.RegexOptions.Multiline)) { S.notesFolders = true; S.Save(); }
+                        PushNotes(tab);
+                        if (notesPage) PushHome(tab);
                         break;
                     case "pins-set":
                         object raw;
@@ -256,11 +289,12 @@ namespace Sidearm
             if (text.Length > 2000) text = text.Substring(0, 2000);
             string notes = ReadNotes();
             string line = "[" + DateTime.Now.ToString("dd.MM HH:mm") + "] " + text;
-            notes = AddLine(notes, line, NotesInFolders());
+            notes = AddLine(notes, line, S.notesFolders || NotesInFolders());
             WriteNotes(notes);
             Log.Info("Note added (" + text.Length + " characters)");
             if (toast) Toast("Added to your notes on the start page", null, null);
             PushHome(null);
+            PushNotes(null);
         }
 
         /// <summary>

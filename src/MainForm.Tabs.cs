@@ -653,7 +653,7 @@ namespace Sidearm
             // alone isn't enough: a site could put our page in a frame, and the answers go to the tab's top page.
             if (t == "raven-open" || t.StartsWith("home-", StringComparison.Ordinal) || t.StartsWith("notes-", StringComparison.Ordinal) || t.StartsWith("pins-", StringComparison.Ordinal) || t.StartsWith("drawings-", StringComparison.Ordinal))
             {
-                if (IsStartPage(e.Source) && IsOwnTop(tab, t)) OnHomeMessage(tab, m);
+                if ((IsStartPage(e.Source) || IsNotesPage(e.Source) && NotesPageMay(t)) && IsOwnTop(tab, t)) OnHomeMessage(tab, m);
                 return;
             }
             // our own settings page may change settings; web pages never can

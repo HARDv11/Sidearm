@@ -534,8 +534,8 @@
     return out.map(function (f) { return { name: f.name, body: f.body.join('\n') }; });
   }
   function unfold(list) { return list.map(function (f, i) { return i ? '# ' + f.name + (f.body ? '\n' + f.body : '') : f.body; }).filter(function (x, i) { return i || x; }).join('\n'); }
-  function noteLine(l) { var m = /^(\[x\] )?(?:\[(\d\d\.\d\d \d\d:\d\d)\] )?(.*)$/i.exec(l); return { done: !!m[1], at: m[2] || '', text: m[3] }; }
-  function noteText(x) { return (x.done ? '[x] ' : '') + (x.at ? '[' + x.at + '] ' : '') + x.text; }
+  function noteLine(l) { var m = /^(\[[x ]\] )?(?:\[(\d\d\.\d\d \d\d:\d\d)\] )?(.*)$/i.exec(l); return { done: !!m[1] && m[1].charAt(1) !== ' ', box: !!m[1], at: m[2] || '', text: m[3] }; } // "[ ] " comes from the notes page
+  function noteText(x) { return (x.done ? '[x] ' : x.box ? '[ ] ' : '') + (x.at ? '[' + x.at + '] ' : '') + x.text; }
   B.folders = folders; B.unfold = unfold; B.noteLine = noteLine; B.noteText = noteText;
   B.add('notes', {
     name: 'Notes', about: 'One sheet that saves itself', icon: '<path d="M5 4h14v11l-5 5H5z"/><path d="M8.5 9h7M8.5 13h4M14 20v-5h5"/>',
@@ -547,7 +547,8 @@
       var area = el('textarea'), state = el('span', 'notes-state'), h = el('div', 'notes-head'), hint = el('span', 'notes-hint'), under = el('div', 'drawings'), tabs = el('div', 'nf-tabs'), own = el('div', 'nt-own');
       var paint = null, dirty = false, timer = 0, room = 420, style = '', at = 0;
       hint.innerHTML = '<kbd>n</kbd> '; hint.appendChild(document.createTextNode('+ text in the bar adds a line'));
-      h.appendChild(el('h2', null, 'Notes')); h.appendChild(hint); h.appendChild(state);
+      var name = el('h2', null, 'Notes'); name.title = 'Open the notes on a page of their own'; if (!ctx.mini) { name.style.cursor = 'pointer'; name.addEventListener('click', function () { if (!box.closest('.editing')) { flushNow(); ctx.post({ t: 'notes-open' }); } }); }
+      h.appendChild(name); h.appendChild(hint); h.appendChild(state);
       area.spellcheck = true; area.rows = 4; area.placeholder = 'Builds, codes, what to buy next… It saves by itself.';
       if (!ctx.mini) { area.id = 'notes'; under.id = 'drawings'; }
       [h, tabs, area, own, under].forEach(function (n) { box.appendChild(n); });
@@ -609,11 +610,11 @@
           if (!line.trim()) return;
           var head = /^#\s+(\S.*)$/.exec(line);
           if (head) { list.appendChild(raw('h3', null, head[1])); return; }
-          var x = noteLine(line), r = el('div', 'nt-task' + (x.done ? ' done' : '')), c = button('nt-check', null, x.done ? 'Not done yet' : 'Done', function () { change(i, line, noteText({ done: !x.done, at: x.at, text: x.text })); });
+          var x = noteLine(line), r = el('div', 'nt-task' + (x.done ? ' done' : '')), c = button('nt-check', null, x.done ? 'Not done yet' : 'Done', function () { change(i, line, noteText({ done: !x.done, box: x.box && x.done, at: x.at, text: x.text })); });
           if (x.done) done++;
           c.setAttribute('role', 'checkbox'); c.setAttribute('aria-checked', x.done ? 'true' : 'false'); c.setAttribute('aria-label', x.text); c.dataset.raw = ''; c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>';
           var t = raw('span', 'nt-text', x.text); t.addEventListener('click', function () { // the words can be changed where they stand
-            var inp = el('input', 'nt-fix'), over = false, end = function (ok) { if (over) return; over = true; var v = inp.value.trim(); if (!ok || v === x.text) fill(true); else change(i, line, v ? noteText({ done: x.done, at: x.at, text: v }) : null); };
+            var inp = el('input', 'nt-fix'), over = false, end = function (ok) { if (over) return; over = true; var v = inp.value.trim(); if (!ok || v === x.text) fill(true); else change(i, line, v ? noteText({ done: x.done, box: x.box, at: x.at, text: v }) : null); };
             inp.type = 'text'; inp.value = x.text; inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') end(true); else if (e.key === 'Escape') end(false); }); inp.addEventListener('blur', function () { end(true); });
             r.replaceChild(inp, t); inp.focus();
           });
