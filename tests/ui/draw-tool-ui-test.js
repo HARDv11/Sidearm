@@ -9,7 +9,7 @@ let good = 0, bad = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
   await c.addInitScript(`(() => { try{localStorage.setItem('sidearm.lang','${LANG}')}catch(e){}
     const L=[]; window.__posted=[]; window.chrome=window.chrome||{}; window.chrome.webview={postMessage:m=>window.__posted.push(m), addEventListener:(t,f)=>L.push(f)}; window.__deliver=d=>L.forEach(f=>f({data:d}));
     // the tool is reached the way the page reaches it; the clock is stepped by hand
-    let T; Object.defineProperty(window,'SidearmDrawTool',{get:()=>T,set:v=>{T={make:x=>window.__hand=v.make(x)}}});
+    let T; Object.defineProperty(window,'SidearmDrawTool',{get:()=>T,set:v=>{T={shade:v.shade,make:x=>window.__hand=v.make(x)}}});
     let q=[], n=0, now=1000; window.requestAnimationFrame=f=>{q.push([++n,f]);return n}; window.cancelAnimationFrame=i=>{q=q.filter(x=>x[0]!==i)};
     window.__tick=k=>{let i=0;for(;i<k&&q.length;i++){now+=1000/60;const w=q;q=[];w.forEach(x=>x[1](now))}return i};
     Element.prototype.setPointerCapture=()=>{};
@@ -35,7 +35,7 @@ let good = 0, bad = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
   const live = await ink();
 
   // the color on the tips
-  for (const [k, col] of [['8', '#3e8ef7'], ['7', '#46a758']]) { await p.keyboard.press(k); ok((await st()).color === col, 'the tip on the sheet is ' + col); for (const n of ['brush', 'marker']) ok((await src(n)).includes('fill="' + col + '"'), n + ' in the toolbar: ' + col); }
+  for (const [k, col] of [['8', '#3e8ef7'], ['7', '#46a758']]) { await p.keyboard.press(k); ok((await st()).color === col, 'the tip on the sheet is ' + col); for (const n of ['brush', 'marker']) ok((await src(n)).includes('fill="' + col + '"'), n + ' in the toolbar: ' + col); ok(!/#FFE066|#C9A21C|#FFF3B0/.test(await src('marker')), 'no yellow left on the highlighter'); }
   await p.evaluate(() => document.querySelector('[data-c=rainbow]').click()); ok((await src('brush')).includes('url(#rb)'), 'the rainbow on the tip'); await p.keyboard.press('4');
   ok(await p.evaluate(async () => { const i = document.querySelector('[data-tool=brush] img'); await i.decode(); return i.naturalWidth === 93; }), 'the picture is still a picture');
 

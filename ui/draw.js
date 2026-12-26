@@ -830,16 +830,17 @@
     function mark() { box.querySelectorAll('.dw-color').forEach(function (x) { x.classList.toggle('on', x.dataset.c === 'rainbow' ? rainbow : !rainbow && (x.dataset.c === color || x.dataset.c === 'pick' && COLORS.indexOf(color) < 0)); }); paintDot(); dipTips(); }
     mark();
   }
-  /** 1.0: the brush and the highlighter in the toolbar wear the picked color on their tips. The pictures stay as they are
-      in ui/draw/; only the tip's own color in them is swapped. */
+  /** 1.0: the brush and the highlighter in the toolbar wear the picked color: the brush on its tip, the highlighter on its tip and body. The pictures stay as they are
+      in ui/draw/; only those colors in them are swapped. */
   var TIPS = { brush: '#B83939', marker: '#F2C94C' }, art = {}, tipped = '';
   Object.keys(TIPS).forEach(function (n) { fetch('draw/' + n + '.svg').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (t.indexOf(TIPS[n]) > 0) { art[n] = t; tipped = ''; dipTips(); } }).catch(function () {}); });
   function dipTips() {
     var want = rainbow ? 'rainbow' : currentColor(); if (tipped === want) return; tipped = want;
     Object.keys(art).forEach(function (n) {
       var box = n === 'brush' ? [0, 44, 15, 46] : [2, 47, 10, 38];
-      var s = art[n].replace(TIPS[n], rainbow ? 'url(#rb)' : want);
-      if (rainbow) s = s.replace('</svg>', '<defs><linearGradient id="rb" gradientUnits="userSpaceOnUse" x1="' + box[0] + '" y1="' + box[1] + '" x2="' + box[2] + '" y2="' + box[3] + '"><stop stop-color="#ff4d4d"/><stop offset=".3" stop-color="#f7f04d"/><stop offset=".6" stop-color="#4dc9ff"/><stop offset="1" stop-color="#ff4dd2"/></linearGradient></defs></svg>');
+      var s = art[n].replace(TIPS[n], rainbow ? 'url(#rb)' : want), soft = SidearmDrawTool.shade;
+      if (n === 'marker') s = rainbow ? s.replace('url(#m1)', 'url(#rm)').replace('#FFF3B0', '#fff') : s.replace('#FFE066', soft(want, 0.22)).replace('#C9A21C', soft(want, -0.22)).replace('#FFF3B0', soft(want, 0.65));
+      if (rainbow) s = s.replace('</svg>', '<defs><linearGradient id="rm" gradientUnits="userSpaceOnUse" x1="10" y1="38" x2="54" y2="10"><stop stop-color="#ff4d4d"/><stop offset=".25" stop-color="#ffb84d"/><stop offset=".45" stop-color="#4dff88"/><stop offset=".65" stop-color="#4dc9ff"/><stop offset=".85" stop-color="#8c6bff"/><stop offset="1" stop-color="#ff4dd2"/></linearGradient><linearGradient id="rb" gradientUnits="userSpaceOnUse" x1="' + box[0] + '" y1="' + box[1] + '" x2="' + box[2] + '" y2="' + box[3] + '"><stop stop-color="#ff4d4d"/><stop offset=".3" stop-color="#f7f04d"/><stop offset=".6" stop-color="#4dc9ff"/><stop offset="1" stop-color="#ff4dd2"/></linearGradient></defs></svg>');
       document.querySelector('[data-tool="' + n + '"] img').src = 'data:image/svg+xml,' + encodeURIComponent(s);
     });
     holdTool(); hand.dip();

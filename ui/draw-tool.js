@@ -175,8 +175,10 @@
         onSide(136 * k, 186 * k, 7.6 * k, 0.6 * k, a, 'rgba(120,82,30,.45)'); onSide(150 * k, 208 * k, 6.6 * k, 0.5 * k, a - 0.75, 'rgba(120,82,30,.4)'); onSide(132 * k, 170 * k, 7.8 * k, 0.5 * k, a + 0.7, 'rgba(255,232,180,.5)');
       } else if (s.kind === 'marker') {
         if (s.rainbow) for (var i = 0; i < 6; i++) part((i * 2.8) * k, (4 + i * 0.6) * k, (i * 2.8 + 3) * k, (4.6 + i * 0.6) * k, 'hsl(' + i * 62 + ',92%,60%)', 0.3); else part(0, 4 * k, 17 * k, 7.6 * k, s.color, 0.3);
-        part(16 * k, 11 * k, 27 * k, 12.6 * k, '#7a7a7a', 0.35, '#8b8b8b'); part(27 * k, 12.8 * k, 128 * k, 13.2 * k, '#e6c02f', 0.45, '#caa423'); part(126 * k, 13.8 * k, 154 * k, 13.2 * k, '#454545', 0.3); part(154 * k, 13.2 * k, 159 * k, 11 * k, '#454545', 0.3, '#5c5c5c');
-        onSide(48 * k, 104 * k, 13 * k, 1.8 * k, a - 0.5, 'rgba(255,246,190,.75)');
+        part(16 * k, 11 * k, 27 * k, 12.6 * k, '#7a7a7a', 0.35, '#8b8b8b'); 
+        if (s.rainbow) for (var j = 0; j < 12; j++) part((27 + j * 8.4) * k, 12.9 * k, (27 + j * 8.4 + 8.9) * k, 12.9 * k, 'hsl(' + j * 30 + ',88%,60%)', 0.45); else part(27 * k, 12.8 * k, 128 * k, 13.2 * k, s.color, 0.45); // the body is the ink's color, as on a real one
+        part(126 * k, 13.8 * k, 154 * k, 13.2 * k, '#454545', 0.3); part(154 * k, 13.2 * k, 159 * k, 11 * k, '#454545', 0.3, '#5c5c5c');
+        onSide(48 * k, 104 * k, 13 * k, 1.8 * k, a - 0.5, 'rgba(255,255,255,.5)');
       } else block(k);
       c.restore();
     }
@@ -192,5 +194,5 @@
     };
   }
 
-  window.SidearmDrawTool = { make: make };
+  window.SidearmDrawTool = { make: make, shade: shade };
 })();
