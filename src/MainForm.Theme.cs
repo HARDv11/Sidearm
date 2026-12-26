@@ -153,7 +153,7 @@ namespace Sidearm
             {
                 if (ui != null) ui.DefaultBackgroundColor = FrameColor;
                 if (tabsView != null) tabsView.DefaultBackgroundColor = FrameColor;
-                foreach (var t in tabs) if (t.View != null) t.View.DefaultBackgroundColor = PageColor;
+                foreach (var t in tabs) if (t.View != null) t.View.DefaultBackgroundColor = PageBack(t);
             }
             catch (Exception) { }
             ApplyAccentFrame();

@@ -76,6 +76,10 @@ if command -v xvfb-run >/dev/null; then # it makes a window, so it needs a displ
   mcs -nologo -sdk:4.5 -main:ArcPulseTest -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Web.Extensions.dll -r:System.Core.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
     -r:lib/Microsoft.Web.WebView2.Core.dll -r:lib/Microsoft.Web.WebView2.WinForms.dll src/*.cs tests/shell/ArcPulseTest.cs -out:"$W/ArcPulseTest.exe" 2>&1 | grep -i ' error ' || true
   (cd "$W" && SIDEARM_UI="$ROOT/ui" xvfb-run -a -s "-screen 0 1920x1080x24" mono ArcPulseTest.exe | tail -1)
+  echo "== softer on an HDR monitor (1.0)"
+  mcs -nologo -sdk:4.5 -main:HdrTest -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Web.Extensions.dll -r:System.Core.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
+    -r:lib/Microsoft.Web.WebView2.Core.dll -r:lib/Microsoft.Web.WebView2.WinForms.dll src/*.cs tests/shell/HdrTest.cs -out:"$W/HdrTest.exe" 2>&1 | grep -i ' error ' || true
+  (cd "$W" && xvfb-run -a mono HdrTest.exe | tail -5)
 fi
 # Raven end to end needs the post office: a local one from server/ (wrangler dev), if it can start
 echo "== Raven end to end (local post office)"
@@ -133,6 +137,7 @@ if [ "$1" = "ui" ]; then
   node tests/ui/gesture-trail-ui-test.js | tail -3
   node tests/ui/map-joy-test.js | grep '"errors"'
   node tests/ui/strike-ui-test.js | tail -3
+  node tests/ui/hdr-ui-test.js | tail -3
   kill "$(cat "$W/http.pid")" 2>/dev/null || true
 fi
 [ -f "$W/wrangler.pid" ] && { kill "$(cat "$W/wrangler.pid")" 2>/dev/null || true; }

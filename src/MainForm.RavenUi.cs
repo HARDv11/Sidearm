@@ -145,6 +145,7 @@ namespace Sidearm
             await EnsureInitialized();
             if (env == null) return;
             ravenWin = new RavenWindow(PageColor);
+            WatchHdr(ravenWin);
             ravenWin.Message += OnRavenWindowMessage;
             ravenWin.Moved += OnRavenWindowMoved;
             ravenWin.VisibleChanged += (s, e) =>
@@ -272,7 +273,7 @@ namespace Sidearm
                         var tab = active;
                         if (tab == null || tab.View == null || tab.View.CoreWebView2 == null) break;
                         ravenWin.Hide();
-                        var png = await Capture(tab, "visible", 0, 0, 0, 0, 0, 0);
+                        var png = await CaptureTrue(tab, () => Capture(tab, "visible", 0, 0, 0, 0, 0, 0));
                         if (png != null) OpenDraw(png, tab, "send:" + key);
                         break;
                     }

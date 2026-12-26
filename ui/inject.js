@@ -291,6 +291,7 @@
       else if (!m.down && altRelayed) { altDown = false; altRelayed = false; clearTimeout(hoverTimer); }
     }
     else if (m.t === 'theme') setTheme(m.value, m.accent, m.onAccent, m.skin, m.own);
+    else if (m.t === 'soft') { soften(m.table || ''); if (m.tell) requestAnimationFrame(function () { requestAnimationFrame(function () { post({ t: 'soft-off' }); }); }); }
     else if (m.t === 'dim') dim(!!m.on);
     else if (m.t === 'tr-inplace') { if (m.on) trStart(m.to); else trStop(); }
     else if (m.t === 'tr-result') trResult(m.id, m.texts);
@@ -582,7 +583,7 @@
 
   // ───────────── force dark ─────────────
 
-  var darkSheet = null;
+  var darkSheet = null, darkOn = false;
   function setDark(on) {
     try {
       if (!darkSheet) {
@@ -592,9 +593,72 @@
       }
       var list = document.adoptedStyleSheets.filter(function (s) { return s !== darkSheet; });
       document.adoptedStyleSheets = on ? list.concat([darkSheet]) : list;
+      darkOn = on; if (softTable) soften(softTable);
     } catch (e) {}
   }
   if (listed(CFG.dark) && !OURS) setDark(true);
+
+  // ───────────── softer light tones on an HDR monitor (1.0, MainForm.Hdr.cs) ─────────────
+  // The shell works out the curve (dark and middle tones stay, white ends lower) and an SVG filter on the root applies it.
+  // On the root a filter leaves position: fixed alone. Dialogs and popovers live above the root, so they get their own;
+  // a video on the whole window is above it too, and stays as it is. A screenshot takes the curve off for a moment.
+
+  var softTable = '', softSheet = null, softSvg = null, softOwn = '', softWait = null;
+  function softNode() {
+    if (!softTable || softSvg && softSvg.isConnected) return;
+    if (!document.body) { // nothing is painted before there is a body
+      if (!softWait) { softWait = new MutationObserver(function () { if (document.body) { softWait.disconnect(); softWait = null; softNode(); } }); softWait.observe(document, { childList: true, subtree: true }); }
+      return;
+    }
+    var ns = 'http://www.w3.org/2000/svg', f = document.createElementNS(ns, 'filter'), c = document.createElementNS(ns, 'feComponentTransfer');
+    softSvg = document.createElementNS(ns, 'svg');
+    softSvg.setAttribute('aria-hidden', 'true');
+    softSvg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
+    f.id = 'sidearm-soft';
+    f.setAttribute('color-interpolation-filters', 'sRGB');
+    // far past the root's own box: on a short page the white goes on below it
+    f.setAttribute('filterUnits', 'userSpaceOnUse');
+    ['x', 'y'].forEach(function (a) { f.setAttribute(a, '-1000000'); });
+    ['width', 'height'].forEach(function (a) { f.setAttribute(a, '10000000'); });
+    ['R', 'G', 'B'].forEach(function (k) { var n = document.createElementNS(ns, 'feFunc' + k); n.setAttribute('type', 'table'); c.appendChild(n); });
+    f.appendChild(c); softSvg.appendChild(f);
+    document.documentElement.appendChild(softSvg);
+    softFill();
+  }
+  function softFill() { if (softSvg) softSvg.querySelectorAll('filter > * > *').forEach(function (n) { n.setAttribute('tableValues', softTable); }); }
+  function soften(table) {
+    try {
+      softTable = table;
+      var list = document.adoptedStyleSheets.filter(function (s) { return s !== softSheet; });
+      if (!table) { document.adoptedStyleSheets = list; if (softSvg) softSvg.remove(); softSvg = null; return; }
+      softNode(); softFill();
+      if (!softSheet) softSheet = new CSSStyleSheet();
+      var own = darkOn ? 'invert(.9) hue-rotate(180deg) ' : softOwn; // a page turned dark by a filter of its own stays so
+      softSheet.replaceSync('html{filter:' + own + 'url(#sidearm-soft)!important}dialog:modal,[popover]:popover-open{filter:url(#sidearm-soft)}');
+      document.adoptedStyleSheets = list.concat([softSheet]);
+    } catch (e) {}
+  }
+  /** Once the page is there: its own dark filter on the root, and our pieces if its scripts threw them out. */
+  function softCheck() {
+    if (!softTable) return;
+    var t = softTable; soften('');
+    try { var f = getComputedStyle(document.documentElement).filter; softOwn = !darkOn && /invert/.test(f) && f.indexOf('sidearm-soft') < 0 ? f + ' ' : ''; } catch (e) {}
+    soften(t);
+  }
+  if (CFG.soft) soften(CFG.soft);
+  document.addEventListener('DOMContentLoaded', softCheck);
+  window.addEventListener('load', function () { softCheck(); setTimeout(softCheck, 3000); });
+
+  // an HDR video on the whole window: the shell takes its dark sheet away, that light is meant to be there
+  function isHdrVideo(v) {
+    try { var f = new VideoFrame(v), t = f.colorSpace && f.colorSpace.transfer; f.close(); return t === 'pq' || t === 'hlg'; } catch (e) { return false; } // protected or another site's: unknown
+  }
+  function hdrFilm() {
+    var el = document.fullscreenElement, v = el && (el.tagName === 'VIDEO' ? el : el.querySelector('video'));
+    post({ t: 'hdr-film', on: !!v && isHdrVideo(v) });
+  }
+  document.addEventListener('fullscreenchange', hdrFilm);
+  document.addEventListener('playing', function () { if (document.fullscreenElement) hdrFilm(); }, true);
 
 
   // ───────────── page language, for translation offers ─────────────

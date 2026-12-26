@@ -633,6 +633,7 @@ body.settings {
 .s-range { display: inline-flex; align-items: center; gap: 10px; }
 .s-range input { width: 160px; accent-color: var(--accent); }
 .s-range output { min-width: 44px; text-align: right; font: 600 13px var(--font-mono); color: var(--dim); }
+.s-range [data-unit] + output { white-space: nowrap; min-width: 62px; }
 .s-num { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; }
 .s-num input, .s-text, .settings select {
   height: 32px; padding: 0 10px; background: var(--panel); color: var(--text);

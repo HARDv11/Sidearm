@@ -21,6 +21,7 @@ namespace Sidearm
         public Task Creating;
         public DateTime LastActive = DateTime.UtcNow;
         public Timer SuspendTimer;
+        public string Soft = "";          // 1.0: the curve that softens its light tones on an HDR monitor, "" = none (MainForm.Hdr.cs)
         public string InjectId;           // id of the page script, so it can be replaced when settings change
         public string MainNavUri = "", PageHost = "";
         public int Blocked;
@@ -445,7 +446,8 @@ namespace Sidearm
             if (tab.Closed) { RetireView(v, "closed while opening"); return; }
             var core = v.CoreWebView2;
             ConfigureContent(core, tab);
-            if (!string.IsNullOrEmpty(injectJs)) tab.InjectId = await core.AddScriptToExecuteOnDocumentCreatedAsync(InjectScript());
+            if (!string.IsNullOrEmpty(injectJs)) { tab.Soft = Hdr.Table(PaperEndOf(tab)); tab.InjectId = await core.AddScriptToExecuteOnDocumentCreatedAsync(InjectScript(tab.Soft)); }
+            v.DefaultBackgroundColor = PageBack(tab);
             tab.View = v;
             tab.HadView = true;
             if (navigate) core.Navigate(tab.Url);
@@ -696,6 +698,7 @@ namespace Sidearm
             }
             // 0.9.5: screenshots, the Alt + drag box and the joystick's speed (each checked inside)
             if (t == "shot" || t == "shot-open") { OnShotMessage(tab, m); return; }
+            if (t == "soft-off" || t == "hdr-film") { OnSoftMessage(tab, m); return; }
             if (t.StartsWith("dl", StringComparison.Ordinal)) { OnDownloadMessage(tab, m); return; }
             if (t == "joy-speed")
             {
