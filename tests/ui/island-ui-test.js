@@ -341,7 +341,7 @@ const results = {}, errors = [];
   check('dlOpen', JSON.stringify(r.dlOpen) === JSON.stringify(['open:C:\\Users\\k\\Downloads\\patch-1.2.zip']));
   check('ravenCls', /is-burst/.test(r.ravenCls));
   check('ravenReply', JSON.stringify(r.ravenReply) === JSON.stringify(['k42:yes, see you:false']));
-  check('sounds', r.sounds.includes('note'));
+  check('sounds', r.sounds.includes('letter'));
   check('shot', r.shot.thumb && r.shot.cls.includes('ia-shell') && r.shot.fx.some(c => /casing/.test(c)));
   check('shotCleaned', r.shotCleaned === true);
   check('looks', /look-translate/.test(r.looks.pill) && r.looks.card);

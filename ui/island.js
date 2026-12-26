@@ -1030,12 +1030,12 @@
       return;
     }
     if (k === 'raven') {
-      addEvent({ kind: 'raven', key: 'rv' + m.key, av: m.av, title: m.name, rawTitle: true, sub: m.text, short: m.name + ': ' + m.text, sound: 'note',
+      addEvent({ kind: 'raven', key: 'rv' + m.key, av: m.av, title: m.name, rawTitle: true, sub: m.text, short: m.name + ': ' + m.text, sound: 'letter',
         actions: [{ label: 'Open the chat', bigOnly: true, run: function () { S.send({ type: 'cmd', name: 'ravenChat', key: m.key }); } }] });
       return;
     }
     if (k === 'request') {
-      addEvent({ kind: 'request', key: 'rq' + m.key, av: m.av, icon: 'friend', title: m.name || T('Someone'), rawTitle: !!m.name, sub: T('wants to be friends'), short: (m.name || T('Someone')) + ' \u00B7 ' + T('wants to be friends'), sound: 'note',
+      addEvent({ kind: 'request', key: 'rq' + m.key, av: m.av, icon: 'friend', title: m.name || T('Someone'), rawTitle: !!m.name, sub: T('wants to be friends'), short: (m.name || T('Someone')) + ' \u00B7 ' + T('wants to be friends'), sound: 'letter',
         actions: [{ label: 'Show', main: true, run: function () { S.send({ type: 'cmd', name: 'ravenRequests' }); } }] });
       return;
     }

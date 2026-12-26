@@ -46,3 +46,8 @@ ui/vendor/qrcode.js
     following conditions: The above copyright notice and this permission notice shall be included in all
     copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
     KIND, EXPRESS OR IMPLIED.
+
+ui/sounds/letter.wav
+  Made from two recordings on Freesound, both CC0 1.0 (public domain):
+    Wax seal, by Cerise_Virtuelle, https://freesound.org/s/759526/
+    Glass Tap.wav, by Unicornaphobist, https://freesound.org/s/262958/

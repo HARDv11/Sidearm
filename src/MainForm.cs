@@ -152,7 +152,7 @@ namespace Sidearm
             if (startInTray)
             {
                 ShowBalloon("Sidearm is holstered", "Press " + S.hotkey + " to draw.");
-                if (S.warmStart) WarmStartSoon();
+                if (S.warmStart || S.raven) WarmStartSoon(); // 1.0: Raven has to be connected for letters to come
             }
             else
                 Draw();
@@ -1229,6 +1229,7 @@ namespace Sidearm
                 Visible = true
             };
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Draw(); };
+            tray.BalloonTipClicked += (s, e) => OnBalloonClicked();
         }
 
         /// <summary>The tray menu, in the interface language (rebuilt when the language changes).</summary>
@@ -1266,6 +1267,7 @@ namespace Sidearm
 
         void ShowBalloon(string title, string text)
         {
+            balloonKey = null; // not a letter: a click on it opens nothing
             try { if (tray != null) tray.ShowBalloonTip(4000, Lang.T(title), Lang.T(text), ToolTipIcon.None); } catch (Exception) { }
         }
 

@@ -48,6 +48,7 @@ namespace Sidearm
         {
             raven = new RavenStore(Program.DataDir);
             ravenSave.Tick += (s, e) => { ravenSave.Stop(); FlushRaven(); };
+            InitAwayLetters();
             ravenHello.Tick += (s, e) => { ravenHello.Stop(); SayHelloToAll(); };
         }
 
@@ -257,7 +258,8 @@ namespace Sidearm
             if (w != null) { f.wordsEn = JoinWords(w, "en"); f.wordsUk = JoinWords(w, "uk"); }
             Log.Info(RavenLog("a friend request came in"));
             RavenChanged(true, false);
-            if (Visible) { if (S.island) IslandRequest(f); else Toast(RavenTitle + ": " + (f.name.Length > 0 ? f.name : "someone") + " wants to be friends", "Show", "ravenRequests"); }
+            if (Away) LetterWhileAway(f, null, true);
+            else { if (S.island) IslandRequest(f); else Toast(RavenTitle + ": " + (f.name.Length > 0 ? f.name : "someone") + " wants to be friends", "Show", "ravenRequests"); }
         }
 
         static string JoinWords(Dictionary<string, object> w, string lang)
@@ -272,9 +274,10 @@ namespace Sidearm
         /// <summary>A new message while you weren't looking at that chat: a side tab, and a quick-reply card if Sidearm is up.</summary>
         void OnRavenNewMessage(RavenStore.Friend f, RavenStore.Msg msg)
         {
-            if (!Visible || ghost) return; // it waits in the side tabs and on the start page until you draw
-            if (ravenWin != null && ravenWin.Visible && ravenWin.Mode != "peek") return; // the chat is open: its list shows it
+            if (Away) { LetterWhileAway(f, Preview(msg), false); return; } // 1.0: a sound and a Windows notification; it also waits in the side tabs and on the start page
+            if (ravenWin != null && ravenWin.Visible && ravenWin.Mode != "peek") { Sounds.Play("letter"); return; } // the chat is open: its list shows it
             if (S.island) { IslandRaven(f, msg); return; } // 1.0: the island shows it, with a reply box
+            Sounds.Play("letter");
             ShowRavenPeek(f.key);
         }
 

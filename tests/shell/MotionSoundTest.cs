@@ -36,6 +36,7 @@ class MotionSoundTest {
     // ── sounds ──
     var snd = asm.GetType("Sidearm.Sounds");
     var make = snd.GetMethod("Make", BF); var wav = snd.GetMethod("Wav", BF);
+    asm.GetType("Sidearm.Program").GetField("UiDir", BF).SetValue(null, Environment.GetEnvironmentVariable("SIDEARM_UI"));
     var names = (string[])snd.GetField("Names", BF).GetValue(null);
     Func<string, int, short[]> M = (n, v) => (short[])make.Invoke(null, new object[] { n, v });
     Func<short[], int> Peak = a => a.Max(x => Math.Abs((int)x));
@@ -53,6 +54,9 @@ class MotionSoundTest {
     Check("timer as loud as before (~0.23)", Math.Abs(timer / 32767.0 - 0.232) < 0.02, timer / 32767.0);
     foreach (var n in new[] { "tick", "tickLow", "on", "off", "note" })
       Check(n + ": at least 9 dB under the timer", Peak(M(n, 60)) * 2.8 < timer, Peak(M(n, 60)));
+    Check("letter: the recording was read", snd.GetMethod("Recorded", BF).Invoke(null, new object[] { "letter", 1.0 }) != null);
+    Check("a recording that isn't there: null, no crash", snd.GetMethod("Recorded", BF).Invoke(null, new object[] { "nothing", 1.0 }) == null);
+    Check("letter: louder than the old note, under the timer", Peak(M("letter", 60)) > Peak(M("note", 60)) && Peak(M("letter", 60)) < timer, Peak(M("letter", 60)));
     Console.WriteLine(fails == 0 ? "motion and sounds: all passed" : fails + " FAILED");
     Environment.Exit(fails == 0 ? 0 : 1);
   }

@@ -63,6 +63,8 @@ NEW IN 1.0
                         hold Alt+Q for its wheel of buttons, and every click goes to the game
   The pulse             moves with the sound: levels, a living line, a living cover, a glowing edge, needles
   10 seconds back       a key of your own that works in a game: Settings -> Music
+  Raven while holstered a letter plays a sound and shows a Windows notification, over a game too if Windows lets it;
+                        click it to open the chat (Settings -> Raven)
   Zoom                  a site keeps its zoom after Sidearm has been holstered for a long time, after a reload and
                         when a tab wakes up; Ctrl+0 always goes to 100%
 
@@ -297,6 +299,8 @@ RAVEN (Settings -> Raven)
   Tabs beside the window show who wrote; the wing tab opens every chat. Against the left edge of the
   screen they move to the right. A card with a quick reply pops up when a message comes while you're in
   Sidearm. @name text in the bar sends it; Enter adds the page you're on, Shift + Enter doesn't.
+  While Sidearm is holstered or see-through, a letter plays a sound and shows a Windows notification; click it to open
+  the chat. Settings -> Raven: without the text, or off. Letters sent while Sidearm isn't running come at its next start.
   Pictures: paste or drop one on a chat, or the camera button (the page you're on, marked up first);
   from a drawing, To a friend. Click a picture to open it big on the drawing page.
   Drag the chat by its top to put it anywhere; double-click the top puts it back beside Sidearm.
