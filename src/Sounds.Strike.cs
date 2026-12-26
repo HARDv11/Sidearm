@@ -9,8 +9,8 @@ namespace Sidearm
     /// </summary>
     internal static partial class Sounds
     {
-        /// <summary>The loudest the bomb may get at volume 60, next to the timer's 0.23: heavy, but nobody jumps.</summary>
-        const double StrikePeak = 0.36;
+        /// <summary>The loudest the bomb may get at volume 60, about the timer's 0.23: it is heavy by its depth, not by its level.</summary>
+        const double StrikePeak = 0.24;
 
         /// <summary>A recording from ui\sounds at one volume, as a WAV; null when the file is missing or of another kind.</summary>
         internal static byte[] Track(string name, int volume)
