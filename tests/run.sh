@@ -109,6 +109,8 @@ if [ "$1" = "ui" ]; then
   node tests/ui/raven-looks-ui-test.js uk medieval | tail -3
   node tests/ui/search-looks-ui-test.js en | tail -3
   node tests/ui/search-looks-ui-test.js uk military | tail -3
+  node tests/ui/tab-search-ui-test.js en | tail -3
+  node tests/ui/tab-search-ui-test.js uk military | tail -3
   node tests/ui/notes-ui-test.js en | tail -3
   node tests/ui/notes-ui-test.js uk medieval | tail -3
   node tests/ui/draw-looks-ui-test.js en | tail -3

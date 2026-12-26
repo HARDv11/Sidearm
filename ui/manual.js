@@ -70,7 +70,7 @@
       ['Ctrl + Shift + Enter', 'Send it to a private ' + BR + ' window'],
       ['↑ ↓ then Enter', 'Pick a recent search or suggestion (nothing pops open until you type or press ↓)'],
       ['On a search page', 'The bar shows the words you searched for: change them and press Enter (Images stay Images)'],
-      ['Tab', 'Complete a prefix'],
+      ['Tab', 'Search on a site: type the start of its name (red, steam, your own from Settings → Search), Tab, then your search. Backspace takes the site off'],
       ['Esc', 'Undo what you typed; again to holster'],
       ['120*3.5|2^10|15% of 80|sqrt(2)|5!', 'Answer appears in the bar; Enter copies it'],
       ['5 ft in cm|30 mph in km/h|100 f in c|2 lb in kg', 'Unit conversion; Enter copies the number'],
