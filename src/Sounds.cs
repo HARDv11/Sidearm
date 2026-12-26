@@ -42,7 +42,7 @@ namespace Sidearm
                 byte[] wav;
                 string key = name + "@" + Volume;
                 lock (cache)
-                    if (!cache.TryGetValue(key, out wav)) { wav = Wav(Make(name, Volume)); cache[key] = wav; }
+                    if (!cache.TryGetValue(key, out wav)) { wav = name.StartsWith("strike-", StringComparison.Ordinal) ? Track(name, Volume) : Wav(Make(name, Volume)); if (wav == null) return; cache[key] = wav; }
                 if (player != null) player.Dispose();
                 player = new SoundPlayer(new MemoryStream(wav));
                 player.Play(); // async: returns at once
@@ -92,10 +92,9 @@ namespace Sidearm
                 case "deckKnob": return Mix(0.07, b => { Click(b, 0, 1900, 0.11 * g, 26); Wood(b, 0.002, 330, 1.0, 0.045 * g); }); // a detent
                 case "deckSwitch": return Mix(0.1, b => { Click(b, 0, 2300, 0.12 * g, 27); Click(b, 0.016, 3700, 0.08 * g, 28); Wood(b, 0.016, 420, 1.0, 0.03 * g); });
                 case "letter": return Recorded("letter", g) ?? Make("note", volume); // 1.0: a new Raven letter: a wax seal, then a tap on glass
-                // the secret on the arrow keys: a key pressed, the code accepted, and what it calls (Sounds.Strike.cs; not for the pages to ask for)
+                // the secret on the arrow keys: a key pressed, the code accepted; what it calls is recorded (Sounds.Strike.cs)
                 case "codeKey": return Mix(0.09, b => { Click(b, 0, 1700, 0.1 * g, 31); Wood(b, 0.003, 390, 1.0, 0.05 * g); });
-                case "codeDone": return Mix(0.24, b => { Click(b, 0, 1700, 0.1 * g, 31); Wood(b, 0.003, 390, 1.0, 0.05 * g); Blip(b, 0.05, 0.06 * g); Blip(b, 0.13, 0.075 * g); });
-                case "strike-full": case "strike-calm": case "strike-off": return Strike(name.Substring(7), g);
+                case "codeDone": return Mix(0.24, b => { Click(b, 0, 1700, 0.1 * g, 31); Wood(b, 0.003, 390, 1.0, 0.05 * g); Click(b, 0.07, 2300, 0.11 * g, 32); Wood(b, 0.074, 520, 1.0, 0.06 * g); });
                 case "deckWhir": return Whir(0.05 * g);
                 default: return Notes(new[] { 1760.0 }, new[] { 0.03 }, 90, 0.06 * g);
             }
@@ -259,7 +258,8 @@ namespace Sidearm
         }
 
         /// <summary>16-bit mono PCM in a WAV header.</summary>
-        public static byte[] Wav(short[] samples)
+        public static byte[] Wav(short[] samples) { return Wav(samples, Rate); }
+        static byte[] Wav(short[] samples, int rate)
         {
             using (var ms = new MemoryStream())
             using (var w = new BinaryWriter(ms))
@@ -267,7 +267,7 @@ namespace Sidearm
                 int data = samples.Length * 2;
                 w.Write(new[] { 'R', 'I', 'F', 'F' }); w.Write(36 + data);
                 w.Write(new[] { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' }); w.Write(16);
-                w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate * 2); w.Write((short)2); w.Write((short)16);
+                w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
                 w.Write(new[] { 'd', 'a', 't', 'a' }); w.Write(data);
                 foreach (var s in samples) w.Write(s);
                 w.Flush();

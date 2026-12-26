@@ -42,33 +42,53 @@ function sidearmStrike(o) {
   }
   function poly(x, pts) { x.beginPath(); pts.forEach(function (p, i) { if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.closePath(); }
 
-  // ── smoke and fire: one lumpy puff, lit from above, in several temperatures ──
-  function puff(light, mid, dark, sd) {
-    var N = 128, c = document.createElement('canvas'), x, im, i, j; c.width = c.height = N; x = c.getContext('2d'); im = x.createImageData(N, N);
-    var blobs = [], keep = seed; seed = sd;
-    for (i = 0; i < 26; i++) { var a = rr(0, 6.283), d = Math.sqrt(rnd()) * 0.52; blobs.push([Math.cos(a) * d, Math.sin(a) * d, rr(0.2, 0.42)]); }
-    seed = keep;
-    for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
-      var u = i / N * 2 - 1, v = j / N * 2 - 1, top = -9, nx = 0, ny = 0;
-      for (var b = 0; b < blobs.length; b++) { // the nearest ball in front gives the light
-        var q = blobs[b], dx = u - q[0], dy = v - q[1], s = q[2] * q[2] - dx * dx - dy * dy;
-        if (s > 0) { var z = Math.sqrt(s) + q[2] * 0.4; if (z > top) { top = z; nx = dx / q[2]; ny = dy / q[2]; } }
-      }
-      var r = Math.sqrt(u * u + v * v), al = top < 0 ? 0 : cl(top * 2.6) * cl((0.98 - r) * 2.6), li = cl(0.52 - ny * 0.42 - nx * 0.2 - r * 0.12), k = (j * N + i) * 4;
-      var p = li > 0.5 ? mid : dark, w = li > 0.5 ? light : mid, m = li > 0.5 ? (li - 0.5) * 2 : li * 2;
-      for (var ch = 0; ch < 3; ch++) im.data[k + ch] = p[ch] + (w[ch] - p[ch]) * m;
-      im.data[k + 3] = al * 255;
-    }
-    x.putImageData(im, 0, 0);
-    return sheet(N, N, function (y) { y.filter = 'blur(1.6px)'; y.drawImage(c, 0, 0); }, 1);
+  // ── noise, for the smoke and for the ground ──
+  var LAT = new Float32Array(65536), li0 = seed; seed = 1234; for (var n0 = 0; n0 < 65536; n0++) LAT[n0] = rnd(); seed = li0;
+  function noise(x, y) {
+    var i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = (j & 255) << 8, b = (j + 1 & 255) << 8, k = i & 255, m = i + 1 & 255; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+    return (LAT[a + k] * (1 - u) + LAT[a + m] * u) * (1 - v) + (LAT[b + k] * (1 - u) + LAT[b + m] * u) * v;
   }
-  function kinds(l, m, d) { return [puff(l, m, d, 11), puff(l, m, d, 77), puff(l, m, d, 4242)]; }
-  var HOT = still ? null : kinds([255, 246, 205], [255, 207, 92], [245, 140, 38]), FIRE = still ? null : kinds([255, 190, 84], [226, 98, 28], [128, 38, 18]);
-  var SMOKE = kinds([126, 116, 104], [72, 65, 59], [32, 29, 28]), DUST = kinds([214, 196, 164], [168, 146, 114], [112, 94, 72]);
+  function fbm(x, y, n) { var s = 0, a = 0.5, t = 0; for (; n--; a *= 0.5, x = x * 2.03 + 17.3, y = y * 2.03 + 9.1) { s += a * noise(x, y); t += a; } return s / t; }
+  function lobes(x, y, n) { var s = 0, a = 0.5, t = 0; for (; n--; a *= 0.52, x = x * 2.1 + 31.7, y = y * 2.1 + 5.3) { s += a * Math.abs(noise(x, y) * 2 - 1); t += a; } return s / t; } // round heaps with dark creases between
+  function ramp(stops, k) { // colors by heat or light: [[at, r, g, b], …]
+    for (var i = 1; i < stops.length - 1 && k > stops[i][0]; i++); var p = stops[i - 1], q = stops[i], m = cl((k - p[0]) / (q[0] - p[0]));
+    return [p[1] + (q[1] - p[1]) * m, p[2] + (q[2] - p[2]) * m, p[3] + (q[3] - p[3]) * m];
+  }
+
+  // ── smoke and fire. A few heaps of cloud are worked out once (how thick, how lit, how deep its creases), then colored
+  // for every stage: white hot, burning with soot on its skin, thick smoke, torn thin smoke, dust ──
+  var N = 144, heaps = still ? [0, 1] : [0, 1, 2, 3, 4];
+  heaps = heaps.map(function (q) {
+    var h = new Float32Array(N * N), d = new Float32Array(N * N), c = new Float32Array(N * N), l = new Float32Array(N * N), i, j, k, ox = q * 23.7 + 3, oy = q * 11.3 + 40;
+    for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
+      var u = i / N * 2 - 1, v = j / N * 2 - 1, wx = fbm(u * 1.6 + ox + 50, v * 1.6 + oy, 3) - 0.5, wy = fbm(u * 1.6 + ox, v * 1.6 + oy + 70, 3) - 0.5; k = j * N + i;
+      c[k] = Math.sqrt(lobes(u * 1.9 + ox + wx * 0.8, v * 1.9 + oy + wy * 0.8, 3)); // the root rounds the heaps off
+      d[k] = 0.86 - Math.sqrt(u * u + v * v) - (fbm(u * 2.3 + ox, v * 2.3 + oy, 4) - 0.5) * 0.95 + (c[k] - 0.6) * 0.34;
+      h[k] = Math.sqrt(Math.max(0, d[k])) * 1.25 + c[k] * 0.5 + (fbm(u * 5 + ox, v * 5 + oy, 3) - 0.5) * 0.05;
+    }
+    for (j = 1; j < N - 1; j++) for (i = 1; i < N - 1; i++) { k = j * N + i; var nx = (h[k - 1] - h[k + 1]) * 5.5, ny = (h[k - N] - h[k + N]) * 5.5; l[k] = (0.45 * -nx + 0.8 * -ny + 0.55) / Math.sqrt(nx * nx + ny * ny + 1); }
+    for (var pass = 0; pass < 2; pass++) { var m = l.slice(); for (k = 2 * N + 2; k < N * N - 2 * N - 2; k++) l[k] = (m[k] * 2 + m[k - 2] + m[k + 2] + m[k - 2 * N] + m[k + 2 * N] + m[k - 1] + m[k + 1] + m[k - N] + m[k + N]) / 10; } // smoke has no sharp folds
+    return { d: d, c: c, l: l };
+  });
+  function kinds(f) { // f(light, crease, thickness) gives [r, g, b, alpha 0-1]
+    return heaps.map(function (q) {
+      var c = document.createElement('canvas'), x, im, k; c.width = c.height = N; x = c.getContext('2d'); im = x.createImageData(N, N);
+      for (k = 0; k < N * N; k++) { if (q.d[k] <= 0) continue; var i = k % N, j = k / N | 0, rim = cl(Math.min(i, j, N - 1 - i, N - 1 - j) / 9), v = f(q.l[k], q.c[k], q.d[k]); im.data[k * 4] = v[0]; im.data[k * 4 + 1] = v[1]; im.data[k * 4 + 2] = v[2]; im.data[k * 4 + 3] = 255 * v[3] * rim; }
+      x.putImageData(im, 0, 0); return c;
+    });
+  }
+  function solid(d, w) { return smooth(cl(d / w)); }
+  var HEAT = [[0, 38, 20, 14], [0.22, 116, 30, 10], [0.42, 222, 84, 16], [0.62, 255, 156, 40], [0.82, 255, 220, 120], [1, 255, 247, 214]];
+  var GRAY = [[0, 25, 23, 22], [0.35, 58, 53, 49], [0.7, 112, 103, 94], [1, 168, 157, 143]], SAND = [[0, 78, 63, 47], [0.4, 128, 107, 82], [0.75, 178, 156, 124], [1, 214, 196, 164]];
+  var HOT = still ? null : kinds(function (l, c, d) { var v = ramp(HEAT, 0.34 + c * 0.5 + d * 0.42 + l * 0.1); v.push(solid(d, 0.3)); return v; });
+  var FIRE = still ? null : kinds(function (l, c, d) { var v = ramp(HEAT, 0.98 - c * 0.8 + d * 0.26 - cl(l) * 0.14), g = ramp(GRAY, cl(l) * 0.5), k = cl(c * 1.7 - 0.72) * 0.75; return [v[0] + (g[0] - v[0]) * k, v[1] + (g[1] - v[1]) * k, v[2] + (g[2] - v[2]) * k, solid(d, 0.3)]; });
+  var SMOKE = still ? null : kinds(function (l, c, d) { var v = ramp(GRAY, cl(l) * 0.6 + c * 0.22); v.push(solid(d, 0.46) * 0.92); return v; });
+  var WISP = still ? null : kinds(function (l, c, d) { var v = ramp(GRAY, 0.2 + cl(l) * 0.42 + c * 0.16); v.push(solid(d - 0.05, 0.8) * cl(c * 2 - 0.55) * 0.75); return v; });
+  var DUST = kinds(function (l, c, d) { var v = ramp(SAND, 0.06 + cl(l) * 0.62 + c * 0.22); v.push(solid(d, 0.62) * 0.9); return v; });
 
   function mist(set, i, x, y, size, turn, alpha) {
     if (alpha <= 0.004 || size <= 0) return;
-    g.save(); g.globalAlpha = cl(alpha); g.translate(x, y); g.rotate(turn); g.drawImage(set[i % 3], -size / 2, -size / 2, size, size); g.restore();
+    g.save(); g.globalAlpha = cl(alpha); g.translate(x, y); g.rotate(Math.sin(turn) * 0.45); if (i & 1) g.scale(-1, 1); g.drawImage(set[i % set.length], -size / 2, -size / 2, size, size); g.restore(); // only leaning: the light stays above
   }
 
   // ── the bomb, nose down at (0, 0) of its own sheet ──
@@ -139,22 +159,47 @@ function sidearmStrike(o) {
       }
       cracks.push(line); if (j % 2 === 0) cracks.push([grid[1][j], grid[1][(j + 1) % SP]]); if (j % 4 === 1) cracks.push([grid[2][j], grid[2][(j + 1) % SP]]); }
   })();
-  // what's under the page: scorched ground, hot near the middle
-  var ground = full && sheet(W, H, function (x) {
-    x.fillStyle = '#17130f'; x.fillRect(0, 0, W, H); var i, a, d;
-    for (i = 0; i < 260; i++) { var s = rr(30, 170) * S; x.globalAlpha = rr(0.1, 0.4); x.drawImage((i % 3 ? SMOKE : DUST)[i % 3], rr(-60, W), rr(-60, H), s, s * 0.7); }
-    x.globalAlpha = 1; x.fillStyle = 'rgba(16,12,9,.5)'; x.fillRect(0, 0, W, H);
-    var hot = x.createRadialGradient(X, Y, 0, X, Y, 330 * S); hot.addColorStop(0, 'rgba(255,150,50,.85)'); hot.addColorStop(0.22, 'rgba(206,74,20,.6)'); hot.addColorStop(0.6, 'rgba(96,28,10,.3)'); hot.addColorStop(1, 'rgba(40,12,6,0)'); x.fillStyle = hot; x.fillRect(0, 0, W, H);
-    x.lineCap = 'round';
-    for (i = 0; i < 24; i++) { a = i / 24 * 6.283 + rr(-0.1, 0.1); d = 30 * S; x.beginPath(); x.moveTo(X + Math.cos(a) * d, Y + Math.sin(a) * d); for (var k = 0; k < 6; k++) { a += rr(-0.16, 0.16); d += rr(20, 62) * S; x.lineTo(X + Math.cos(a) * d, Y + Math.sin(a) * d); } x.strokeStyle = 'rgba(255,128,40,.16)'; x.lineWidth = 6 * S; x.stroke(); x.strokeStyle = 'rgba(255,172,82,.5)'; x.lineWidth = 1.3; x.stroke(); }
-  }, 1);
+  // what's under the page: earth with a fresh crater, its rim, what was thrown out, soot; and apart from it the embers, which cool
+  var RC = 150 * S, ground = null, coals = null;
+  if (full) (function () {
+    var K = 2.5 * Math.max(1, Math.sqrt(W * H / 1.6e6)), w = Math.ceil(W / K) + 2, h = Math.ceil(H / K) + 2, z = new Float32Array(w * h), soot = new Float32Array(w * h), i, j, k, x, y, q;
+    for (j = 0; j < h; j++) for (i = 0; i < w; i++) {
+      x = (i * K - X) / RC; y = (j * K - Y) / RC / 0.66; k = j * w + i; var d = Math.sqrt(x * x + y * y), a = Math.atan2(y, x), ca = Math.cos(a), sa = Math.sin(a);
+      var edge = d * (1 + (fbm(ca * 1.7 + 20, sa * 1.7 + 20, 3) - 0.5) * 0.42), px = i * K / S, py = j * K / S / 0.8;
+      var rays = Math.pow(fbm(ca * 6 + 60, sa * 6 + d * 0.35 + 60, 3), 2) * cl(edge - 0.95) * Math.exp(-(edge - 1) * 0.75);
+      z[k] = fbm(px / 130, py / 130, 4) * 26 + fbm(px / 17 + 40, py / 17, 3) * 6 + Math.pow(noise(px / 7, py / 7), 4) * 3.5 + noise(px / 3.2, py / 3.2) * 0.8                                     // earth, clods, grit
+        + (edge < 1 ? -(1 - edge * edge) * 58 + (lobes(ca * 2.2 * edge + 9, sa * 2.2 * edge + 9, 3) * 17 + fbm(px / 26, py / 26, 3) * 9) * (1 - edge) * cl(edge * 3) : 0) + Math.exp(-Math.pow((edge - 1.07) / 0.17, 2)) * 22 + rays * 46; // the bowl, its rim, the streaks
+      soot[k] = cl(1.12 - edge * 0.5 + (fbm(ca * 3 + 5, sa * 3 + d * 0.6 + 5, 3) - 0.5) * 1.1);
+    }
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g2 = c.getContext('2d'), im = g2.createImageData(w, h);
+    for (j = 0; j < h; j++) for (i = 0; i < w; i++) {
+      k = j * w + i; var px2 = i * K / S, nx = (z[j * w + Math.min(w - 1, i + 1)] - z[j * w + Math.max(0, i - 1)]) / K * 0.62, ny = (z[Math.min(h - 1, j + 1) * w + i] - z[Math.max(0, j - 1) * w + i]) / K * 0.62;
+      var lit = cl((0.5 * nx + 0.72 * ny + 0.62) / Math.sqrt(nx * nx + ny * ny + 1)), v = ramp([[0, 22, 17, 13], [0.35, 66, 51, 38], [0.65, 117, 94, 70], [1, 176, 149, 115]], lit * 0.92 + (z[k] - 16) * 0.004 + (fbm(px2 / 60 + 80, j * K / S / 40, 4) - 0.5) * 0.34 + (noise(i / 3 + 9, j / 3) - 0.5) * 0.08), m = 1 - soot[k] * 0.72;
+      im.data[k * 4] = v[0] * m; im.data[k * 4 + 1] = v[1] * m * 0.985; im.data[k * 4 + 2] = v[2] * m * 0.97; im.data[k * 4 + 3] = 255;
+    }
+    g2.putImageData(im, 0, 0);
+    ground = sheet(W, H, function (x2) {
+      x2.imageSmoothingQuality = 'high'; x2.drawImage(c, 0, 0, w * K, h * K);
+      for (i = 0; i < 230; i++) { // stones, more of them near the rim
+        a = rr(0, 6.283); var far = RC * (0.95 + Math.pow(rnd(), 2) * 5), sx = X + Math.cos(a) * far, sy = Y + Math.sin(a) * far * 0.66, r = rr(1.2, 7.5) * S * (rnd() < 0.12 ? 1.8 : 1), sh = [], t = rr(42, 92) * (1 - 0.45 * cl(1.6 - far / RC / 2));
+        for (q = 0; q < 7; q++) sh.push([sx + Math.cos(q * 0.9) * r * rr(0.75, 1.15), sy + Math.sin(q * 0.9) * r * 0.75 * rr(0.75, 1.15)]);
+        x2.fillStyle = 'rgba(8,5,3,.55)'; x2.beginPath(); x2.ellipse(sx + r * 0.45, sy + r * 0.55, r * 1.25, r * 0.65, 0, 0, 7); x2.fill();
+        var sg = x2.createLinearGradient(sx - r * 0.6, sy - r, sx + r * 0.5, sy + r); sg.addColorStop(0, 'rgb(' + [t * 1.75 | 0, t * 1.56 | 0, t * 1.34 | 0] + ')'); sg.addColorStop(1, 'rgb(' + [t * 0.5 | 0, t * 0.42 | 0, t * 0.35 | 0] + ')'); x2.fillStyle = sg; poly(x2, sh); x2.fill();
+      }
+      var v = x2.createRadialGradient(X, Y, RC, X, Y, reach); v.addColorStop(0, 'rgba(12,8,5,0)'); v.addColorStop(1, 'rgba(12,8,5,.42)'); x2.fillStyle = v; x2.fillRect(0, 0, W, H);
+    }, 1);
+    coals = sheet(W, H, function (x2) {
+      x2.save(); x2.translate(X, Y + RC * 0.08); x2.scale(1, 0.6); var hot = x2.createRadialGradient(0, 0, 0, 0, 0, RC * 0.9); hot.addColorStop(0, 'rgba(255,120,36,.5)'); hot.addColorStop(0.5, 'rgba(214,66,16,.2)'); hot.addColorStop(1, 'rgba(160,40,8,0)'); x2.fillStyle = hot; x2.fillRect(-RC, -RC, RC * 2, RC * 2); x2.restore();
+      for (i = 0; i < 420; i++) { a = rr(0, 6.283); q = Math.pow(rnd(), 1.5) * 2.1; x = X + Math.cos(a) * q * RC; y = Y + Math.sin(a) * q * RC * 0.62; if (noise(x / 26 / S, y / 20 / S) < 0.46) continue; var e = rr(0.7, 2.5) * S * (1.25 - q * 0.35); x2.fillStyle = 'rgba(255,92,20,.16)'; x2.beginPath(); x2.arc(x, y, e * 3.4, 0, 7); x2.fill(); x2.fillStyle = q < 0.8 ? '#ffc26a' : '#f58232'; x2.beginPath(); x2.ellipse(x, y, e, e * 0.7, a, 0, 7); x2.fill(); }
+    }, 1);
+  })();
 
   // ── what flies: made once, moved by the time alone ──
   var clouds = [], chunks = [], sparks = [], i, a, v;
   if (full) {
-    for (i = 0; i < 46; i++) { a = i / 46 * 6.283 + rr(-0.1, 0.1); v = rr(420, 1150) * S; clouds.push({ base: 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.42, up: rr(4, 26) * S, s: rr(90, 210) * S, turn: rr(0, 6.283), w: rr(-0.5, 0.5), life: rr(1.5, 3), a: rr(0.35, 0.75), k: 2.6, at: rr(0, 0.06) }); }
-    for (i = 0; i < 70; i++) { a = rr(0, 6.283); v = Math.sqrt(rnd()) * 560 * S; clouds.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 190 * S, up: rr(40, 120) * S, s: rr(120, 260) * S, turn: rr(0, 6.283), w: rr(-0.7, 0.7), life: rr(1.9, 3.6), hot: rr(0.35, 1.05), a: rr(0.75, 1), k: 3.1, at: rr(0, 0.09) }); }
-    for (i = 0; i < 26; i++) clouds.push({ vx: rr(-60, 60) * S, vy: -rr(120, 1050) * S, up: rr(60, 120) * S, s: rr(110, 230) * S, turn: rr(0, 6.283), w: rr(-0.6, 0.6), life: rr(2.2, 3.7), hot: rr(0.2, 0.7), a: rr(0.7, 1), k: 2.2, at: rr(0.02, 0.2) });
+    for (i = 0; i < 54; i++) { a = i / 54 * 6.283 + rr(-0.1, 0.1); v = rr(300, 1250) * S; clouds.push({ base: 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.4, up: rr(6, 34) * S, s: rr(110, 230) * S, turn: rr(0, 6.283), w: rr(-0.3, 0.3), life: rr(1.3, 2.8), a: rr(0.3, 0.7), k: 2.6, at: rr(0, 0.06) }); }
+    for (i = 0; i < 74; i++) { a = rr(0, 6.283); v = Math.sqrt(rnd()) * 600 * S; clouds.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.72 - 210 * S, up: rr(50, 150) * S, s: rr(95, 235) * S, turn: rr(0, 6.283), w: rr(-0.4, 0.4), life: rr(1.5, 3.2), hot: rr(0.35, 1.15), a: rr(0.7, 1), k: 3.1, at: rr(0, 0.09), wind: rr(4, 26) * S }); }
+    for (i = 0; i < 38; i++) { v = Math.pow(rnd(), 0.8); clouds.push({ vx: rr(-90, 90) * S * (0.4 + v), vy: -(110 + 1050 * v) * S, up: rr(70, 150) * S, s: rr(90, 190) * S * (0.7 + v * 0.7), turn: rr(0, 6.283), w: rr(-0.4, 0.4), life: rr(1.8, 3.3), hot: rr(0.2, 0.8), a: rr(0.65, 0.95), k: 2.2, at: rr(0.02, 0.3), wind: rr(8, 40) * S }); }
     for (i = 0; i < 64; i++) { a = rr(-3.0, -0.14); v = rr(420, 1500) * S; chunks.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: rr(3, 13) * S, w: rr(-14, 14), life: rr(0.9, 2), lit: rnd() < 0.35, p: [0, 1, 2, 3, 4].map(function (n) { var q = n / 5 * 6.283, d = rr(0.55, 1.15); return [Math.cos(q) * d, Math.sin(q) * d * 0.8]; }) }); }
     for (i = 0; i < 90; i++) { a = rr(0, 6.283); v = rr(100, 900) * S; sparks.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220 * S, up: rr(20, 90) * S, life: rr(0.7, 3), s: rr(0.8, 2.3), ph: rr(0, 6) }); }
   } else for (i = 0; i < 34; i++) { a = i / 34 * 6.283; v = rr(60, 260) * S; clouds.push({ base: 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.4 - 26 * S, up: rr(10, 34) * S, s: rr(90, 190) * S, turn: rr(0, 6.283), w: rr(-0.15, 0.15), life: rr(1.3, 2.2), a: rr(0.3, 0.6), k: 2.4, at: 0 }); }
@@ -206,6 +251,7 @@ function sidearmStrike(o) {
     var sx = Math.sin(t * 71) * amp, sy = Math.sin(t * 87 + 1) * amp;
     if (b < 0) { g.save(); g.fillStyle = '#17130f'; if (amp > 0.3) g.fillRect(0, 0, W, H); else { sx = sy = 0; } g.drawImage(img, sx, sy, W, H); g.restore(); return; }
     g.drawImage(ground, 0, 0, W, H);
+    g.save(); g.globalAlpha = Math.exp(-b * 0.55) * (0.9 + 0.1 * Math.sin(t * 9)); g.drawImage(coals, 0, 0, W, H); g.restore();
     g.save(); g.translate(sx, sy);
     var whole = [], i;
     shards.forEach(function (s) {
@@ -235,10 +281,12 @@ function sidearmStrike(o) {
     for (i = 0; i < clouds.length; i++) {
       c = clouds[i]; q = b - c.at; if (q <= 0 || q > c.life + 1.4) continue;
       mv = (1 - Math.exp(-q * c.k)) / c.k; e = c.s * (0.35 + 1.15 * out(cl(q / 1.3)) + q * 0.13);
-      var x = X + c.vx * mv, y = Y - (c.base ? 0 : 34 * S) + c.vy * mv - c.up * q, al = c.a * cl(q / 0.05) * (1 - smooth(cl((q - c.life * 0.35) / (c.life * 0.75)))) * clear;
+      var x = X + c.vx * mv + (c.wind || 0) * q * q, y = Y - (c.base ? 0 : 34 * S) + c.vy * mv - c.up * q, al = c.a * cl(q / 0.05) * (1 - smooth(cl((q - c.life * 0.35) / (c.life * 0.75)))) * clear;
       if (c.base) { mist(DUST, i, x, y, e, c.turn + c.w * q, al); continue; }
       var hot = cl(1 - q / (c.hot * 0.5)), fire = cl(1.25 - q / c.hot);
-      if (fire < 1) mist(SMOKE, i, x, y, e, c.turn + c.w * q, al);
+      var thin = smooth(cl((q - c.life * 0.3) / (c.life * 0.55))); // thick smoke tears into thin as it ages
+      if (fire < 1 && thin < 1) mist(SMOKE, i, x, y, e, c.turn + c.w * q, al * (1 - thin));
+      if (fire < 1 && thin > 0) mist(WISP, i, x, y, e * 1.12, c.turn + c.w * q, al * thin);
       if (fire > 0 && hot < 1) mist(FIRE, i, x, y, e, c.turn + c.w * q, al * fire);
       if (hot > 0) mist(HOT, i, x, y, e, c.turn + c.w * q, al * hot);
     }

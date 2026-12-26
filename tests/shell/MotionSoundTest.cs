@@ -37,7 +37,7 @@ class MotionSoundTest {
     Check("hand-edited island animations are reset", (string)G("islandAnim") == "morph" && (string)G("islandAnimTimer") == "lock" && (string)G("islandAnimDownload") == "crt", G("islandAnim") + " " + G("islandAnimTimer"));
     // ── sounds ──
     var snd = asm.GetType("Sidearm.Sounds");
-    var make = snd.GetMethod("Make", BF); var wav = snd.GetMethod("Wav", BF);
+    var make = snd.GetMethod("Make", BF); var wav = snd.GetMethod("Wav", new[] { typeof(short[]) });
     asm.GetType("Sidearm.Program").GetField("UiDir", BF).SetValue(null, Environment.GetEnvironmentVariable("SIDEARM_UI"));
     var names = (string[])snd.GetField("Names", BF).GetValue(null);
     Func<string, int, short[]> M = (n, v) => (short[])make.Invoke(null, new object[] { n, v });
@@ -68,16 +68,20 @@ class MotionSoundTest {
     }
     Check("a recording that isn't there: null, no crash", snd.GetMethod("Recorded", BF).Invoke(null, new object[] { "nothing", 1.0 }) == null);
     Check("letter: louder than the old note, under the timer", Peak(M("letter", 60)) > Peak(M("note", 60)) && Peak(M("letter", 60)) < timer, Peak(M("letter", 60)));
-    // ── the secret on the arrow keys: long tracks, never harsh, as long as the picture, and not for the pages to ask for ──
+    // ── the secret on the arrow keys: recordings from ui\sounds, never harsh, and not for the pages to ask for ──
+    asm.GetType("Sidearm.Program").GetField("UiDir", BF).SetValue(null, Environment.GetEnvironmentVariable("SIDEARM_UI"));
+    var rec = snd.GetMethod("Track", BF);
+    Func<string, int, byte[]> F = (n, v) => (byte[])rec.Invoke(null, new object[] { n, v });
+    Func<byte[], double> Top = w => { int m = 0; for (int i = 100; i + 1 < w.Length; i += 2) m = Math.Max(m, Math.Abs((int)BitConverter.ToInt16(w, i))); return m / 32768.0; };
     foreach (var n in new[] { "strike-full", "strike-calm", "strike-off" }) {
-      var a = M(n, 60); int p = Peak(a);
-      Check(n + ": heavier than the timer at most by half", p > 0.1 * 32767 && p < 0.36 * 32767, p / 32767.0);
-      Check(n + ": silent at 0, never cut off at 100", Peak(M(n, 0)) == 0 && Peak(M(n, 100)) < 0.91 * 32767, Peak(M(n, 100)));
-      Check(n + ": ends quietly", a.Skip(a.Length - 60).Max(x => Math.Abs((int)x)) < 200);
+      var a = F(n, 60); Check(n + ": is there", a != null && a.Length > 50000); if (a == null) continue;
+      Check(n + ": heavier than the timer at most by half", Top(a) > 0.1 && Top(a) < 0.36, Top(a));
+      Check(n + ": silent at 0, never cut off at 100", Top(F(n, 0)) == 0 && Top(F(n, 100)) < 0.92, Top(F(n, 100)));
+      Check(n + ": a clean WAV at its own rate", BitConverter.ToInt32(a, 24) == 32000 && BitConverter.ToInt32(a, 40) == a.Length - 44);
       Check(n + ": not in the list", Array.IndexOf(names, n) < 0);
     }
-    Check("strike-full lasts as long as the picture", Math.Abs(M("strike-full", 60).Length / 22050.0 - 7.3) < 0.05);
-    if (Environment.GetEnvironmentVariable("SOUNDS") != null) foreach (var n in new[] { "codeKey", "codeDone", "strike-full", "strike-calm", "strike-off" })
+    Check("a sound that isn't there is no sound", F("nothing", 60) == null);
+    if (Environment.GetEnvironmentVariable("SOUNDS") != null) foreach (var n in new[] { "codeKey", "codeDone" })
       System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("SOUNDS"), n + ".wav"), (byte[])wav.Invoke(null, new object[] { M(n, 60) }));
     Console.WriteLine(fails == 0 ? "motion and sounds: all passed" : fails + " FAILED");
     Environment.Exit(fails == 0 ? 0 : 1);
