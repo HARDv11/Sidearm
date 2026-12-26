@@ -274,7 +274,7 @@
         if (far || cp > q.length) cp = cf = Math.max(0, at);
         place();
       } else items = q;
-      if (at >= 0 && at !== Math.round(cf) && Date.now() > (P.wait || 0)) { cf = at; go1(); }
+      if (at >= 0 && at !== Math.round(cf) && !(at0 && at0.on) && Date.now() > (P.wait || 0)) { cf = at; go1(); } // not out of a hand that holds it
       if (at === Math.round(cf)) P.wait = 0;
     }
 
