@@ -8,6 +8,7 @@ const inject = m => fs.readFileSync(path.join(UI, 'inject.js'), 'utf8').replace(
 const HTML = `<!doctype html><meta charset="utf-8"><body style="margin:0;font:18px/1.6 Georgia;background:#f4f2ec"><h1>Сторінка</h1><input id="i"><div id="e" contenteditable>тут</div><x-f></x-f><canvas id="g" tabindex="0" width="60" height="40"></canvas><button id="b" style="position:fixed;left:500px;top:400px;width:200px;height:90px">Натисни</button><div style="height:4000px;background:repeating-linear-gradient(#f4f2ec 0 90px,#cfe0ea 90px 180px)"></div>
 <script>window.hits=0;b.onclick=()=>hits++;window.moves=0;g.addEventListener('keydown',e=>{if(/^Arrow/.test(e.key)){e.preventDefault();moves++}});customElements.define('x-f',class extends HTMLElement{connectedCallback(){this.attachShadow({mode:'open'}).innerHTML='<input>'}});</script>`;
 const CODE = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowDown'];
+const STILL = { caret: 'initial' }; // otherwise Playwright hides the caret by writing style="" on every field of the page
 let good = 0; const bad = []; const ok = (c, what) => { if (c) good++; else bad.push(what); };
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--headless=new'] });
@@ -37,7 +38,7 @@ let good = 0; const bad = []; const ok = (c, what) => { if (c) good++; else bad.
 
   // the way MainForm.Strike.cs does it
   async function strike(p, motion) {
-    const c = await p.context().newCDPSession(p), image = motion === 'full' ? (await p.screenshot({ type: 'jpeg' })).toString('base64') : null;
+    const c = await p.context().newCDPSession(p), image = motion === 'full' ? (await p.screenshot({ type: 'jpeg', ...STILL })).toString('base64') : null;
     const frame = (await c.send('Page.getFrameTree')).frameTree.frame.id, id = (await c.send('Page.createIsolatedWorld', { frameId: frame, worldName: 'sidearm-strike' })).executionContextId;
     const run = async e => { const r = await c.send('Runtime.evaluate', { expression: e, contextId: id, returnByValue: true }); if (r.exceptionDetails) bad.push(motion + ': ' + JSON.stringify(r.exceptionDetails).slice(0, 300)); return r.result.value; };
     await run(fs.readFileSync(path.join(UI, 'strike.js'), 'utf8') + '\nvar strikeNow = sidearmStrike(' + JSON.stringify({ x: 560, y: 470, motion, image, label: '500 кг', unit: 'с', comma: true }) + '); 0');
@@ -45,13 +46,13 @@ let good = 0; const bad = []; const ok = (c, what) => { if (c) good++; else bad.
   }
   const same = p => p.evaluate(() => document.documentElement.outerHTML + scrollY + document.activeElement.tagName);
   await Promise.all(['full', 'calm', 'off'].map(async motion => {
-    const p = await open(motion), before = await same(p), shot = await p.screenshot(); await strike(p, motion);
+    const p = await open(motion), before = await same(p), shot = await p.screenshot(STILL); await strike(p, motion);
     ok(await p.evaluate(() => typeof sidearmStrike + typeof strikeNow) === 'undefinedundefined', motion + ': nothing of it is on the page');
     ok(await p.evaluate(() => document.querySelector('sidearm-strike').shadowRoot) === null, motion + ': nor can the page look in');
-    if (motion !== 'full') { await p.waitForTimeout(motion === 'off' ? 600 : 2350); await p.screenshot({ path: path.join(OUT, 'strike-' + motion + '.png') }); }
+    if (motion !== 'full') { await p.waitForTimeout(motion === 'off' ? 600 : 2350); await p.screenshot({ path: path.join(OUT, 'strike-' + motion + '.png'), ...STILL }); }
     await p.waitForSelector('sidearm-strike', { state: 'detached', timeout: 12000 });
-    const after = await same(p); ok(after === before, motion + ': the page is as it was, got ' + after.slice(-200));
-    ok(shot.equals(await p.screenshot()), motion + ': to the pixel');
+    const after = await same(p); ok(after === before, motion + ': the page is as it was');
+    ok(shot.equals(await p.screenshot(STILL)), motion + ': to the pixel');
   }));
   const q = await open('full'); let run = await strike(q, 'full');
   await q.waitForTimeout(900); await q.mouse.click(600, 440); ok(await q.evaluate(() => hits) === 1 && await q.locator('sidearm-strike').count() === 1, 'a click goes through, and the beacon stays');
