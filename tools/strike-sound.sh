@@ -7,11 +7,12 @@
 set -e
 IN=$1; OUT="$(cd "$(dirname "$0")/.." && pwd)/ui/sounds"
 F="aresample=48000,aformat=channel_layouts=mono"
+# Every mix ends a little muted (treble, lowpass): soft rather than sharp.
 # at <ms> <gain>: puts a piece in its place
 at() { echo "volume=$2,adelay=$1"; }
 mix() { # name, seconds, inputs…; reads the graph from stdin
   local name=$1 len=$2; shift 2; local args=(); for i in "$@"; do args+=(-i "$IN/$i.mp3"); done
-  ffmpeg -nostdin -y -loglevel error "${args[@]}" -filter_complex "anullsrc=r=48000:cl=mono:d=$len[z];$(cat <&3);[m]apad,atrim=0:$len,afade=t=out:st=$(python3 -c "print($len-.35)"):d=0.35,alimiter=level=0:limit=0.89:attack=2:release=60,aresample=32000[o]" -map "[o]" -map_metadata -1 -fflags +bitexact -flags:a +bitexact -c:a pcm_s16le "$OUT/$name.wav"
+  ffmpeg -nostdin -y -loglevel error "${args[@]}" -filter_complex "anullsrc=r=48000:cl=mono:d=$len[z];$(cat <&3);[m]treble=g=-7:f=2600,lowpass=7000,apad,atrim=0:$len,afade=t=out:st=$(python3 -c "print($len-.35)"):d=0.35,alimiter=level=0:limit=0.89:attack=2:release=60,aresample=32000[o]" -map "[o]" -map_metadata -1 -fflags +bitexact -flags:a +bitexact -c:a pcm_s16le "$OUT/$name.wav"
 }
 # full: the beacon lands 0.55, the plane is over the page about 2.1, the bomb sticks 2.62, the blast 3.4, the page gathers 5.7-7.1
 mix strike-full 7.3 489427 189446 640204 263620 187767 587886 550342 179341 462162 3<<G
@@ -19,10 +20,10 @@ mix strike-full 7.3 489427 189446 640204 263620 187767 587886 550342 179341 4621
 [1]$F,atrim=2.2:6.4,asetpts=N/SR/TB,afade=t=in:d=1.0:curve=qsin,afade=t=out:st=1.15:d=0.95:curve=qsin,highpass=90,$(at 1100 0.2)[plane];
 [2]$F,atrim=0.165:0.75,asetpts=N/SR/TB,$(at 2610 0.3)[thud];
 [3]$F,atrim=1.58:2.7,asetpts=N/SR/TB,highpass=180,afade=t=out:st=0.4:d=0.6,$(at 2615 0.34)[steel];
-[4]$F,atrim=6.35:11.4,asetpts=N/SR/TB,bass=g=5:f=70,$(at 3385 1.15)[blast];
+[4]$F,atrim=6.35:11.4,asetpts=N/SR/TB,asetrate=44200,aresample=48000,bass=g=4:f=70,$(at 3385 0.95)[blast];
 [5]$F,atrim=0:3.8,asetpts=N/SR/TB,lowpass=2600,afade=t=out:st=0.7:d=2.8:curve=exp,$(at 3400 0.5)[body];
 [6]$F,atrim=25.0:27.2,asetpts=N/SR/TB,highpass=120,afade=t=in:d=0.3,$(at 3950 0.55)[stones];
-[7]$F,atrim=4.6:8.0,asetpts=N/SR/TB,highpass=300,afade=t=in:d=0.4,afade=t=out:st=1.8:d=1,$(at 4200 0.8)[gravel];
+[7]$F,atrim=4.6:8.0,asetpts=N/SR/TB,highpass=300,afade=t=in:d=0.4,afade=t=out:st=1.8:d=1,$(at 4200 0.62)[gravel];
 [8]$F,atrim=0.85:2.75,asetpts=N/SR/TB,areverse,atempo=1.3,highpass=350,lowpass=6500,afade=t=in:d=0.8,$(at 5700 0.16)[gather];
 [z][beacon][plane][thud][steel][blast][body][stones][gravel][gather]amix=inputs=10:normalize=0[m]
 G
