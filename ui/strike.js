@@ -9,7 +9,7 @@ var sidearmStrikeTimes = { // seconds; src/Sounds.Strike.cs has the same ones (t
   off: { land: 0, jet: 9, drop: 0, stick: 0, boom: 9, mend: 9, end: 2.4 }
 };
 
-/** o: { x, y (where), motion: full|calm|off, image (a JPEG in base64, or anything drawImage takes), label, unit (seconds), ground: rock|crust|bands, onEnd }.
+/** o: { x, y (where), motion: full|calm|off, image (a JPEG in base64, or anything drawImage takes), label, unit (seconds), onEnd }.
     Returns { stop(), draw(t), host }. Only one at a time. */
 function sidearmStrike(o) {
   'use strict';
@@ -180,37 +180,6 @@ function sidearmStrike(o) {
   }
   if (full) (function () {
     var i, j, k, x, y, a, q;
-    function shade(x2, f, tones, dim) { // one flat facet: [x, y, height] three times
-      var ux = f[1][0] - f[0][0], uy = f[1][1] - f[0][1], uz = f[1][2] - f[0][2], vx = f[2][0] - f[0][0], vy = f[2][1] - f[0][1], vz = f[2][2] - f[0][2];
-      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, n = (Math.hypot(nx, ny, nz) || 1) * (nz < 0 ? -1 : 1);
-      var c = ramp(tones, Math.round(cl((-0.5 * nx - 0.62 * ny) / n * 0.95 + 0.42) * 6) / 6); x2.fillStyle = x2.strokeStyle = 'rgb(' + c.map(function (v) { return v * dim | 0; }) + ')'; poly(x2, f); x2.fill(); x2.stroke();
-    }
-    var ROCK = [[0, 30, 20, 25], [0.35, 56, 39, 39], [0.6, 88, 62, 52], [0.8, 128, 90, 66], [1, 176, 126, 84]];
-    function rock(x2) { // facets in rings around the blast, thrown outwards
-      var R = [0], n = 22, net, t; for (t = 0.24; R[R.length - 1] * RC < reach * 1.25; t = t < 1.2 ? t + 0.24 : t * 1.2) R.push(t);
-      net = R.map(function (e, j) { var ring = []; for (var i = 0; i < n; i++) { var a = (i + (j & 1) * 0.5 + rr(-0.24, 0.24)) / n * 6.283, d = e * rr(0.93, 1.07), hi = d < 1.1 ? (d * d - 0.4) * 46 : 34 * Math.exp(-(d - 1.1) * 1.3); ring.push([X + Math.cos(a) * d * RC, Y + Math.sin(a) * d * RC * 0.68, (hi + rr(0, 13 + 9 * Math.min(3, d))) * S]); } return ring; });
-      x2.fillStyle = '#38272a'; x2.fillRect(0, 0, W, H); x2.lineJoin = 'round'; x2.lineWidth = 0.8;
-      for (var j = 0; j < net.length - 1; j++) for (var i = 0; i < n; i++) { var m = (i + 1) % n, A = net[j][i], B = net[j][m], C = net[j + 1][i], D = net[j + 1][m], dim = 0.62 + 0.38 * cl(R[j] / 1.3); (j & 1 ? [[A, B, D], [A, D, C]] : [[A, B, C], [B, D, C]]).forEach(function (f) { shade(x2, f, ROCK, dim); }); }
-    }
-    function crust(x2) { // slabs of cooled lava, still hot in the cracks near the blast
-      x2.fillStyle = '#120c0d'; x2.fillRect(0, 0, W, H);
-      x2.save(); x2.translate(X, Y); x2.scale(1, 0.72); var m = x2.createRadialGradient(0, 0, RC * 0.3, 0, 0, RC * 3.4); m.addColorStop(0, '#ffb63a'); m.addColorStop(0.3, '#ec6a16'); m.addColorStop(0.65, 'rgba(150,40,12,.8)'); m.addColorStop(1, 'rgba(60,16,8,0)'); x2.fillStyle = m; x2.fillRect(-W * 2, -H * 3, W * 4, H * 6); x2.restore();
-      var G = 74 * S, V = 0.76, cols = Math.ceil(W / G) + 4, rows = Math.ceil(H / G / V) + 4, at = [], i, j;
-      for (j = 0; j < rows; j++) for (i = 0; i < cols; i++) at.push([(i - 1.5 + (j & 1) * 0.5 + rr(-0.36, 0.36)) * G, (j - 1.5 + rr(-0.36, 0.36)) * G]);
-      at.forEach(function (c, k) {
-        var cell = [[c[0] - G * 2, c[1] - G * 2], [c[0] + G * 2, c[1] - G * 2], [c[0] + G * 2, c[1] + G * 2], [c[0] - G * 2, c[1] + G * 2]], ci = k % cols, cj = k / cols | 0;
-        for (var b = Math.max(0, cj - 2); b <= Math.min(rows - 1, cj + 2); b++) for (var a = Math.max(0, ci - 2); a <= Math.min(cols - 1, ci + 2); a++) { // cut halfway to every neighbor
-          var o2 = at[b * cols + a]; if (o2 === c) continue; var dx = o2[0] - c[0], dy = o2[1] - c[1], lim = (o2[0] * o2[0] + o2[1] * o2[1] - c[0] * c[0] - c[1] * c[1]) / 2 - 2.6 * S * Math.hypot(dx, dy), next = [];
-          cell.forEach(function (p, i) { var q = cell[(i + 1) % cell.length], u = p[0] * dx + p[1] * dy - lim, v = q[0] * dx + q[1] * dy - lim; if (u <= 0) next.push(p); if (u < 0 !== v < 0) { var f = u / (u - v); next.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]); } }); cell = next;
-        }
-        if (cell.length < 3) return; var y0 = c[1] * V, e = Math.hypot(c[0] - X, (y0 - Y) / 0.7) / RC; if (e < 0.36) return; // nothing left right under it
-        var far = cl((e - 0.3) / 2.4), v = Math.round((rnd() * 0.5 + 0.5 * noise(c[0] / G / 2, c[1] / G / 2)) * 4) / 4, lift = 5 * S, k2 = 0.9 + 0.1 * far, tone = ramp([[0, 47, 33, 35], [0.5, 68, 49, 46], [1, 96, 70, 60]], v), warm = Math.pow(1 - far, 2) * 46;
-        cell = cell.map(function (p) { return [c[0] + (p[0] - c[0]) * k2, (c[1] + (p[1] - c[1]) * k2) * V]; });
-        x2.fillStyle = 'rgb(' + [tone[0] * 0.42 + warm | 0, tone[1] * 0.4 + warm * 0.3 | 0, tone[2] * 0.42 | 0] + ')'; poly(x2, cell); x2.fill();
-        var up = cell.map(function (p) { return [p[0], p[1] - lift]; }); x2.fillStyle = 'rgb(' + [tone[0] + warm | 0, tone[1] + warm * 0.45 | 0, tone[2] + warm * 0.1 | 0] + ')'; poly(x2, up); x2.fill();
-        x2.fillStyle = 'rgba(255,214,170,.1)'; poly(x2, up.map(function (p) { return [c[0] + (p[0] - c[0]) * 0.72 - 3 * S, y0 - lift + (p[1] - y0 + lift) * 0.72 - 2.500 * S]; })); x2.fill();
-      });
-    }
     function bands(x2) { // like the contour lines of a map: step by step down to the blast
       var tones = ['#5b4038', '#4f3732', '#432e2c', '#382627', '#2d1f22', '#23181c', '#190f13'], sizes = [5.2, 3.7, 2.65, 1.9, 1.32, 0.88, 0.5];
       function ring(e, dy, seedling) { x2.beginPath(); for (var i = 0; i <= 120; i++) { var a = i / 120 * 6.283, d = e * RC * (1 + (fbm(Math.cos(a) * 1.8 + 30 + seedling * 0.33, Math.sin(a) * 1.8 + 30, 3) - 0.5) * 0.85); x2.lineTo(X + Math.cos(a) * d, Y + dy + Math.sin(a) * d * 0.68); } x2.closePath(); }
@@ -218,7 +187,7 @@ function sidearmStrike(o) {
       sizes.forEach(function (e, j) { ring(e, 0, j); x2.fillStyle = '#120a0d'; x2.fill(); ring(e, 5 * S, j); x2.save(); x2.clip(); ring(e, 0, j); x2.restore(); x2.fillStyle = tones[j]; x2.fill(); x2.lineWidth = 1.4 * S; x2.strokeStyle = 'rgba(255,190,130,' + (0.1 + j * 0.035) + ')'; ring(e, 5 * S, j); x2.stroke(); });
     }
     ground = sheet(W, H, function (x2) {
-      ({ crust: crust, bands: bands }[o.ground] || rock)(x2);
+      bands(x2);
       for (i = 0; i < 46; i++) { // stones, each with a light side and a dark one
         a = rr(0, 6.283); var far = RC * (1.05 + Math.pow(rnd(), 1.5) * 4), sx = X + Math.cos(a) * far, sy = Y + Math.sin(a) * far * 0.66, z = rr(4, 12) * S * (rnd() < 0.15 ? 1.6 : 1), top = [sx + rr(-0.25, 0.1) * z, sy - z * 0.25], sh = [];
         for (q = 0; q < 6; q++) sh.push([sx + Math.cos(q * 1.047) * z * rr(0.8, 1.15), sy + Math.sin(q * 1.047) * z * 0.72 * rr(0.8, 1.15)]);
