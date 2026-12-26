@@ -18,23 +18,21 @@ namespace Sidearm
             string path = Path.Combine(Program.UiDir, "sounds", name + ".wav");
             if (!File.Exists(path)) return null;
             byte[] w = File.ReadAllBytes(path);
-            int at = 12, data = -1, size = 0;
+            int at = 12, data = -1, size = 0, rate = 0;
             while (at + 8 <= w.Length) // the parts of a WAV, up to the samples
             {
                 int len = BitConverter.ToInt32(w, at + 4);
                 if (len < 0) return null;
                 if (w[at] == 'f' && w[at + 1] == 'm' && (at + 24 > w.Length || BitConverter.ToInt16(w, at + 8) != 1 || BitConverter.ToInt16(w, at + 22) != 16)) return null; // plain 16-bit only
+                if (w[at] == 'f' && w[at + 1] == 'm') rate = BitConverter.ToInt32(w, at + 12);
                 if (w[at] == 'd' && w[at + 1] == 'a') { data = at + 8; size = Math.Min(len, w.Length - data); break; }
                 at += 8 + len + (len & 1);
             }
-            if (data < 0) return null;
+            if (data < 0 || rate <= 0) return null;
             double k = Math.Min(1, StrikePeak * Gain(volume));
-            for (int i = data; i + 1 < data + size; i += 2)
-            {
-                short v = (short)(BitConverter.ToInt16(w, i) * k);
-                w[i] = (byte)v; w[i + 1] = (byte)(v >> 8);
-            }
-            return w;
+            var samples = new short[size / 2]; // only the sound goes on: programs leave notes of their own in such files
+            for (int i = 0; i < samples.Length; i++) samples[i] = (short)(BitConverter.ToInt16(w, data + i * 2) * k);
+            return Wav(samples, rate);
         }
     }
 }

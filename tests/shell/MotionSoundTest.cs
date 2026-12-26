@@ -35,7 +35,7 @@ class MotionSoundTest {
     Check("hand-edited island animations are reset", (string)G("islandAnim") == "morph" && (string)G("islandAnimTimer") == "lock" && (string)G("islandAnimDownload") == "crt", G("islandAnim") + " " + G("islandAnimTimer"));
     // ── sounds ──
     var snd = asm.GetType("Sidearm.Sounds");
-    var make = snd.GetMethod("Make", BF); var wav = snd.GetMethod("Wav", BF);
+    var make = snd.GetMethod("Make", BF); var wav = snd.GetMethod("Wav", new[] { typeof(short[]) });
     var names = (string[])snd.GetField("Names", BF).GetValue(null);
     Func<string, int, short[]> M = (n, v) => (short[])make.Invoke(null, new object[] { n, v });
     Func<short[], int> Peak = a => a.Max(x => Math.Abs((int)x));
@@ -62,6 +62,7 @@ class MotionSoundTest {
       var a = F(n, 60); Check(n + ": is there", a != null && a.Length > 50000); if (a == null) continue;
       Check(n + ": heavier than the timer at most by half", Top(a) > 0.1 && Top(a) < 0.36, Top(a));
       Check(n + ": silent at 0, never cut off at 100", Top(F(n, 0)) == 0 && Top(F(n, 100)) < 0.92, Top(F(n, 100)));
+      Check(n + ": a clean WAV at its own rate", BitConverter.ToInt32(a, 24) == 32000 && BitConverter.ToInt32(a, 40) == a.Length - 44);
       Check(n + ": not in the list", Array.IndexOf(names, n) < 0);
     }
     Check("a sound that isn't there is no sound", F("nothing", 60) == null);

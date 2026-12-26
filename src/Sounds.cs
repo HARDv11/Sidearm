@@ -232,7 +232,8 @@ namespace Sidearm
         }
 
         /// <summary>16-bit mono PCM in a WAV header.</summary>
-        public static byte[] Wav(short[] samples)
+        public static byte[] Wav(short[] samples) { return Wav(samples, Rate); }
+        static byte[] Wav(short[] samples, int rate)
         {
             using (var ms = new MemoryStream())
             using (var w = new BinaryWriter(ms))
@@ -240,7 +241,7 @@ namespace Sidearm
                 int data = samples.Length * 2;
                 w.Write(new[] { 'R', 'I', 'F', 'F' }); w.Write(36 + data);
                 w.Write(new[] { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' }); w.Write(16);
-                w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate * 2); w.Write((short)2); w.Write((short)16);
+                w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
                 w.Write(new[] { 'd', 'a', 't', 'a' }); w.Write(data);
                 foreach (var s in samples) w.Write(s);
                 w.Flush();
