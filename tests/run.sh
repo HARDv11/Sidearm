@@ -54,7 +54,7 @@ mono MessagesTest.exe | tail -1
 echo "== background music, media keys, prefixes (0.9.8)"
 mono Next098Test.exe | tail -1
 echo "== motion setting and sounds (1.0)"
-mono MotionSoundTest.exe | tail -3
+SIDEARM_UI="$ROOT/ui" mono MotionSoundTest.exe | tail -3
 echo "== now playing (1.0)"
 mono NowPlayingTest.exe | tail -3
 echo "== the start page's layout file (1.0)"
