@@ -340,7 +340,7 @@
 
   function setPlaceholder() {
     var keys = Object.keys(state.cfg.bangs || {}).slice(0, 8).join(' · ');
-    el.input.placeholder = 'Search ' + engineName() + (keys ? ', or ' + keys + ' …' : '');
+    el.input.placeholder = state.site ? 'type your search' : 'Search ' + engineName() + (keys ? ', or ' + keys + ' …' : '');
   }
 
   // ───────────── what the bar shows for a page (0.8.1) ─────────────
@@ -376,7 +376,23 @@
     try { return decodeURI(url); } catch (e) { return url; }
   }
 
+  // 1.0: Tab search. A site picked with Tab stands as a chip before the text, and all you type is the search there
+  function ask(text) { return state.site ? Q.onSite(text, state.site) : Q.resolve(text, state.cfg); }
+  function pickSite(site, query) {
+    state.siteFrom = el.input.value; state.site = site; state.friendSel = 0; setPlaceholder();
+    el.input.value = query || ''; el.input.focus(); update(true);
+  }
+  function dropSite() {
+    el.badge.hidden = el.inline.hidden = true; // update() shows them again if they belong to what's in the bar
+    if (state.site) { state.site = null; setPlaceholder(); }
+  }
+  /** The sites Tab would take now: while a plain word or address is being typed. */
+  function tabSites(text, r) {
+    return state.site || (text === state.focusValue && text) || (r.kind !== 'search' && r.kind !== 'url') ? [] : Q.siteMatches(text, state.cfg);
+  }
+
   function focusBar(selectAll) {
+    dropSite();
     var t = activeTab();
     var url = t && t.url ? t.url : '';
     state.search = searchOf(url);
@@ -392,12 +408,16 @@
 
   function update(open) {
     var text = el.input.value;
-    var r = Q.resolve(text, state.cfg);
+    var r = ask(text), tab = tabSites(text, r)[0];
     // badge for bangs, inline answer for sums
-    if (r.kind === 'bang') { el.badge.textContent = r.key; el.badge.title = r.name; el.badge.hidden = false; }
+    el.badge.classList.toggle('site', !!state.site);
+    el.inline.classList.remove('tabhint');
+    if (state.site) { setText(el.badge, state.site.name); el.badge.title = 'Backspace: search everywhere again'; el.badge.hidden = false; }
+    else if (r.kind === 'bang') { el.badge.textContent = r.key; el.badge.title = r.name; el.badge.hidden = false; }
     else el.badge.hidden = true;
     if (r.kind === 'calc' || r.kind === 'units' || r.kind === 'money') { el.inline.textContent = '= ' + (r.display || r.copy); el.inline.hidden = false; }
     else if (r.kind === 'timer' && !r.cancel) { el.inline.textContent = '\u23F1 ' + r.display; el.inline.hidden = false; }
+    else if (tab && !Q.bareBang(text, state.cfg.bangs)) { el.inline.textContent = ''; el.inline.appendChild(kbd('Tab')); el.inline.appendChild(document.createTextNode(' ' + tab.name)); el.inline.classList.add('tabhint'); el.inline.hidden = false; }
     else el.inline.hidden = true;
     buildItems(text, r);
     if (open) openPalette(); else if (state.open) renderPalette();
@@ -406,10 +426,12 @@
   function buildItems(text, r) {
     var items = [];
     var trimmed = text.trim();
-    var unchanged = text === state.focusValue && text !== '';
-    var bare = !unchanged ? Q.bareBang(text, state.cfg.bangs) : null;
-    var orders = lookNow() === 'cmd' && !unchanged ? SK.commands(trimmed, true) : null; // ":" and a command
+    var unchanged = !state.site && text === state.focusValue && text !== '';
+    var bare = !unchanged && !state.site ? Q.bareBang(text, state.cfg.bangs) : null;
+    var orders = lookNow() === 'cmd' && !unchanged && !state.site ? SK.commands(trimmed, true) : null; // ":" and a command
     if (orders) items = orders;
+    else if (state.site) items.push(r.kind === 'empty' ? { type: 'info', tag: '⇥', label: state.site.name, sub: 'type your search' }
+      : { type: 'go', tag: state.site.key || '⇥', label: r.query, sub: r.name, url: r.url, text: r.typed });
     else if (bare && !/\s$/.test(text)) {
       // a prefix on its own: say what it is, then offer a plain search as the second choice
       items.push({ type: 'bang', tag: bare.key, label: bare.name, sub: 'type your search', key: bare.key });
@@ -432,17 +454,19 @@
       else if (r.kind === 'money') items.push({ type: 'copy', tag: 'FX', label: r.label, sub: r.note, copy: r.copy });
       else if (r.kind === 'timer') items.push(r.cancel ? { type: 'timer', tag: '\u23F1', label: TT('Stop all timers'), cancel: true }
         : { type: 'timer', tag: '\u23F1', label: TT('Start a ' + r.display + ' timer'), sub: r.label || 'A chime and a notification when it ends, even while holstered', seconds: r.seconds, name: r.label });
-      else if (r.kind === 'bang') items.push({ type: 'go', tag: r.key, label: r.query, sub: r.name, url: r.url, text: trimmed });
+      else if (r.kind === 'bang') items.push({ type: 'go', tag: r.key, label: r.query, sub: r.name, url: r.url, text: r.typed || trimmed });
       else if (r.kind === 'url') items.push({ type: 'go', tag: 'Go', label: r.host, sub: 'Open address', url: r.url, text: trimmed });
       else if (r.kind === 'note') items.push({ type: 'note', tag: '\u270E', label: r.text, sub: 'Add to your notes on the start page', text: r.text });
       else items.push({ type: 'go', tag: 'Web', label: r.query, sub: engineName(), url: r.url, text: trimmed });
+      var near = tabSites(text, r).slice(0, 3);
+      near.forEach(function (s) { items.push({ type: 'bang', tag: 'Tab', label: s.name, sub: 'search on this site', key: s.key, site: s }); });
       if (r.fix) {
         // typed in the other keyboard layout: offer the same keys the other way (first, if that's an address)
         var fixIt = { type: 'fix', tag: '\u2328', label: r.fix, sub: 'Typed in the other keyboard layout?', text: r.fix };
         if (Q.resolve(r.fix, state.cfg).kind === 'url') items.unshift(fixIt); else items.push(fixIt);
       }
 
-      Q.bangSuggestions(text, state.cfg.bangs).slice(0, 4).forEach(function (b) {
+      Q.bangSuggestions(text, state.cfg.bangs).filter(function (b) { return !near.some(function (s) { return s.key === b.key; }); }).slice(0, 4).forEach(function (b) {
         items.push({ type: 'bang', tag: b.key, label: b.name, sub: 'then your search', key: b.key });
       });
       var low = trimmed.toLowerCase();
@@ -515,7 +539,7 @@
     if (look === 'cmd') el.root.classList.add('sk-down'); else barHome();
     document.getElementById('barAway').textContent = state.pageUrl ? shown(state.pageUrl) : '';
     SK.paint(look, p, {
-      items: look === 'cmd' && brief ? items.slice(0, 4) : items, sel: state.moved || (items[0] && items[0].type !== 'recent') ? state.sel : -1, r: Q.resolve(el.input.value, state.cfg), text: el.input.value, strip: true,
+      items: look === 'cmd' && brief && !state.site ? items.slice(0, 4) : items, sel: state.moved || (items[0] && items[0].type !== 'recent') ? state.sel : -1, r: ask(el.input.value), text: el.input.value, strip: true,
       page: state.pageUrl ? hostOf(state.pageUrl) : '', pinned: state.pinned, canBack: !!(t && state.canBack), low: roomCss() - css < 320,
       run: function (i, e) { state.sel = i; runItem(items[i], e.shiftKey || e.ctrlKey); },
       fill: fillBar, act: act,
@@ -526,7 +550,7 @@
   }
   function barHome() { el.root.classList.remove('sk-down'); el.bar.style.top = ''; } // out of the command line, back into the strip
   function roomCss() { return state.room ? Math.floor(state.room / (window.devicePixelRatio || 1)) : window.innerHeight; }
-  function fillBar(text) { el.input.value = text; el.input.focus(); el.input.setSelectionRange(text.length, text.length); update(true); }
+  function fillBar(text) { dropSite(); el.input.value = text; el.input.focus(); el.input.setSelectionRange(text.length, text.length); update(true); }
   function act(name) {
     var t = activeTab();
     if (name === 'pin') { send({ type: 'pin', on: !state.pinned }); return; }
@@ -559,7 +583,7 @@
     if (hasRecentsSection) p.appendChild(node('div', 'sec', 'Recent'));
     items.forEach(function (it, i) {
       if (i > 0 && it.type === 'recent' && items[i - 1].type !== 'recent') p.appendChild(node('div', 'sec', 'Recent'));
-      if (i > 0 && it.type === 'bang' && items[i - 1].type !== 'bang') p.appendChild(node('div', 'sec', 'Prefixes'));
+      if (i > 0 && it.type === 'bang' && !it.site && (items[i - 1].type !== 'bang' || items[i - 1].site)) p.appendChild(node('div', 'sec', 'Prefixes'));
       var selected = i === state.sel && (state.moved || it.type !== 'recent');
       var row = node('div', 'row ' + it.type + (selected ? ' sel' : ''));
       var tag = node('span', 'k', it.type === 'recent' ? '↺' : it.thumb ? '' : it.tag);
@@ -631,7 +655,7 @@
   function runItem(it, newTab) {
     if (!it) return;
     if (it.type === 'recent') { el.input.value = it.text; run(it.text, newTab); return; }
-    if (it.type === 'bang') { el.input.value = it.key + ' '; el.input.focus(); update(true); return; }
+    if (it.type === 'bang') { var b = state.cfg.bangs[it.key]; pickSite(it.site || { key: it.key, name: b.name || it.key, url: b.url }); return; }
     if (it.type === 'copy') {
       send({ type: 'copy', text: it.copy });
       showToast('Copied ' + it.copy);
@@ -681,7 +705,7 @@
   }
 
   function run(text, newTab) {
-    var r = Q.resolve(text, state.cfg);
+    var r = ask(text);
     if (r.kind === 'empty') return;
     if (r.kind === 'timer') { startTimer(r.cancel ? { cancel: true } : { seconds: r.seconds, name: r.label }); return; }
     if (r.kind === 'note') { addNote(r.text); return; }
@@ -712,7 +736,7 @@
         url = u.href;
       } catch (e) {}
     }
-    go(url, text.trim(), newTab);
+    go(url, r.typed || text.trim(), newTab);
   }
 
   function go(url, text, newTab) {
@@ -735,6 +759,7 @@
     setTimeout(function () {
       if (document.activeElement === el.input) return;
       el.bar.classList.remove('focus');
+      dropSite();
       closePalette();
       var t = activeTab();
       el.input.value = shown(t && t.url ? t.url : '');
@@ -763,8 +788,9 @@
       case 'ArrowUp': e.preventDefault(); moveSel(-1); break;
       case 'Tab':
         e.preventDefault();
+        if (state.site) break; // the chip is there already
         var it = state.items[state.sel];
-        var rk = Q.resolve(el.input.value, state.cfg);
+        var rk = Q.resolve(el.input.value, state.cfg), near = !state.moved && !e.shiftKey ? tabSites(el.input.value, rk)[0] : null;
         if (rk.kind === 'friend') {
           var pk = state.items.filter(function (x) { return x.type === 'friendPick'; })[state.open && state.moved ? 0 : 0];
           if (it && it.type === 'friendPick') runItem(it);
@@ -773,14 +799,25 @@
           break;
         }
         if (it && it.type === 'bang') runItem(it);
-        else if (it && it.type === 'recent') { el.input.value = it.text; update(true); }
+        else if (near) pickSite(near);
+        else if (it && it.type === 'recent') {
+          var old = Q.resolve(it.text, state.cfg);
+          if (old.site) pickSite(old.site, old.query); else { el.input.value = it.text; update(true); }
+        }
         else moveSel(e.shiftKey ? -1 : 1);
+        break;
+      case 'Backspace': // at the very start: the chip goes, and what you typed for it comes back
+        if (!state.site || el.input.selectionStart || el.input.selectionEnd) break;
+        e.preventDefault();
+        if (!el.input.value) el.input.value = state.siteFrom || '';
+        dropSite();
+        update(true);
         break;
       case 'Enter':
         e.preventDefault();
         if (e.ctrlKey) {
           // Ctrl+Enter: send to your browser (Ctrl+Shift+Enter: private window)
-          var rz = Q.resolve(el.input.value, state.cfg);
+          var rz = ask(el.input.value);
           if (rz.url) { send({ type: 'zen', url: rz.url, private: e.shiftKey }); closePalette(); el.input.blur(); }
           break;
         }
@@ -793,7 +830,8 @@
         break;
       case 'Escape':
         e.preventDefault();
-        if (el.input.value !== state.focusValue) {
+        if (state.site || el.input.value !== state.focusValue) {
+          dropSite();
           el.input.value = state.focusValue;
           el.input.select();
           update(false);

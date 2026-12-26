@@ -61,4 +61,21 @@ console.log(fail ? fail+' failures' : 'all '+(cases.length+v08.length+v09.length
   if (er.note !== 'International rate · 17.12.2026' || nbu.note !== 'NBU rate for 17.12') { console.log('FAIL rate notes', er.note, '|', nbu.note); fail++; }
   else console.log('rate notes ok');
 }
+// 1.0: Tab search: what's typed → the site Tab picks, and what a picked site makes of the text
+{
+  const own = { bangs: { ...cfg.bangs, er: { name: 'Elden Ring wiki', url: 'https://eldenring.wiki.fextralife.com/search?q={q}' }, r: { name: 'Reddit', url: 'https://www.reddit.com/search/?q={q}' } } };
+  const first = (t, c) => (Q.siteMatches(t, c || own)[0] || {}).name;
+  const v10 = [['red', 'Reddit'], ['reddit.com', 'Reddit'], ['https://www.reddit.com/', 'Reddit'], ['куввше', 'Reddit'], ['реддіт', 'Reddit'], ['stea', 'Steam'], ['ыеуфь', undefined], ['іеуфь', 'Steam'], ['elden', 'Elden Ring wiki'], ['wiki', 'Wikipedia (EN)'],
+    ['вікі', 'Wikipedia (UK)'], ['stack over', 'Stack Overflow'], ['s', undefined], ['forza horizon', undefined], ['twitter', 'X (Twitter)']];
+  for (const [t, want] of v10) { const got = first(t, t.startsWith('вікі') ? { bangs: {} } : own); if (got !== want) { console.log('FAIL Tab search', t, '→', got, 'not', want); fail++; } }
+  const no = (c, what) => { if (!c) { console.log('FAIL Tab search:', what); fail++; } };
+  no(Q.siteMatches('red', own).filter(s => s.name === 'Reddit').length === 1 && Q.siteMatches('red', own)[0].key === 'r', 'your own prefix stands in for the ready site');
+  no(first('red', { bangs: {} }) === 'Reddit', 'ready without any prefix');
+  const steam = Q.siteMatches('steam', own)[0], r = Q.onSite(' 2+2 ', steam);
+  no(r.kind === 'bang' && r.url === 'https://store.steampowered.com/search/?term=2%2B2' && r.typed === 'Steam ⇥ 2+2', 'all that is typed is the search');
+  no(Q.resolve(r.typed, own).url === r.url && Q.resolve(r.typed, own).site.name === 'Steam', 'a recent search runs again');
+  no(Q.resolve('Gone ⇥ cats', own).query === 'cats', 'a site that is gone: a plain search'); no(Q.resolve('steam cats', own).kind === 'search', 'without Tab nothing changes');
+  no(Q.onSite('', steam).kind === 'empty', 'empty'); no(Q.onSite('cats', Q.siteMatches('red', own)[0]).typed === 'r cats', 'a prefix is kept as before');
+}
+console.log(fail ? fail + ' failures' : 'all passed, Tab search too');
 process.exit(fail ? 1 : 0);
