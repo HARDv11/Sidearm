@@ -24,6 +24,8 @@ class MotionSoundTest {
     Check("volume clamped to 100", (int)G("soundVolume") == 100, G("soundVolume"));
     set.Invoke(cfg, new object[] { "soundVolume", -5 });
     Check("volume clamped to 0", (int)G("soundVolume") == 0, G("soundVolume"));
+    Check("the gesture line: a clean line by default, takes a look, refuses nonsense and an action", (string)G("gestureTrail") == "plain" && (bool)set.Invoke(cfg, new object[] { "gestureTrail", "rune" })
+        && !(bool)set.Invoke(cfg, new object[] { "gestureTrail", "back" }) && (string)G("gestureTrail") == "rune");
     st.GetProperty("motion").SetValue(cfg, "sideways", null); st.GetMethod("Normalize").Invoke(cfg, null);
     Check("a hand-edited motion goes back to auto", (string)G("motion") == "auto", G("motion"));
     // ── the island: the panel opens with morph or holster; each event has its own animation ──

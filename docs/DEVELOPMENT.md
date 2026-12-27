@@ -99,6 +99,7 @@ The shell is one `MainForm` split into partial classes by concern. The UI is sta
 | `src/RavenStore.cs`, `src/MainForm.Raven.cs`, `src/MainForm.RavenUi.cs`, `src/RavenTabs.cs`, `src/RavenWindow.cs` | 0.9: Raven's files, its logic in the shell, the side tabs and the chat window |
 | `ui/raven-core.js`, `ui/raven.html`, `ui/raven.js`, `ui/avatars/` | 0.9: Raven's engine (also runs in Node for tests), its window, and the five avatars (WebP for pages, a 144 px PNG for the side tabs) |
 | `ui/draw.html`, `draw.js`, `draw.css`, `ui/draw/` | 0.9.5: the drawing page and its tool pictures (the pen and the brush are the project's own art) |
+| `ui/gesture-trail.js` | 1.0: how a gesture's line looks (`SidearmTrail`): smoothing, eight looks, particles, the finish. Only drawing: recognition gets the raw points. Pasted into the page script like shapes.js, at `/*SIDEARM_TRAIL*/`; a new look needs a `DRAW` entry, `GestureTrails` in Settings.cs and an option in settings.html |
 | `ui/shapes.js` | 0.9.5: shape recognition ($1-style, 32 points) for gestures and the magic pen; also loaded by Node tests and the settings page's recorder |
 | `ui/picture.js` | 0.9.5: squeezes a picture into a sharp WebP under Raven's limit (~240 KB), for the drawing page and the chat |
 | `server/` | 0.9: the post office (see `server/README.md`); deployed by `.github/workflows/deploy-post-office.yml` on every push that touches it |

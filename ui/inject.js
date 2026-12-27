@@ -10,6 +10,7 @@
   if (window.top !== window || !window.chrome || !window.chrome.webview) return;
   var CFG = /*SIDEARM_CFG*/{};
   /*SIDEARM_SHAPES*/
+  /*SIDEARM_TRAIL*/
   /*SIDEARM_STRIKE*/
   /*SIDEARM_YTM*/
   var wv = window.chrome.webview;
@@ -276,6 +277,7 @@
       if ('gestures' in m) GEST = m.gestures || null;
       if ('myGestures' in m) MINE = m.myGestures || [];
       if ('joy' in m) CFG.joy = m.joy;
+      if ('trail' in m) CFG.trail = m.trail;
       if ('selColor' in m) CFG.selColor = m.selColor;
     }
     else if (m.t === 'alt') {
@@ -287,7 +289,7 @@
     else if (m.t === 'tr-inplace') { if (m.on) trStart(m.to); else trStop(); }
     else if (m.t === 'tr-result') trResult(m.id, m.texts);
     else if (m.t === 'strike-show') { if (strikeShow) strikeShow(m.n, true); } // the code pressed in the command bar
-    else if (m.t === 'shot-pick') shotPick(m.token, !!m.raven);
+    else if (m.t === 'shot-pick') { trailDrop(); shotPick(m.token, !!m.raven); } // no line in the picture
     else if (m.t === 'dl-token') dlToken(m.token, m.folder);
     else if (m.t === 'dl-folder') dlFolder(m.folder);
     else if (m.t === 'dl-progress') dlProgress(m);
@@ -841,7 +843,7 @@
   // Measured as a short stroke from where you pressed, so they work the same in a small window.
   // A plain right-click (under 40 px of travel) still opens the normal menu.
 
-  var GEST = CFG.gestures || null, MINE = CFG.myGestures || [], gs = null, eatMenu = 0, gHost = null, gLine = null, gLbl = null, gHideTimer = 0;
+  var GEST = CFG.gestures || null, MINE = CFG.myGestures || [], gs = null, eatMenu = 0, gHost = null, gTrail = null, gLbl = null, gHideTimer = 0;
   var GNAME = { back: L('Back'), forward: L('Forward'), close: L('Close / holster'), top: L('Top of page'), bottom: L('Bottom of page'),
     reload: L('Reload'), zen: L('Open in {1}', CFG.browserName || 'Zen'), zenPrivate: L('{1} private window', CFG.browserName || 'Zen'),
     closeTab: L('Close tab'), newTab: L('New tab'), reopen: L('Reopen closed tab'), home: L('Start page'),
@@ -865,7 +867,7 @@
     }
     var arrows = g.dirs.split('').map(function (d) { return ARROW[d]; }).join('');
     if (dirA && g.dirs.length <= 2 && (!shapeA || shape.score < 0.86)) return { a: dirA, sign: arrows };
-    if (shapeA) return { a: shapeA, sign: shape.custom ? '✦ ' + shape.name : SHAPE[shape.name] || '✦' };
+    if (shapeA) return { a: shapeA, sign: shape.custom ? '✦ ' + shape.name : SHAPE[shape.name] || '✦', shape: shape.custom ? '' : shape.name };
     if (dirA) return { a: dirA, sign: arrows };
     return { a: null, sign: shape && shape.score >= 0.8 ? (shape.custom ? '✦ ' + shape.name : SHAPE[shape.name]) : arrows };
   }
@@ -873,7 +875,7 @@
   (function () {
     onButton('down', function (e) {
       if (!GEST || e.button !== 2 || viewer || joy) { gs = null; return; }
-      gs = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, dirs: '', pts: [e.clientX + ',' + e.clientY], raw: [[e.clientX, e.clientY]], on: false, at: 0 };
+      gs = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, dirs: '', raw: [[e.clientX, e.clientY]], on: false, at: 0 };
     });
     onMouseMove(function (e) {
       if (!gs) return;
@@ -884,7 +886,7 @@
         if (gs.dirs.slice(-1) !== d && gs.dirs.length < 8) gs.dirs += d;
         gs.ax = x; gs.ay = y;
       }
-      if (gs.pts.length < 600) { gs.pts.push(x + ',' + y); gs.raw.push([x, y]); }
+      if (gs.raw.length < 600) gs.raw.push([x, y]);
       if (!gs.on && Math.abs(x - gs.x) + Math.abs(y - gs.y) >= 40) gs.on = true;
       if (gs.on) trailDraw(x, y);
     });
@@ -896,7 +898,7 @@
       eat();
       eatMenu = Date.now() + 800;
       var c = classify(g);
-      trailEnd(c.a ? 420 : 300, c.a);
+      trailEnd(c.a ? 420 : 300, c.a, c.shape);
       if (c.a) runGesture(c.a, g.x, g.y);
     });
     window.addEventListener('contextmenu', function (e) {
@@ -926,28 +928,50 @@
     return null;
   }
 
+  /** Is the page bright where the line starts? The first solid background under it; a big picture counts as dark, a bare page as white. */
+  function brightUnder(x, y) {
+    try {
+      for (var n = document.elementFromPoint(x, y); n; n = n.parentElement) {
+        if (/^(img|video|canvas)$/i.test(n.tagName) && n.offsetWidth * n.offsetHeight > innerWidth * innerHeight / 2) return false; // it covers most of the window
+        var c = (getComputedStyle(n).backgroundColor.match(/^rgba?\(([^)]+)\)/) || ['', ''])[1].split(/[ ,\/]+/).map(Number);
+        if (c.length >= 3 && (c.length < 4 || c[3] > 0.5)) return c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 > 140;
+      }
+      return !/dark/.test(getComputedStyle(document.documentElement).colorScheme) || !matchMedia('(prefers-color-scheme: dark)').matches;
+    } catch (e) { return false; }
+  }
+  /** Takes the line and its label away at once. */
+  function trailDrop() {
+    clearTimeout(gHideTimer); gHideTimer = 0;
+    var t = gTrail, h = gHost;
+    gTrail = gHost = gLbl = null;
+    if (t) t.stop();
+    if (h) h.remove();
+  }
+
+  // The line itself is ui/gesture-trail.js; it gets the same points, but only to draw them: gs.raw stays as the hand made it.
   function trailDraw(x, y) {
-    clearTimeout(gHideTimer);
-    if (!gHost || !gHost.isConnected) {
+    if (!gs.drawn || !gHost || !gHost.isConnected) {
+      trailDrop(); // the last gesture may still be fading
+      gs.drawn = true;
       loadFonts();
       gHost = document.createElement('sidearm-gesture');
       gHost.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;display:block;';
       var r = gHost.attachShadow({ mode: 'closed' });
       var pal = PAL();
       r.innerHTML = '<style>' +
-        'svg{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:visible}' +
-        'polyline{fill:none;stroke:' + ACC() + ';stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;opacity:.9}' +
-        '.l{position:fixed;padding:7px 11px 6px;border-radius:6px;white-space:nowrap;' +
+        '.l{position:fixed;z-index:1;padding:7px 11px 6px;border-radius:6px;white-space:nowrap;' +
         'background:' + pal.bg + ';color:' + pal.fg + ';border:1px solid ' + pal.ln + ';' +
         'box-shadow:0 8px 24px rgba(0,0,0,.35);font:700 12px/1 SidearmLabel,"Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase}' +
         '.l b{color:' + ACC() + ';font:700 15px/1 "Segoe UI",sans-serif;letter-spacing:.1em;margin-right:8px}' +
         '.l.none{opacity:.6}.l.done{transition:opacity .25s .15s;opacity:0}' +
-        '</style><svg><polyline/></svg><div class="l"></div>';
-      gLine = r.querySelector('polyline');
+        '</style><div class="l"></div>';
       gLbl = r.querySelector('.l');
       (document.documentElement || document.body).appendChild(gHost);
+      var T = CFG.trail || {};
+      gTrail = SidearmTrail.start(r, { look: T.look, color: ACC(), color2: T.color2, light: brightUnder(gs.x, gs.y), motion: T.motion, gone: trailGone.bind(null, gHost) });
+      gs.raw.slice(0, -1).forEach(function (p) { gTrail.move(p[0], p[1]); });
     }
-    gLine.setAttribute('points', gs.pts.join(' '));
+    gTrail.move(x, y);
     // recognizing a shape on every move is wasted work: a few times a second is plenty for the label
     var now = Date.now();
     if (!gs.c || now - gs.at > 90) { gs.c = classify(gs); gs.at = now; }
@@ -961,12 +985,15 @@
     var lx = Math.min(x + 18, innerWidth - gLbl.offsetWidth - 8), ly = Math.min(y + 18, innerHeight - 36);
     gLbl.style.left = Math.max(8, lx) + 'px'; gLbl.style.top = Math.max(8, ly) + 'px';
   }
-  function trailEnd(delay, done) {
+  function trailGone(h) { if (h === gHost && gLbl && getComputedStyle(gLbl).opacity === '0') trailDrop(); } // the finish has played and the label is gone
+  function trailEnd(delay, done, shape) {
     if (!gHost) return;
+    if (!delay) { trailDrop(); return; }
     if (gLbl && done) gLbl.className = 'l done';
-    else if (gLbl && delay) gLbl.className = 'l none done';
+    else if (gLbl) gLbl.className = 'l none done';
     clearTimeout(gHideTimer);
-    gHideTimer = setTimeout(function () { if (gHost) gHost.remove(); gHost = null; }, delay || 0);
+    gHideTimer = setTimeout(function () { gHideTimer = 0; if (!gTrail || gTrail.state().gone) trailDrop(); else gHideTimer = setTimeout(trailDrop, 1500); }, delay); // a hidden tab draws no frames, so the finish may never play
+    if (gTrail) gTrail.end(!!done, shape);
   }
 
 
