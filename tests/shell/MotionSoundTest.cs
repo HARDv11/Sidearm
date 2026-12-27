@@ -55,6 +55,21 @@ class MotionSoundTest {
     Check("timer as loud as before (~0.23)", Math.Abs(timer / 32767.0 - 0.232) < 0.02, timer / 32767.0);
     foreach (var n in new[] { "tick", "tickLow", "on", "off", "note" })
       Check(n + ": at least 9 dB under the timer", Peak(M(n, 60)) * 2.8 < timer, Peak(M(n, 60)));
+    // ── the secret on the arrow keys: recordings from ui\sounds, never harsh, and not for the pages to ask for ──
+    asm.GetType("Sidearm.Program").GetField("UiDir", BF).SetValue(null, Environment.GetEnvironmentVariable("SIDEARM_UI"));
+    var rec = snd.GetMethod("Track", BF);
+    Func<string, int, byte[]> F = (n, v) => (byte[])rec.Invoke(null, new object[] { n, v });
+    Func<byte[], double> Top = w => { int m = 0; for (int i = 100; i + 1 < w.Length; i += 2) m = Math.Max(m, Math.Abs((int)BitConverter.ToInt16(w, i))); return m / 32768.0; };
+    foreach (var n in new[] { "strike-full", "strike-calm", "strike-off" }) {
+      var a = F(n, 60); Check(n + ": is there", a != null && a.Length > 50000); if (a == null) continue;
+      Check(n + ": heavier than the timer at most by half", Top(a) > 0.1 && Top(a) < 0.36, Top(a));
+      Check(n + ": silent at 0, never cut off at 100", Top(F(n, 0)) == 0 && Top(F(n, 100)) < 0.92, Top(F(n, 100)));
+      Check(n + ": a clean WAV at its own rate", BitConverter.ToInt32(a, 24) == 32000 && BitConverter.ToInt32(a, 40) == a.Length - 44);
+      Check(n + ": not in the list", Array.IndexOf(names, n) < 0);
+    }
+    Check("a sound that isn't there is no sound", F("nothing", 60) == null);
+    if (Environment.GetEnvironmentVariable("SOUNDS") != null) foreach (var n in new[] { "codeKey", "codeDone" })
+      System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("SOUNDS"), n + ".wav"), (byte[])wav.Invoke(null, new object[] { M(n, 60) }));
     Console.WriteLine(fails == 0 ? "motion and sounds: all passed" : fails + " FAILED");
     Environment.Exit(fails == 0 ? 0 : 1);
   }
