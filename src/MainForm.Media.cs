@@ -9,7 +9,7 @@ namespace Sidearm
     {
         public int TabId;
         public bool Playing, Waiting, Video, CanNext, CanPrev;
-        public string Title = "", Artist = "", Album = "", Art = "";
+        public string Title = "", Artist = "", Album = "", Art = "", Vid = ""; // Vid: YouTube's id of it, "" elsewhere
         public double Pos, Dur, Rate = 1;
         public int Volume = -1;                    // the page player's own volume, 0-100; -1 when unknown
         public DateTime At = DateTime.UtcNow;      // when Pos was true
@@ -31,6 +31,7 @@ namespace Sidearm
                 Artist = Cut(Json.Str(m, "artist"), 120),
                 Album = Cut(Json.Str(m, "album"), 120),
                 Art = SafeArt(Json.Str(m, "art")),
+                Vid = TogetherSong.IsVid(Json.Str(m, "vid")) ? Json.Str(m, "vid") : "",
                 Pos = Clamp(Json.Num(m, "pos", 0), 0, 1e7),
                 Dur = Clamp(Json.Num(m, "dur", 0), 0, 1e7),
                 Rate = Clamp(Json.Num(m, "rate", 1), 0.0625, 16),
@@ -90,6 +91,7 @@ namespace Sidearm
                 mediaLogged = true;
                 Log.Info("Now playing: first report this session (" + HostOf(tab.Url) + (tab.Media.Artist.Length > 0 ? ", with media session" : "") + ")");
             }
+            TgMedia(tab);
             PushNowPlaying();
         }
 
@@ -131,6 +133,7 @@ namespace Sidearm
             lastNowPlaying = json;
             PostToUi(msg);
             PushToHome(new { t = "home-now", now = msg }, null);
+            PushTogether();
             PushHomeWords(false);
         }
 

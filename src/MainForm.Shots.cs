@@ -280,8 +280,13 @@ namespace Sidearm
                         string key = Json.Str(m, "key");
                         var pic = DrawStore.FromDataUrl(Json.Str(m, "data"), "image/webp", "image/jpeg", "image/png");
                         if (pic == null) break;
-                        var msg = await RavenSendPic(key, pic, (int)Json.Num(m, "w", 0), (int)Json.Num(m, "h", 0), Json.Str(m, "text"));
+                        object spot; m.TryGetValue("ping", out spot);
+                        var at = spot as Dictionary<string, object>;
+                        string link = Json.Str(m, "url") ?? "";
+                        var msg = at == null ? await RavenSendPic(key, pic, (int)Json.Num(m, "w", 0), (int)Json.Num(m, "h", 0), Json.Str(m, "text"))
+                            : await RavenSendPic(key, pic, (int)Json.Num(m, "w", 0), (int)Json.Num(m, "h", 0), Json.Str(m, "text"), RavenStore.Spot(at, "x"), RavenStore.Spot(at, "y"), IsWebUrl(link) ? link : "", Trim(Json.Str(m, "title") ?? "", 200));
                         PostToContent(tab, new { t = "draw-sent", ok = msg != null && msg.state != "failed", key = key });
+                        if (at != null && msg != null && msg.state != "failed") { var to = raven.Find(key); ClosePing(tab); Toast("Sent to " + (to != null ? to.Shown : "?"), null, null); }
                         break;
                     }
                     case "draw-delete":
@@ -291,7 +296,7 @@ namespace Sidearm
                         ShowSavedFile();
                         break;
                     case "draw-close":
-                        CloseTab(tab, true);
+                        if (pingFrom.ContainsKey(tab.Id)) ClosePing(tab); else CloseTab(tab, true);
                         break;
                     case "draw-pen":
                         // 0.9.8: no pressure usually means Windows Ink is off in the tablet's driver

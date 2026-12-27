@@ -171,8 +171,10 @@ namespace Sidearm
 
         void IslandRaven(RavenStore.Friend f, RavenStore.Msg msg)
         {
-            IslandEvent("raven", new Dictionary<string, object> {
-                { "key", f.key }, { "name", f.Shown }, { "av", f.av }, { "text", Preview(msg) }, { "url", msg != null ? msg.url ?? "" : "" } });
+            var ev = new Dictionary<string, object> { { "key", f.key }, { "name", f.Shown }, { "av", f.av }, { "text", Preview(msg) }, { "url", msg != null ? msg.url ?? "" : "" } };
+            if (msg != null && msg.song != null && msg.song.Sid.Length > 0) ev["song"] = msg.id; // 1.0: "Listen together" right there
+            if (msg != null && msg.px >= 0) { ev["thumb"] = raven.PicDataUrl(msg.pic) ?? ""; ev["x"] = msg.px; ev["y"] = msg.py; ev["w"] = msg.w; ev["h"] = msg.h; }
+            IslandEvent("raven", ev);
         }
 
         void IslandRequest(RavenStore.Friend f)

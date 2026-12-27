@@ -93,6 +93,8 @@ namespace Sidearm
         void StopRaven()
         {
             if (!ravenStarted) return;
+            if (tgGuest != null) TgLeave(true);
+            if (tgHost != null) TgStopSharing();
             ravenStarted = false;
             ravenOnline = false;
             PostToUi(new { type = "raven", op = "stop" });
@@ -195,7 +197,15 @@ namespace Sidearm
                 Log.Info(RavenLog("a friend accepted"));
                 Toast(f.Shown + " is your friend now", null, null);
             }
+            object part;
+            if (kind == "hello" && f.status == "friend" && b.TryGetValue("tg", out part) && part is Dictionary<string, object>)
+            {
+                if (wasWaiting) RavenChanged(true, false);
+                OnTogether(f, (Dictionary<string, object>)part); // 1.0: the two players' talk, nothing to show in the chat
+                return;
+            }
             string pic = "";
+            double px = -1, py = -1;
             if (kind == "pic")
             {
                 // 0.9.5: a picture: kept as a file, the history only names it
@@ -205,6 +215,7 @@ namespace Sidearm
                 pic = bytes != null && RavenStore.IsPicName(id + ".webp") ? raven.SavePic(id, bytes) ?? "" : "";
                 if (pic.Length == 0) { Log.Info(RavenLog("a picture came that couldn't be read")); return; }
                 kind = "msg";
+                if (b.TryGetValue("ping", out part) && part is Dictionary<string, object>) { px = RavenStore.Spot((Dictionary<string, object>)part, "x"); py = RavenStore.Spot((Dictionary<string, object>)part, "y"); }
             }
             if (kind == "msg")
             {
@@ -212,7 +223,8 @@ namespace Sidearm
                 {
                     id = Json.Str(m, "id"), at = (long)Json.Num(m, "at", NowMs()), mine = false,
                     text = Json.Str(b, "text") ?? "", url = Json.Str(b, "url") ?? "", title = Json.Str(b, "title") ?? "",
-                    pic = pic, w = (int)Json.Num(b, "w", 0), h = (int)Json.Num(b, "h", 0)
+                    pic = pic, w = (int)Json.Num(b, "w", 0), h = (int)Json.Num(b, "h", 0), px = px, py = py,
+                    song = b.TryGetValue("song", out part) ? TogetherSong.From(part as Dictionary<string, object>) : null
                 });
                 if (msg != null)
                 {
@@ -282,7 +294,7 @@ namespace Sidearm
 
         object Profile { get { return new { name = S.callsign ?? "", av = S.avatar }; } }
 
-        async Task<RavenStore.Msg> RavenSend(string key, string text, string url, string title)
+        async Task<RavenStore.Msg> RavenSend(string key, string text, string url, string title, TogetherSong song = null)
         {
             var f = raven.Find(key);
             if (f == null || f.status == "request") throw new InvalidOperationException("not a friend");
@@ -291,16 +303,14 @@ namespace Sidearm
             if (!IsWebUrl(url)) url = ""; else if (IsTranslated(url)) url = OriginalOf(url);
             title = Trim(title ?? "", 200);
             if (text.Length == 0 && url.Length == 0) return null;
-            var msg = raven.Add(key, new RavenStore.Msg { id = NewMsgId(), mine = true, at = NowMs(), text = text, url = url, title = url.Length > 0 ? title : "", state = "sending" });
+            var msg = raven.Add(key, new RavenStore.Msg { id = NewMsgId(), mine = true, at = NowMs(), text = text, url = url, title = url.Length > 0 ? title : "", state = "sending", song = song });
             f.unread = 0;
             RavenChanged(true, true);
             try
             {
-                var r = await RavenCall("send", new Dictionary<string, object>
-                {
-                    { "to", key }, { "id", msg.id },
-                    { "body", new Dictionary<string, object> { { "t", "msg" }, { "text", text }, { "url", url }, { "title", msg.title }, { "name", S.callsign ?? "" }, { "av", S.avatar } } }
-                });
+                var body = new Dictionary<string, object> { { "t", "msg" }, { "text", text }, { "url", url }, { "title", msg.title }, { "name", S.callsign ?? "" }, { "av", S.avatar } };
+                if (song != null) body["song"] = song.Pack(); // before 1.0 it's a link with a title
+                var r = await RavenCall("send", new Dictionary<string, object> { { "to", key }, { "id", msg.id }, { "body", body } });
                 msg.state = Json.Bool(r, "delivered") ? "delivered" : "sent";
             }
             catch (Exception ex)
@@ -315,7 +325,7 @@ namespace Sidearm
         }
 
         /// <summary>0.9.5: a picture to a friend (a screenshot, a drawing, something pasted), already squeezed by the page.</summary>
-        async Task<RavenStore.Msg> RavenSendPic(string key, byte[] data, int w, int h, string text)
+        async Task<RavenStore.Msg> RavenSendPic(string key, byte[] data, int w, int h, string text, double px = -1, double py = -1, string url = "", string title = "")
         {
             var f = raven != null ? raven.Find(key) : null;
             if (!RavenReady) { Toast(RavenTitle + " isn't connected yet", null, null); return null; }
@@ -328,17 +338,16 @@ namespace Sidearm
             string id = NewMsgId();
             string name = raven.SavePic(id, data);
             if (name == null) throw new InvalidOperationException("couldn't keep the picture");
-            var msg = raven.Add(key, new RavenStore.Msg { id = id, mine = true, at = NowMs(), text = text, pic = name, w = w, h = h, state = "sending" });
+            var msg = raven.Add(key, new RavenStore.Msg { id = id, mine = true, at = NowMs(), text = text, pic = name, w = w, h = h, px = px, py = py, url = url, title = title, state = "sending" });
             f.unread = 0;
             RavenChanged(true, true);
             try
             {
                 string mime = ext == "jpg" ? "image/jpeg" : "image/" + ext;
-                var r = await RavenCall("send", new Dictionary<string, object>
-                {
-                    { "to", key }, { "id", id },
-                    { "body", new Dictionary<string, object> { { "t", "pic" }, { "text", text }, { "img", "data:" + mime + ";base64," + Convert.ToBase64String(data) }, { "w", w }, { "h", h }, { "name", S.callsign ?? "" }, { "av", S.avatar } } }
-                }, 60000);
+                var body = new Dictionary<string, object> { { "t", "pic" }, { "text", text }, { "img", "data:" + mime + ";base64," + Convert.ToBase64String(data) }, { "w", w }, { "h", h }, { "name", S.callsign ?? "" }, { "av", S.avatar } };
+                if (url.Length > 0) { body["url"] = url; body["title"] = title; }
+                if (px >= 0 && py >= 0) body["ping"] = new Dictionary<string, object> { { "x", px }, { "y", py } }; // the circle is in the picture already
+                var r = await RavenCall("send", new Dictionary<string, object> { { "to", key }, { "id", id }, { "body", body } }, 60000);
                 msg.state = Json.Bool(r, "delivered") ? "delivered" : "sent";
                 Log.Info(RavenLog("sent a picture (" + (data.Length / 1024) + " KB)"));
             }
@@ -470,7 +479,9 @@ namespace Sidearm
             if (m == null) return "";
             string t = (m.text ?? "").Replace('\n', ' ').Trim();
             if (t.Length == 0 && m.url.Length > 0) t = m.title.Length > 0 ? m.title : HostOf(m.url);
-            if (!string.IsNullOrEmpty(m.pic)) t = "📷 " + (t.Length > 0 ? t : Lang.T("Picture"));
+            if (m.song != null) t = "♪ " + ((m.text ?? "").Trim().Length > 0 ? t + " · " : "") + m.song.Title;
+            if (m.px >= 0) t = "◎ " + (t.Length > 0 ? t : Lang.T("Ping"));
+            else if (!string.IsNullOrEmpty(m.pic)) t = "📷 " + (t.Length > 0 ? t : Lang.T("Picture"));
             return Trim(t, 120);
         }
 
@@ -492,7 +503,7 @@ namespace Sidearm
 
         List<object> RavenChatView(string key)
         {
-            return raven.History(key).Select(m => (object)new { id = m.id, mine = m.mine, text = m.text, url = m.url, title = m.title, at = m.at, state = m.state, pic = m.pic ?? "", w = m.w, h = m.h }).ToList();
+            return raven.History(key).Select(m => (object)new { id = m.id, mine = m.mine, text = m.text, url = m.url, title = m.title, at = m.at, state = m.state, pic = m.pic ?? "", w = m.w, h = m.h, song = m.song != null ? m.song.Pack() : null, ping = m.px >= 0 && m.py >= 0 ? (object)new { x = m.px, y = m.py } : null }).ToList();
         }
 
         /// <summary>The start page's block: unread from pinned friends first; nobody pinned has written → everyone.</summary>
@@ -549,7 +560,7 @@ namespace Sidearm
             {
                 t = "state", on = S.raven, online = ravenOnline, ready = RavenReady, title = RavenTitle,
                 me = new { name = S.callsign ?? "", av = S.avatar, key = raven.Identity != null ? Json.Str(raven.Identity, "key") : "" },
-                friends = RavenFriendsView(), replies = QuickReplies, lang = Lang.Code,
+                friends = RavenFriendsView(), replies = QuickReplies, lang = Lang.Code, tg = TogetherView(),
                 page = active != null && !active.IsNewTab && IsWebUrl(active.Url) ? (object)new { url = IsTranslated(active.Url) ? OriginalOf(active.Url) : active.Url, title = active.Title ?? "" } : null
             };
         }

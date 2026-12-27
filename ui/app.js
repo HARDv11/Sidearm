@@ -773,6 +773,15 @@
     e.preventDefault();
     send({ type: 'copy', text: v, clean: true });
   });
+  // 1.0: the secret on the arrow keys, here too while the bar has nothing typed in it: it has the keyboard right after drawing
+  var strikeCode = strikeMatcher(), strikeN = 0;
+  el.input.addEventListener('keydown', function (e) {
+    if (TABS_ONLY || !e.isTrusted || e.repeat || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || el.input.value !== state.focusValue) { strikeCode.reset(); strikeN = 0; return; }
+    var n = strikeCode.press(e.key, performance.now());
+    if (n >= 3 || strikeN >= 3) send({ type: 'strike', n: n });
+    strikeN = n;
+    if (n === 5) { e.preventDefault(); e.stopImmediatePropagation(); closePalette(); el.input.select(); }
+  });
   el.input.addEventListener('keydown', function (e) {
     switch (e.key) {
       case 'ArrowDown': e.preventDefault(); moveSel(1); break;
@@ -1181,6 +1190,7 @@
         break;
       case 'island':
       case 'islandBack':
+      case 'islandTg':
       case 'pocketAdd':
       case 'pocketFetched':
       case 'pocketGone':

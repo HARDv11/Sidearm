@@ -11,7 +11,7 @@ namespace Sidearm
     /// into the samples, so there is no mixer. <see cref="On"/> covers the interface sounds; the timer's chime is an
     /// alarm and plays whenever a timer ends, at the same volume.
     /// </summary>
-    internal static class Sounds
+    internal static partial class Sounds
     {
         public const int Rate = 22050;
         /// <summary>The interface sounds (Settings → Feel → Sounds). Timers ring regardless.</summary>
@@ -20,7 +20,7 @@ namespace Sidearm
         public static int Volume = 60;
 
         /// <summary>Every sound by name, with its group (for switching groups off later) and how loud it is at volume 60.</summary>
-        public static readonly string[] Names = { "timer", "tick", "tickLow", "on", "off", "note", "warn", "shutter", "done", "deckKey", "deckUp", "deckKnob", "deckSwitch" };
+        public static readonly string[] Names = { "timer", "tick", "tickLow", "on", "off", "note", "warn", "shutter", "done", "deckKey", "deckUp", "deckKnob", "deckSwitch", "codeKey", "codeDone" };
 
         static readonly Dictionary<string, byte[]> cache = new Dictionary<string, byte[]>();
         static SoundPlayer player;
@@ -40,7 +40,7 @@ namespace Sidearm
                 byte[] wav;
                 string key = name + "@" + Volume;
                 lock (cache)
-                    if (!cache.TryGetValue(key, out wav)) { wav = Wav(Make(name, Volume)); cache[key] = wav; }
+                    if (!cache.TryGetValue(key, out wav)) { wav = name.StartsWith("strike-", StringComparison.Ordinal) ? Track(name, Volume) : Wav(Make(name, Volume)); if (wav == null) return; cache[key] = wav; }
                 if (player != null) player.Dispose();
                 player = new SoundPlayer(new MemoryStream(wav));
                 player.Play(); // async: returns at once
@@ -55,6 +55,8 @@ namespace Sidearm
             try { if (player != null) player.Dispose(); player = new SoundPlayer(new MemoryStream(Wav(Make(name, Volume)))); player.PlayLooping(); }
             catch (Exception ex) { Log.Error("Sound " + name, ex); }
         }
+        /// <summary>Stops this sound if it is the one that plays.</summary>
+        public static void Hush(string name) { if (lastName == name) Hush(); }
         public static void Hush() { try { if (player != null) player.Stop(); } catch (Exception) { } }
 
         /// <summary>The volume as a gain: 60 → 1 (the old chime), 100 → about 2.8, squared so the slider feels even.</summary>
@@ -87,6 +89,9 @@ namespace Sidearm
                 case "deckUp": return Mix(0.14, b => { Click(b, 0, 2700, 0.07 * g, 24); Wood(b, 0.012, 210, 1.1, 0.07 * g); Click(b, 0.034, 1800, 0.06 * g, 25); });
                 case "deckKnob": return Mix(0.07, b => { Click(b, 0, 1900, 0.11 * g, 26); Wood(b, 0.002, 330, 1.0, 0.045 * g); }); // a detent
                 case "deckSwitch": return Mix(0.1, b => { Click(b, 0, 2300, 0.12 * g, 27); Click(b, 0.016, 3700, 0.08 * g, 28); Wood(b, 0.016, 420, 1.0, 0.03 * g); });
+                // the secret on the arrow keys: a key pressed, the code accepted; what it calls is recorded (Sounds.Strike.cs)
+                case "codeKey": return Mix(0.09, b => { Click(b, 0, 1700, 0.1 * g, 31); Wood(b, 0.003, 390, 1.0, 0.05 * g); });
+                case "codeDone": return Mix(0.24, b => { Click(b, 0, 1700, 0.1 * g, 31); Wood(b, 0.003, 390, 1.0, 0.05 * g); Click(b, 0.07, 2300, 0.11 * g, 32); Wood(b, 0.074, 520, 1.0, 0.06 * g); });
                 case "deckWhir": return Whir(0.05 * g);
                 default: return Notes(new[] { 1760.0 }, new[] { 0.03 }, 90, 0.06 * g);
             }
@@ -227,7 +232,8 @@ namespace Sidearm
         }
 
         /// <summary>16-bit mono PCM in a WAV header.</summary>
-        public static byte[] Wav(short[] samples)
+        public static byte[] Wav(short[] samples) { return WavAt(samples, Rate); }
+        static byte[] WavAt(short[] samples, int rate)
         {
             using (var ms = new MemoryStream())
             using (var w = new BinaryWriter(ms))
@@ -235,7 +241,7 @@ namespace Sidearm
                 int data = samples.Length * 2;
                 w.Write(new[] { 'R', 'I', 'F', 'F' }); w.Write(36 + data);
                 w.Write(new[] { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' }); w.Write(16);
-                w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate * 2); w.Write((short)2); w.Write((short)16);
+                w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
                 w.Write(new[] { 'd', 'a', 't', 'a' }); w.Write(data);
                 foreach (var s in samples) w.Write(s);
                 w.Flush();

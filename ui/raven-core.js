@@ -147,6 +147,33 @@
 
   // ───────────── the engine ─────────────
 
+  // ───────────── 1.0: a song to listen to together, a ping, and the talk that keeps two players together ─────────────
+  // All three ride on kinds that every version since 0.9.5 knows, so a friend on an older Sidearm still sees something
+  // sensible: a song is a "msg" with a link, a ping is a "pic" whose circle is already in the picture, and the talk
+  // between the players is a "hello" (an older version reads the name in it and shows nothing).
+  // A song is only ever a YouTube id: what opens on the friend's PC can't be any other address.
+  var VID = /^[A-Za-z0-9_-]{11}$/, SID = /^[A-Za-z0-9_-]{16,64}$/;
+  function str(v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; }
+  function num(v, lo, hi) { return typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; }
+  function songUrl(site, vid) { return (site === 'yt' ? 'https://www.youtube.com/watch?v=' : 'https://music.youtube.com/watch?v=') + vid; }
+  function track(b) {
+    if (!b || typeof b !== 'object' || typeof b.vid !== 'string' || !VID.test(b.vid)) return null;
+    return { vid: b.vid, site: b.site === 'yt' ? 'yt' : 'ytm', title: str(b.title, 200), artist: str(b.artist, 120), dur: num(b.dur, 0, 86400) };
+  }
+  function cleanSong(b) { var s = track(b); if (!s || typeof b.sid !== 'string' || !SID.test(b.sid)) return null; s.sid = b.sid; return s; }
+  function cleanPing(b) { return b && typeof b.x === 'number' && typeof b.y === 'number' && b.x >= 0 && b.x <= 1 && b.y >= 0 && b.y <= 1 ? { x: b.x, y: b.y } : null; }
+  /** op: join (t0) · state (the track, pos at t2, t0 and t1 of the join it answers) · leave · over. Times are each side's own clock. */
+  function cleanTalk(b) {
+    if (!b || typeof b !== 'object' || ['join', 'state', 'leave', 'over'].indexOf(b.op) < 0 || typeof b.sid !== 'string' || !SID.test(b.sid)) return null;
+    var out = { op: b.op, sid: b.sid, n: num(b.n, 0, 1e9), t0: num(b.t0, 0, 1e14), t1: num(b.t1, 0, 1e14), t2: num(b.t2, 0, 1e14) };
+    if (b.op === 'state') {
+      var s = track(b); if (!s) return null;
+      for (var k in s) out[k] = s[k];
+      out.pos = num(b.pos, 0, 86400); out.rate = num(b.rate, 0.25, 4) || 1; out.playing = b.playing === true;
+    }
+    return out;
+  }
+
   /**
    * opts.server: the post office, e.g. https://sidearm-post.hard11.workers.dev
    * opts.emit(event): what happened, for the shell: identity, online, incoming, request, sent, log, error
@@ -242,14 +269,14 @@
       var m; try { m = JSON.parse(data); } catch (e) { return; }
       if (m.t === 'hello' || m.t === 'list') {
         if (m.t === 'hello') { retry = 0; refetches = 0; emit({ op: 'online', on: true }); }
-        (m.list || []).forEach(handle);
+        (m.list || []).forEach(function (x) { handle(x); });
         // 0.9.8: the post office lists 200 at a time and keeps up to 500: a full list means there may be more.
         // Ask again once these are opened and acknowledged (a few times at most, in case acks don't land)
         if ((m.list || []).length >= 200 && refetches < 5) {
           refetches++;
           setTimeout(function () { if (ws && ws.readyState === 1) try { ws.send(JSON.stringify({ t: 'fetch' })); } catch (e) {} }, 3000);
         }
-      } else if (m.t === 'msg' && m.msg) handle(m.msg);
+      } else if (m.t === 'msg' && m.msg) handle(m.msg, true);
       else if (m.t === 'one' && m.msg) { delete fetching[m.msg.id]; handle(m.msg); }
       ping();
     }
@@ -265,14 +292,14 @@
       if (seenOrder.length > 2000) delete seen[seenOrder.shift()];
     }
 
-    /** One message from the inbox: open it, tell the shell, then let the post office forget it. */
-    function handle(msg) {
+    /** One message from the inbox: open it, tell the shell, then let the post office forget it. live: pushed just now, not one that waited (the players' talk is only good live). */
+    function handle(msg, live) {
       if (!msg || typeof msg.id !== 'string' || seen[msg.id]) return;
       // 0.9.5: a picture comes without its contents in the list; it's fetched on its own
       if (msg.kind === 'pic' && !msg.ct) { fetchOne(msg.id); return; }
       remember(msg.id);
       var p = msg.kind === 'request' ? openRequest(msg) : openMessage(msg);
-      p.then(function (ev) { if (ev) emit(ev); return true; }, function (e) {
+      p.then(function (ev) { if (ev) { if (ev.body && ev.body.tg && !live) delete ev.body.tg; emit(ev); } return true; }, function (e) {
         // 0.9.8: "not a friend" may only mean the friend list hasn't reached this engine yet (you accepted them a
         // moment ago). Leave the message at the post office and look again with the next list; it used to be
         // acknowledged, and so deleted, whatever went wrong. Anything else can't be opened later either.
@@ -332,6 +359,10 @@
           out.w = n(b.w); out.h = n(b.h);
         }
       }
+      var x;
+      if (out.t === 'pic' && (x = cleanPing(b.ping))) out.ping = x;
+      if (out.t === 'msg' && (x = cleanSong(b.song))) { out.song = x; out.url = songUrl(x.site, x.vid); }
+      if (out.t === 'hello' && (x = cleanTalk(b.tg))) out.tg = x;
       return out;
     }
 
@@ -440,7 +471,7 @@
     return api;
   }
 
-  var exported = { create: create, words: words, parseCode: parseCode, newIdentity: newIdentity, inboxOf: inboxOf, newId: newId, PIC_CHARS: PIC_CHARS,
+  var exported = { create: create, cleanSong: cleanSong, cleanPing: cleanPing, cleanTalk: cleanTalk, songUrl: songUrl, words: words, parseCode: parseCode, newIdentity: newIdentity, inboxOf: inboxOf, newId: newId, PIC_CHARS: PIC_CHARS,
     WORDS_EN: WORDS_EN, WORDS_UK: WORDS_UK, VERSION: VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = exported;
   else root.SidearmRaven = exported;

@@ -165,12 +165,15 @@
       ['☆ in a chat', 'Pin a friend: their messages come first on this page'],
       ['⋯ in a chat', 'Remove a friend, or cancel a request they never answered'],
       ['Camera in a chat|paste a picture', 'Send a picture: the page you\'re on (mark it up first) or anything you copied'],
+      ['Song in a chat|Listen together', 'Send the song that plays; your friend hears it with you at the same moment (YouTube Music and YouTube)'],
+      ['Ping in a chat|Right-click → Show this spot to a friend', 'A picture of the page with a circle on the spot: click it, a word, Enter'],
       ['Drag the chat by its top', 'It stays where you put it; double-click the top puts it back beside Sidearm']
     ]],
     ['Screenshots & drawing', [
       ['Alt + S|Shield → Screenshot', 'Drag over a part of the page, or take what you see, or the whole page with its scroll'],
       ['Draw|C|S', 'Then mark it up, copy it, or save it as a PNG (Pictures\\Sidearm; Settings → Screenshots changes that)'],
       ['Pen · brush · highlighter', 'Thin and precise / thicker the slower you go / see-through; [ ] change the size'],
+      ['Live tools', 'The tool leans and sways as you draw; the … menu hides it, and Settings → Feel → Motion calms it'],
       ['✨ Magic (G)', 'Rough circles, boxes, triangles, lines and arrows come out neat; hold Shift to keep one as drawn'],
       ['Ctrl + Z after magic', 'Gives back the line you drew by hand'],
       ['A graphics tablet', 'Pressure on the pen, brush and eraser; the pen\'s eraser end erases. No pressure? Turn on Windows Ink in the tablet\'s driver'],

@@ -18,7 +18,7 @@
 
   var ANIMS = ['morph', 'holster', 'seal', 'scroll', 'shell', 'ink', 'lock', 'crt'];
   var cfg = { on: true, anim: 'morph', anims: { raven: 'seal', request: 'seal', shot: 'shell', download: 'scroll', copied: 'ink', timerdone: 'lock' } };
-  var np = null, npAt = 0, timers = [], pocket = loadPocket(), events = [], downloads = {};
+  var np = null, npAt = 0, tg = null, tgAt = 0, timers = [], pocket = loadPocket(), events = [], downloads = {};
   var burst = null, burstQueue = [], burstTimer = 0, volUntil = 0, hiddenKey = null, dragDepth = 0, flash = null, flashTimer = 0;
   var open = false, mode = '', panelMode = 'full', progTimer = 0, tickTimer = 0, cleanTimer = 0;
   var press = null, wheelOn = false, draggingOut = false, hoverPanel = false, seq = 0;
@@ -89,14 +89,36 @@
   function running() { var r = []; for (var k in downloads) if (downloads[k].state === 'going') r.push(downloads[k]); return r; }
   function pct(d) { return d.total > 0 ? Math.min(100, Math.floor(d.got / d.total * 100)) : -1; }
   function vol() { return np && np.vol >= 0 ? np.vol : 100; }
+  // 1.0: listening together. "who" are the friends; "here" says the song that plays is the shared one
+  function duo() {
+    var g = tg && tg.guest, h = tg && tg.host && tg.host.who.length ? tg.host : null; if (!g && !h) return null;
+    return { guest: g, host: h, who: g ? [{ key: g.key, name: g.name, av: g.av }] : h.who, here: !!np && np.tab === (g || h).tab && (!g || g.st === 'on' || g.st === 'mine') };
+  }
+  function fill(s, a, b) { return T(s).split('{1}').join(a).split('{2}').join(b == null ? '' : b); }
+  function duoSays(d) {
+    var g = d.guest, n = d.who.map(function (w) { return w.name; }).join(', ');
+    if (!g) return fill(d.who.length > 1 ? 'Listening with you: {1}' : '{1} is listening with you', n);
+    if (g.st === 'asking') return fill('Asking {1}…', n);
+    if (g.st === 'opening') return T('Opening the song…');
+    if (g.st === 'cant') return T('This song doesn’t play here');
+    if (g.st === 'mine') return np && g.title && np.title !== g.title ? fill('{1} is already at “{2}”', n, g.title) : T('Paused by you. Play goes on from the same moment');
+    return g.playing ? fill('Together with {1}', n) : fill('{1} paused it', n);
+  }
+  function faces(d, px, bare) { // the friends' pictures, one over another; the fourth and on are a number
+    var f = el('span', 'duo-faces' + (d.guest && d.guest.st !== 'on' ? ' away' : ''));
+    d.who.slice(0, d.who.length > 3 ? 2 : 3).forEach(function (w) { var c = cover(px, 'avatars/' + w.av + '.webp'); c.classList.add('is-face'); f.appendChild(c); });
+    if (d.who.length > 3 && !bare) f.appendChild(raw(el('b', 'is-num', '+' + (d.who.length - 2))));
+    return f;
+  }
 
   /** The capsule's main thing, and an optional second one on its right (two at once). */
   function pickModes() {
     if (dragDepth > 0) return ['drop'];
     if (flash) return ['flash'];
     if (burst) return ['event'];
-    var t = soonest(), dl = running(), music = np && hiddenKey !== npKey(), list = [];
+    var t = soonest(), dl = running(), music = np && hiddenKey !== npKey(), list = [], d = duo();
     if (t && leftOf(t) <= 60) list.push('timer');
+    if (d && !d.here) list.push('duo');
     if (music) list.push('music');
     if (dl.length) list.push('download');
     if (t && list.indexOf('timer') < 0) list.push('timer');
@@ -116,6 +138,12 @@
       c.appendChild(img);
     }
     return c;
+  }
+  /** A ping's picture, close to its spot. */
+  function near(box, p, px) {
+    var img = box.querySelector('img'), k = Math.max(px / (p.w * 0.3), px / p.h); if (!img || !(p.w > 0 && p.h > 0)) return;
+    var w = p.w * k, h = p.h * k, at = function (v, all) { return Math.min(0, Math.max(px - all, px / 2 - v * all)); };
+    img.style.cssText = 'width:' + w + 'px;height:' + h + 'px;max-width:none;object-fit:fill;transform:translate(' + at(p.x, w) + 'px,' + at(p.y, h) + 'px)';
   }
   /** A small ring that fills with a download's progress (spins while the size isn't known). */
   function ring(p) {
@@ -145,8 +173,10 @@
       if (!twice) f.appendChild(raw(el('span', 'is-lbl', ev.short || ev.title)));
     }
     else if (m === 'pocket') { f.appendChild(svgIcon(ICON.pocket)); f.appendChild(el('span', 'is-lbl', 'Pocket')); f.appendChild(el('b', 'is-num', String(pocket.length))); }
+    else if (m === 'duo') { var dd2 = duo(); f.appendChild(faces(dd2, 20)); if (main) f.appendChild(raw(el('span', 'is-lbl', duoSays(dd2)))); }
     else if (m === 'music') {
       f.appendChild(cover(20));
+      var du = duo(); if (du && du.here) f.appendChild(faces(du, 20));
       if (main) f.appendChild(raw(el('span', 'is-title', np.title || np.site || '')));
       if (Date.now() < volUntil) {
         // the volume beside the title; the number has a fixed width, so 95 % and 100 % take the same room
@@ -189,7 +219,7 @@
     pillIn.textContent = '';
     pillIn.appendChild(capsulePart(modes[0], true));
     if (modes[1]) { pillIn.appendChild(el('span', 'is-sep')); pillIn.appendChild(capsulePart(modes[1], false)); }
-    pill.title = mode === 'music' ? (np.title || '') + (np.artist ? ' \u00B7 ' + np.artist : '') : mode === 'dot' ? T('Show the island') : '';
+    pill.title = mode === 'music' ? (np.title || '') + (np.artist ? ' \u00B7 ' + np.artist : '') + (duo() && duo().here ? ' \u00B7 ' + duoSays(duo()) : '') : mode === 'dot' ? T('Show the island') : '';
     morphWidth(before, wasHidden);
     fitTicker();
     scheduleTick();
@@ -304,9 +334,10 @@
   function media(a, v) { if (np) S.send({ type: 'media', a: a, tab: np.tab, v: v }); }
 
   var refs = {};
+  function duoKey() { var d = duo(); return d ? [d.here, d.guest && d.guest.st, d.guest && d.guest.playing, d.guest && d.guest.title, d.who.map(function (w) { return w.key; }).join()].join() : ''; }
   function panelKey() {
     return panelMode + '|' + (burst ? burst.id : '') + '|' + mode + '|' + npKey() + '|' + timers.length + '|' + pocket.map(function (p) { return p.v + (p.pending ? '…' : ''); }).join() + '|' +
-      events.map(function (e) { return e.id; }).join() + '|' + (np && np.playing) + '|' + (np && np.vol >= 0) + '|' + wheelOn + '|' + running().map(function (d) { return d.id; }).join();
+      events.map(function (e) { return e.id; }).join() + '|' + (np && np.playing) + '|' + (np && np.vol >= 0) + '|' + wheelOn + '|' + duoKey() + '|' + running().map(function (d) { return d.id; }).join();
   }
   function renderPanel(fresh) {
     if (!open) return;
@@ -331,7 +362,9 @@
       body.appendChild(head);
       var dls = running();
       if (dls.length) body.appendChild(downloadCard(dls));
-      if (np) body.appendChild(musicCard());
+      var du = duo();
+      if (du && !du.here) { var dc = el('section', 'is-card'); dc.appendChild(duoRow(du)); body.appendChild(dc); }
+      if (np) body.appendChild(musicCard(du && du.here ? du : null));
       if (timers.length) body.appendChild(timerCard());
       var recent = events.filter(function (e) { return !(e.kind === 'download' && e.state === 'going') && !stale(e); }).slice(0, 2);
       if (recent.length) {
@@ -371,6 +404,7 @@
     var head = el('div', 'is-head');
     if (ev.thumb) {
       var th = cover(big ? 64 : 36, ev.thumb); th.classList.add('is-thumb');
+      if (ev.spot) near(th, ev.spot, big ? 64 : 36);
       if (ev.file) { dragOut(th, [{ k: 'file', v: ev.file }]); th.title = T('Drag it anywhere'); }
       head.appendChild(th);
     } else if (ev.av != null) head.appendChild(cover(big ? 44 : 32, 'avatars/' + ev.av + '.webp'));
@@ -445,7 +479,15 @@
     (refs.dl || []).forEach(function (x) { var d = downloads[x.id]; if (d) x.fill.style.width = Math.max(2, pct(d)) + '%'; });
   }
 
-  function musicCard() {
+  /** Who you listen with: a click on the friend opens the chat. */
+  function duoRow(d) {
+    var g = d.guest, r = el('div', 'is-duo'), b = btn('is-duo-who', '', 'Open the chat', function () { S.send({ type: 'cmd', name: 'ravenChat', key: d.who[0].key }); close(); });
+    b.textContent = ''; b.appendChild(faces(d, 28)); b.appendChild(raw(el('span', '', duoSays(d)))); r.appendChild(b);
+    if (g && g.st === 'mine') r.appendChild(btn('main', 'Catch up', '', function () { S.send({ type: 'cmd', name: 'tgBack' }); }));
+    r.appendChild(btn('', g ? 'Leave the song' : 'Stop', g ? 'Stop listening together' : 'Stop sharing what plays', function () { S.send({ type: 'cmd', name: 'tgStop' }); }));
+    return r;
+  }
+  function musicCard(d) {
     var c = el('section', 'is-card is-music');
     var head = el('div', 'is-head');
     var cv = cover(panel.classList.contains('compact') ? 40 : 48);
@@ -463,16 +505,20 @@
       var bar = el('div', 'is-prog seek'); var fill = el('i'); bar.appendChild(fill);
       var times = el('div', 'is-times'); var a = el('span', 'is-num'), b = el('span', 'is-num', clock(np.dur));
       times.appendChild(a); times.appendChild(b);
-      bar.title = 'Click to jump';
-      bar.addEventListener('click', function (e) { var r = bar.getBoundingClientRect(); media('seek', Math.round((e.clientX - r.left) / r.width * np.dur)); });
+      if (d) { // the friends ride on the song; stop for a moment and they go on ahead of you
+        bar.classList.add('duo'); refs.ride = el('span', 'is-ride'); refs.ride.appendChild(faces(d, 20, true)); bar.appendChild(refs.ride);
+      }
+      if (d && d.guest) bar.classList.remove('seek'); // whoever leads winds the song
+      else { bar.title = 'Click to jump'; bar.addEventListener('click', function (e) { var r = bar.getBoundingClientRect(); media('seek', Math.round((e.clientX - r.left) / r.width * np.dur)); }); }
       c.appendChild(bar); c.appendChild(times);
       refs.fill = fill; refs.now = a;
     }
     var row = el('div', 'is-row');
     var ctl = el('div', 'is-ctl');
-    ctl.appendChild(btn('round', '\u23EE\uFE0E', 'Previous', function () { media('prev'); }));
+    var led = d && d.guest; // the friend picks the songs: the arrows would only take you out of it
+    if (!led) ctl.appendChild(btn('round', '\u23EE\uFE0E', 'Previous', function () { media('prev'); }));
     ctl.appendChild(btn('main round', np.playing ? '\u23F8\uFE0E' : '\u25B6\uFE0E', np.playing ? 'Pause' : 'Play', function () { media('toggle'); }));
-    ctl.appendChild(btn('round', '\u23ED\uFE0E', 'Next', function () { media('next'); }));
+    if (!led) ctl.appendChild(btn('round', '\u23ED\uFE0E', 'Next', function () { media('next'); }));
     row.appendChild(ctl);
     if (np.vol >= 0) {
       var v = el('div', 'is-vol'); v.title = 'The wheel changes it';
@@ -485,6 +531,7 @@
       row.appendChild(v);
     }
     c.appendChild(row);
+    if (d) c.appendChild(duoRow(d));
     return c;
   }
 
@@ -499,6 +546,9 @@
     var p = pos();
     refs.fill.style.width = Math.min(100, p / np.dur * 100) + '%';
     refs.now.textContent = clock(p);
+    var d = refs.ride && duo(), g = d && d.guest, ahead = g && g.st === 'mine', q = ahead ? Math.min(np.dur, g.pos + (g.playing ? (Date.now() - tgAt) / 1000 : 0)) : p;
+    if (refs.ride) { refs.ride.hidden = !d || !!ahead && g.title !== np.title; refs.ride.style.left = Math.min(100, q / np.dur * 100) + '%'; }
+    if (ahead && g.playing && open) { progTimer = setTimeout(patchProgress, 1000); return; }
     if (np.playing && open) progTimer = setTimeout(patchProgress, 1000 - (p * 1000 % 1000) + 10);
   }
 
@@ -678,10 +728,11 @@
 
   function wheelActions() {
     var a = [];
+    var led = duo(); led = led && led.guest && led.here;
     if (np) {
-      a.push({ id: 'prev', icon: '\u23EE\uFE0E', label: 'Previous', run: function () { media('prev'); } });
+      if (!led) a.push({ id: 'prev', icon: '\u23EE\uFE0E', label: 'Previous', run: function () { media('prev'); } });
       a.push({ id: 'toggle', icon: np.playing ? '\u23F8\uFE0E' : '\u25B6\uFE0E', label: np.playing ? 'Pause' : 'Play', run: function () { media('toggle'); } });
-      a.push({ id: 'next', icon: '\u23ED\uFE0E', label: 'Next', run: function () { media('next'); } });
+      if (!led) a.push({ id: 'next', icon: '\u23ED\uFE0E', label: 'Next', run: function () { media('next'); } });
       a.push({ id: 'mute', icon: np.muted ? '\uD83D\uDD07\uFE0E' : '\uD83D\uDD0A\uFE0E', label: np.muted ? 'Unmute the tab' : 'Mute the tab', run: function () { S.send({ type: 'mute', id: np.tab }); } });
       a.push({ id: 'tab', icon: '\u2197', label: 'Go to the tab', run: function () { S.send({ type: 'tab', op: 'activate', id: np.tab }); } });
     }
@@ -941,7 +992,8 @@
       return;
     }
     if (Math.abs(dx) > Math.abs(dy)) {
-      if (np) { media(dx > 0 ? 'next' : 'prev'); showFlash(T(dx > 0 ? 'Next track' : 'Previous track'), 1200); }
+      var led = duo(); if (led && led.guest && led.here) showFlash(fill('{1} picks the songs', led.who[0].name), 1800);
+      else if (np) { media(dx > 0 ? 'next' : 'prev'); showFlash(T(dx > 0 ? 'Next track' : 'Previous track'), 1200); }
     } else if (dy < 0) { if (burst) dismissBurst(); else hideIsland(); }
     else if (np) { S.send({ type: 'cmd', name: 'mini' }); showFlash(T('Mini-player'), 1200); } // down: the music goes over the game
     else openPanel(true); // nothing playing: the full panel
@@ -1030,8 +1082,10 @@
       return;
     }
     if (k === 'raven') {
-      addEvent({ kind: 'raven', key: 'rv' + m.key, av: m.av, title: m.name, rawTitle: true, sub: m.text, short: m.name + ': ' + m.text, sound: 'note',
-        actions: [{ label: 'Open the chat', bigOnly: true, run: function () { S.send({ type: 'cmd', name: 'ravenChat', key: m.key }); } }] });
+      // 1.0: a song can be joined from here; a ping comes with its spot, close up
+      var join = m.song ? [{ label: 'Listen together', main: true, bigOnly: true, run: function () { S.send({ type: 'cmd', name: 'tgJoin', key: m.key, id: m.song }); } }] : [];
+      addEvent({ kind: 'raven', key: 'rv' + m.key, av: m.av, title: m.name, rawTitle: true, sub: m.text, short: m.name + ': ' + m.text, sound: 'note', thumb: m.thumb || '', spot: m.thumb ? { x: m.x, y: m.y, w: m.w, h: m.h } : null,
+        actions: join.concat([{ label: 'Open the chat', bigOnly: true, run: function () { S.send({ type: 'cmd', name: 'ravenChat', key: m.key }); } }]) });
       return;
     }
     if (k === 'request') {
@@ -1091,6 +1145,7 @@
     var m = e.detail || {};
     if (m.type === 'island') onIsland(m);
     else if (m.type === 'islandBack') onBack(m);
+    else if (m.type === 'islandTg') { tg = m.tg || null; tgAt = Date.now(); renderPill(); }
     else if (m.type === 'pocketAdd') {
       (m.items || []).forEach(function (it) { putInPocket(it, true); });
       if ((m.items || []).length) { sound('tick'); showFlash(T('In the pocket') + ' \u00B7 ' + pocket.length, 1500); }
