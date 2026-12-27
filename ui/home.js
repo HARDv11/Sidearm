@@ -24,11 +24,21 @@
   function applyLook(l) {
     var k = l.look, theme = B.themes[k.theme] || B.themes.alpha, body = document.body;
     if (window.SidearmLook) window.SidearmLook.wear(k.theme);
-    var back = theme.backs.some(function (b) { return b[0] === k.back; }) ? k.back : theme.backs[0][0];
-    body.dataset.back = back; body.classList.toggle('scan', theme.air === 'scan' && k.fx); home.dataset.frame = k.frame; home.dataset.gap = k.gap;
+    var back = theme.backs.concat(B.live).some(function (b) { return b[0] === k.back; }) ? k.back : theme.backs[0][0];
+    body.dataset.back = back; live = B.live.some(function (b) { return b[0] === back; }) ? back : ''; body.classList.toggle('scan', theme.air === 'scan' && k.fx); home.dataset.frame = k.frame; home.dataset.gap = k.gap;
     var set = function (n, v) { if (v) home.style.setProperty(n, v); else home.style.removeProperty(n); };
     set('--r', k.round >= 0 ? k.round + 'px' : '');
     set('--font-label', font(k.head)); set('--font-text', font(k.text)); set('--font-read', font(k.text)); set('--font-digits', font(k.digits));
+  }
+
+  // a live backdrop (live.js) is fetched only for a page that wears one
+  var live = '', fetching = false;
+  function wearLive() {
+    if (window.SidearmLive) { window.SidearmLive.wear(live); return; }
+    if (!live || fetching) return;
+    fetching = true;
+    var js = document.createElement('script'); js.src = 'live.js'; js.onload = function () { window.SidearmLive.wear(live); }; js.onerror = function () { fetching = false; };
+    document.head.appendChild(js);
   }
 
   // ───────────── blocks ─────────────
@@ -89,6 +99,7 @@
     home.classList.toggle('bare', !l.rows.length);
     hideEmptyRows();
     if (before) glide(before);
+    wearLive();
     beat();
     if (theme !== (l.look.theme + l.look.fx)) { theme = l.look.theme + l.look.fx; still(); gust(); }
   }
