@@ -1096,9 +1096,9 @@ html.proving-ground #brand span { color: #ffb000; font-weight: 700; letter-spaci
 @keyframes is-recoil { 30% { transform: translateX(-5px); } }
 
 /* listening together: the friends beside the cover, and riding on the song's line */
-.is-faces { display: inline-flex; align-items: center; flex: none; transition: opacity .2s; } .is-faces .is-face.is-cover { border-radius: 50%; box-shadow: 0 0 0 2px #000; } .is-faces .is-face + .is-face { margin-left: -7px; } .is-faces .is-num { margin-left: 4px; }
-.is-faces.away { opacity: .5; }
-.island .is-cover + .is-faces { margin-left: -13px; }
+.duo-faces { display: inline-flex; align-items: center; flex: none; transition: opacity .2s; } .duo-faces .is-face.is-cover { border-radius: 50%; box-shadow: 0 0 0 2px #000; } .duo-faces .is-face + .is-face { margin-left: -7px; } .duo-faces .is-num { margin-left: 4px; }
+.duo-faces.away { opacity: .5; }
+.island .is-cover + .duo-faces { margin-left: -13px; }
 .island-panel .is-prog.duo { margin: 17px 10px 11px; overflow: visible; }
 .island-panel .is-ride { position: absolute; top: 50%; transform: translate(-50%, -50%); transition: left .3s var(--ease-out); } .island-panel .is-ride[hidden] { display: none; } .island-panel .is-ride .away { opacity: 1; }
 .island-panel .is-duo { display: flex; align-items: center; gap: 8px; margin-top: 12px; } .is-card > .is-duo:first-child { margin-top: 0; }

@@ -105,7 +105,7 @@
     return g.playing ? fill('Together with {1}', n) : fill('{1} paused it', n);
   }
   function faces(d, px, bare) { // the friends' pictures, one over another; the fourth and on are a number
-    var f = el('span', 'is-faces' + (d.guest && d.guest.st !== 'on' ? ' away' : ''));
+    var f = el('span', 'duo-faces' + (d.guest && d.guest.st !== 'on' ? ' away' : ''));
     d.who.slice(0, d.who.length > 3 ? 2 : 3).forEach(function (w) { var c = cover(px, 'avatars/' + w.av + '.webp'); c.classList.add('is-face'); f.appendChild(c); });
     if (d.who.length > 3 && !bare) f.appendChild(raw(el('b', 'is-num', '+' + (d.who.length - 2))));
     return f;
