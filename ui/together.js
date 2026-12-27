@@ -87,8 +87,8 @@
     var th = document.querySelector('.rv-thread'), low = th && th.scrollHeight - th.scrollTop - th.clientHeight < 8; // the bar takes room: the last letter stays in sight
     if (bar && bar.isConnected) barFill(R); if (chips && chips.isConnected) chipsFill(R);
     document.querySelectorAll('.tg-foot').forEach(function (f) { songFoot(R, f); });
-    if (low) { // the bar's letters may load only now and make it taller: watch it for a moment
-      var end = function () { th.scrollTop = th.scrollHeight; }, ro = new ResizeObserver(end); end(); ro.observe(th); setTimeout(function () { ro.disconnect(); }, 1500);
+    if (low) { // its font may load only now and make the bar or a letter taller: watch them for a moment
+      var end = function () { th.scrollTop = th.scrollHeight; }, ro = new ResizeObserver(end); end(); [th].concat([].slice.call(th.children)).forEach(function (n) { ro.observe(n); }); setTimeout(function () { ro.disconnect(); }, 1500);
     }
   }
   window.SidearmTogether = { cover: cover, song: song, ping: ping, chips: chipsNew, bar: barNew, update: update };
