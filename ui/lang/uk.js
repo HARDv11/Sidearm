@@ -1,6 +1,16 @@
 /* Sidearm in Ukrainian. exact: whole strings; templates: {1}, {2} keep their part as is; page: used inside web pages. */
 window.SIDEARM_UK = {
 "exact": {
+"The line": "Лінія",
+"How a gesture looks while you draw it. Hold the right button and draw anywhere on this page to try it.": "Який вигляд має жест, поки ви його малюєте. Затисніть праву кнопку й намалюйте будь-де на цій сторінці, щоб спробувати.",
+"Embers": "Жар",
+"Comet": "Комета",
+"Lightning": "Блискавка",
+"Tracer": "Трасер",
+"Ink pen": "Чорнило",
+"Runes": "Руни",
+"Cosmos": "Космос",
+"A clean line": "Чиста лінія",
 "Switching to your sidearm is faster than opening a browser.": "Перемкнутися на пістолет швидше, ніж відкрити браузер.",
 "RAM": "ОЗП",
 "This site": "Цей сайт",
@@ -331,7 +341,9 @@ window.SIDEARM_UK = {
 "Jump to the bar": "Перейти до рядка",
 "Go: search, open the address, or run the prefix": "Вперед: шукає, відкриває адресу або виконує префікс",
 "Go in a new tab": "Те саме в новій вкладці",
-"Complete a prefix": "Доповнити префікс",
+"Search on a site: type the start of its name (red, steam, your own from Settings → Search), Tab, then your search. Backspace takes the site off": "Пошук на сайті: введіть початок назви (red, steam, свої з Налаштування → Пошук), Tab, потім запит. Backspace прибирає сайт",
+"search on this site": "шукати на цьому сайті",
+"Backspace: search everywhere again": "Backspace: знову шукати всюди",
 "Undo what you typed; again to holster": "Скасувати введене; ще раз — сховати",
 "Answer appears in the bar; Enter copies it": "Відповідь з'являється в рядку; Enter копіює її",
 "Unit conversion; Enter copies the number": "Перетворення одиниць; Enter копіює число",
@@ -930,7 +942,7 @@ window.SIDEARM_UK = {
 "Draw one with the right button held: a circle (either way round), a square, a triangle, a tick, a Z, or a zigzag or wave.": "Намалюйте її, затиснувши праву кнопку: коло (в будь-який бік), квадрат, трикутник, галочку, Z або зигзаг чи хвилю.",
 "〰 a zigzag or a wave": "〰 зигзаг або хвиля",
 "Circle, square, triangle, ✓, Z, a zigzag or a wave; or your own (Settings → Gestures → Record)": "Коло, квадрат, трикутник, ✓, Z, зигзаг чи хвиля; або свій жест (Налаштування → Жести)",
-"Type a prefix, a space, then your search. {q} = your words · {tl}/{sl} = translation direction (uk ↔ en). Any letters work, Cyrillic too. Saves by itself.": "Введіть префікс, пробіл, потім запит. {q} = ваші слова · {tl}/{sl} = напрям перекладу (uk ↔ en). Підходять будь-які літери, кирилиця теж. Зберігається саме.",
+"Your prefixes. Type one, a space, then your search; or the start of its name, Tab, then your search. For a site of your own (your game's wiki) search it for TEST and paste that address here. {q} = your words · {tl}/{sl} = translation direction (uk ↔ en). Any letters work, Cyrillic too. Saves by itself.": "Ваші префікси. Введіть префікс, пробіл і запит, або початок назви, Tab і запит. Щоб додати свій сайт (вікі вашої гри), пошукайте на ньому TEST і вставте ту адресу сюди. {q} = ваші слова · {tl}/{sl} = напрям перекладу (uk ↔ en). Підходять будь-які літери, кирилиця теж. Зберігається саме.",
 "Give it a prefix": "Вкажіть префікс",
 "This prefix is already in the list": "Такий префікс уже є в списку",
 "The address starts with https://": "Адреса має починатися з https://",
@@ -2084,7 +2096,8 @@ window.SIDEARM_UK = {
 "A letter": "Лист",
 "A picture": "Картинка",
 "Card table": "Стіл",
-"Its color": "Її колір"
+"Its color": "Її колір",
+"Ext": "Зовні"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],

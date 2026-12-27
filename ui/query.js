@@ -474,6 +474,63 @@
       .split('{sl}').join(cyr ? 'uk' : 'en');
   }
 
+  // ───────────── 1.0: Tab search. The start of a site's name, Tab, and the search goes straight to that site ─────────────
+  // Your own prefixes come first and are found by their name too; these are here without any setting up.
+  // name, search address, other ways to write it
+  var SITES = [
+    ['Reddit', 'https://www.reddit.com/search/?q={q}', 'реддіт редіт'], ['YouTube', 'https://www.youtube.com/results?search_query={q}', 'yt ютуб ютюб'],
+    ['YouTube Music', 'https://music.youtube.com/search?q={q}', 'ytm'], ['Wikipedia (EN)', 'https://en.wikipedia.org/w/index.php?search={q}', 'вікіпедія'],
+    ['Wikipedia (UK)', 'https://uk.wikipedia.org/w/index.php?search={q}', 'вікіпедія'], ['Steam', 'https://store.steampowered.com/search/?term={q}', 'steampowered.com стім'],
+    ['SteamDB', 'https://steamdb.info/search/?a=app&q={q}', ''], ['Twitch', 'https://www.twitch.tv/search?term={q}', 'твіч'], ['GitHub', 'https://github.com/search?q={q}', 'гітхаб'],
+    ['Fandom', 'https://www.fandom.com/?s={q}', 'фандом'], ['PCGamingWiki', 'https://www.pcgamingwiki.com/w/index.php?search={q}', ''], ['Spotify', 'https://open.spotify.com/search/{q}', 'spotify.com спотіфай'],
+    ['IMDb', 'https://www.imdb.com/find/?q={q}', ''], ['Stack Overflow', 'https://stackoverflow.com/search?q={q}', ''], ['X (Twitter)', 'https://x.com/search?q={q}', 'twitter.com твіттер'],
+    ['TikTok', 'https://www.tiktok.com/search?q={q}', 'тікток'], ['Pinterest', 'https://www.pinterest.com/search/pins/?q={q}', 'пінтерест'], ['Amazon', 'https://www.amazon.com/s?k={q}', 'амазон'],
+    ['eBay', 'https://www.ebay.com/sch/i.html?_nkw={q}', ''], ['Rozetka', 'https://rozetka.com.ua/ua/search/?text={q}', 'розетка'], ['OLX', 'https://www.olx.ua/uk/list/q-{q}/', 'олх']
+  ].map(function (s) { return { key: '', name: s[0], url: s[1], also: s[2] ? s[2].split(' ') : [] }; });
+  function siteHost(url) { var m = /^https?:\/\/(?:www\.)?([^\/?#:]+)/i.exec(url || ''); return m ? m[1].toLowerCase() : ''; }
+
+  /** Every site Tab knows: your prefixes, then the ready ones you have no prefix for. */
+  function sites(bangs) {
+    var mine = Object.keys(bangs || {}).filter(function (k) { return bangs[k] && bangs[k].url; }).map(function (k) {
+      var h = siteHost(bangs[k].url), known = SITES.filter(function (s) { return siteHost(s.url) === h; })[0];
+      return { key: k, name: bangs[k].name || k, url: bangs[k].url, also: known ? known.also : [] };
+    });
+    return mine.concat(SITES.filter(function (s) { return !mine.some(function (m) { return siteHost(m.url) === siteHost(s.url); }); }));
+  }
+
+  /** The same keys in the other layout, letter by letter, or null. */
+  function otherKeys(t) {
+    var cyr = /[а-яіїєґ]/i.test(t), from = cyr ? UK : EN, to = cyr ? EN : UK, out = '';
+    for (var i = 0; i < t.length; i++) { var k = from.indexOf(t[i]); if (k < 0 && !/[\s\d]/.test(t[i])) return null; out += k < 0 ? t[i] : to[k]; }
+    return out;
+  }
+
+  /** The sites whose name, address or nickname starts with what's typed, best first. In the wrong layout too ("куввше"). */
+  function siteMatches(text, config) {
+    var t = (text || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, ''), all, uk;
+    if (t.length < 2 || t.length > 40) return [];
+    all = sites(config && config.bangs);
+    uk = /[а-яіїєґ]/.test(t) || !!(root.SidearmI18n && root.SidearmI18n.lang === 'uk');
+    function find(q) {
+      return all.map(function (s, i) {
+        var n = s.name.toLowerCase(), at = n.indexOf(q) === 0 ? 0
+          : siteHost(s.url).indexOf(q) === 0 || s.also.some(function (a) { return a.indexOf(q) === 0; }) ? 1
+          : q.length > 2 && n.split(/[\s(]+/).some(function (w) { return w.indexOf(q) === 0; }) ? 2 : 9;
+        return { s: s, at: at, i: i, far: /^https?:\/\/(en|uk)\.wikipedia/.test(s.url) && /\/\/uk\./.test(s.url) !== uk ? 1 : 0 };
+      }).filter(function (x) { return x.at < 9; }).sort(function (a, b) { return a.at - b.at || a.far - b.far || a.i - b.i; }).map(function (x) { return x.s; });
+    }
+    var hit = find(t), other = !hit.length && t.length > 2 ? otherKeys(t) : null;
+    return other ? find(other) : hit;
+  }
+
+  /** What's typed while a site is picked: all of it is the search, even "2+2" or "@name". */
+  function onSite(text, site) {
+    var q = (text || '').trim();
+    if (!q) return { kind: 'empty', site: site };
+    // how it's kept among the recent searches: "r cats" for a prefix, "Steam ⇥ cats" for a ready site
+    return { kind: 'bang', key: site.key || site.name, name: site.name, query: q, url: fill(site.url, q), site: site, typed: site.key ? site.key + ' ' + q : site.name + ' ⇥ ' + q };
+  }
+
   /** "w" or "!w" on its own: a prefix waiting for its search. */
   function bareBang(text, bangs) {
     var m = /^\s*!?(\S+)\s*$/.exec(text || '');
@@ -494,6 +551,12 @@
     var bangs = (config && config.bangs) || {};
     var searchUrl = (config && config.searchUrl) || 'https://www.google.com/search?q={q}';
 
+    var kept = /^(.+?) ⇥ ([\s\S]+)$/.exec(t); // a search on a ready site, from the recent ones
+    if (kept) {
+      var at = sites(bangs).filter(function (s) { return s.name === kept[1]; })[0];
+      if (at) { var on = onSite(kept[2], at); on.typed = t; return on; }
+      t = kept[2].trim();
+    }
     var sp = t.search(/\s/);
     if (sp > 0) {
       var key = t.slice(0, sp).toLowerCase().replace(/^!/, '');
@@ -534,7 +597,7 @@
 
   var api = {
     resolve: resolve, note: note, clips: clips, friendCmd: friendCmd, layoutFix: layoutFix, calc: calc, evaluate: evaluate, units: units, asUrl: asUrl, money: money, timer: timer, clock: clock,
-    bangSuggestions: bangSuggestions, bareBang: bareBang, plainNumber: plainNumber, prettyNumber: prettyNumber
+    siteMatches: siteMatches, onSite: onSite, bangSuggestions: bangSuggestions, bareBang: bareBang, plainNumber: plainNumber, prettyNumber: prettyNumber
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SidearmQuery = api;

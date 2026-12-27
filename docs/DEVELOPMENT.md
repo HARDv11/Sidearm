@@ -99,6 +99,7 @@ The shell is one `MainForm` split into partial classes by concern. The UI is sta
 | `src/RavenStore.cs`, `src/MainForm.Raven.cs`, `src/MainForm.RavenUi.cs`, `src/RavenTabs.cs`, `src/RavenWindow.cs` | 0.9: Raven's files, its logic in the shell, the side tabs and the chat window |
 | `ui/raven-core.js`, `ui/raven.html`, `ui/raven.js`, `ui/avatars/` | 0.9: Raven's engine (also runs in Node for tests), its window, and the five avatars (WebP for pages, a 144 px PNG for the side tabs) |
 | `ui/draw.html`, `draw.js`, `draw.css`, `ui/draw/` | 0.9.5: the drawing page and its tool pictures (the pen and the brush are the project's own art) |
+| `ui/gesture-trail.js` | 1.0: how a gesture's line looks (`SidearmTrail`): smoothing, eight looks, particles, the finish. Only drawing: recognition gets the raw points. Pasted into the page script like shapes.js, at `/*SIDEARM_TRAIL*/`; a new look needs a `DRAW` entry, `GestureTrails` in Settings.cs and an option in settings.html |
 | `ui/shapes.js` | 0.9.5: shape recognition ($1-style, 32 points) for gestures and the magic pen; also loaded by Node tests and the settings page's recorder |
 | `ui/picture.js` | 0.9.5: squeezes a picture into a sharp WebP under Raven's limit (~240 KB), for the drawing page and the chat |
 | `server/` | 0.9: the post office (see `server/README.md`); deployed by `.github/workflows/deploy-post-office.yml` on every push that touches it |
@@ -110,7 +111,7 @@ The shell is one `MainForm` split into partial classes by concern. The UI is sta
 | `src/Extensions.cs` | Finds Modern for Wikipedia in the user's browsers and loads it |
 | `src/Settings.cs`, `Sites.cs`, `Native.cs`, `ImageWindow.cs` | Settings model and migrations (also `Json` and `Log` helpers), per-site choices, P/Invoke, the pop-out image window |
 | `src/Lang.cs`, `ui/i18n.js`, `ui/lang/uk.js` | Interface language: one Ukrainian dictionary (exact strings, `{1}` templates, and a `page` section for `inject.js` and the reader) used by the shell and Sidearm's pages; `defaults.json` next to the exe sets first-run values for the shared zip |
-| `ui/chrome.html`, `app.js`, `query.js` | The strip: command bar, palette, tabs (patched in place), ticker, timer readout, shield panel. `query.js` resolves input (prefixes, calculator, units, money, timers, URLs). `chrome.html?view=tabs` is the bottom tab strip |
+| `ui/chrome.html`, `app.js`, `query.js` | The strip: command bar, palette, tabs (patched in place), ticker, timer readout, shield panel. `query.js` resolves input (prefixes, calculator, units, money, timers, URLs) and knows the sites for Tab search (`SITES`, `siteMatches`, `onSite`). A search on a ready site is kept among the recent ones as `Steam ⇥ words`, one on a prefix as `y words`. `chrome.html?view=tabs` is the bottom tab strip |
 | `ui/quick.html`, `quick.js` | The quick bar page (same `query.js`, shares recent searches through `sidearm.recent.v1`) |
 | `ui/pop.html` | Host page for YouTube and Twitch embeds in the video pop-out (they refuse to play without a referrer or `parent`) |
 | `ui/inject.js` | Runs in every page: keys, look-up card, cosmetic hiding, fog, force dark, Glance links, gestures (directions and shapes), image viewer, page language, video detection, in-place translation; 0.9.5: the scroll joystick, the Alt + drag box and its list, the screenshot picker |

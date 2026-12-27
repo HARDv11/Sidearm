@@ -120,7 +120,7 @@
       </select></div>
     <div class="s-row" id="customRow" hidden><div><b>Custom search URL</b><small>Use {q} where the search goes.</small></div><input type="text" id="customUrl" class="s-text wide" spellcheck="false"></div>
     <div class="s-block">
-      <div class="s-blockhead"><b>Prefixes</b><small>Type a prefix, a space, then your search. {q} = your words · {tl}/{sl} = translation direction (uk ↔ en). Any letters work, Cyrillic too. Saves by itself.</small></div>
+      <div class="s-blockhead"><b>Prefixes</b><small>Your prefixes. Type one, a space, then your search; or the start of its name, Tab, then your search. For a site of your own (your game's wiki) search it for TEST and paste that address here. {q} = your words · {tl}/{sl} = translation direction (uk ↔ en). Any letters work, Cyrillic too. Saves by itself.</small></div>
       <table class="s-table" id="bangs"><thead><tr><th>Prefix</th><th>Name</th><th>URL</th><th></th></tr></thead><tbody></tbody></table>
       <p class="s-bad-msg" id="bangsMsg" hidden></p>
       <div class="s-actions"><button id="addBang" class="pbtn">Add prefix</button><button id="saveBangs" class="pbtn accent">Save prefixes</button><button id="resetBangs" class="link">Reset to defaults</button></div>
@@ -179,6 +179,8 @@
   <section id="gestures">
     <h2>Mouse gestures</h2>
     <div class="s-row"><div><b>Gestures</b><small>Hold the right mouse button and flick about 40 px. A plain right-click still opens the menu.</small></div><span data-bool="gestures"></span></div>
+    <div class="s-row"><div><b>The line</b><small>How a gesture looks while you draw it. Hold the right button and draw anywhere on this page to try it.</small></div>
+      <select data-select="gestureTrail"><option value="plain">A clean line</option><option value="ember">Embers</option><option value="comet">Comet</option><option value="bolt">Lightning</option><option value="tracer">Tracer</option><option value="ink">Ink pen</option><option value="rune">Runes</option><option value="cosmos">Cosmos</option></select></div>
     <div class="s-gest" id="gestList"></div>
     <div class="s-blockhead"><b>Shapes</b><small>Draw one with the right button held: a circle (either way round), a square, a triangle, a tick, a Z, or a zigzag or wave.</small></div>
     <div class="s-gest" id="shapeList"></div>
