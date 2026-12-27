@@ -269,6 +269,7 @@
     else if (m.t === 'cosmetic-css' && m.selectors) addHiding(m.selectors);
     else if (m.t === 'fog') { var n = fog(); post({ t: 'fog-done', n: n }); }
     else if (m.t === 'dark') setDark(!!m.on);
+    else if (m.t === 'media-load') mediaLoad(m.vid, m.at);
     else if (m.t === 'media-cmd') { if (!YTM || !YTM.cmd(m.a, m.v)) mediaCmd(m.a, m.v); }
     else if (m.t === 'ytm') { if (YTM) YTM.cfg(m); }
     else if (m.t === 'ytm-tr') { if (YTM) YTM.tr(m.id, m.texts); }
@@ -1817,13 +1818,24 @@
     var playing = !!(el && !el.paused && !el.ended);
     var dur = el && isFinite(el.duration) ? Math.round(el.duration * 10) / 10 : 0;
     return {
-      t: 'media', playing: playing,
+      t: 'media', playing: playing, vid: mediaVid(),
       title: clip(md && md.title || (el ? document.title : ''), 200),
       artist: clip(md && md.artist, 120), album: clip(md && md.album, 120), art: mediaArt(md),
       wait: playing && mediaStuck, video: !!(el && el.tagName === 'VIDEO'), pos: el ? Math.round(el.currentTime * 10) / 10 : 0, dur: dur,
       rate: el ? el.playbackRate : 1, vol: YTM ? YTM.vol() : el ? Math.round((el.muted ? 0 : el.volume) * 100) : -1, next: !!(mediaHandlers.nexttrack || document.querySelector('.ytp-next-button')),
       prev: !!mediaHandlers.previoustrack
     };
+  }
+  /** YouTube's own id of what plays (both sites have the same player): how a song is shared and opened at a friend's. */
+  function ytPlayer() { return /(^|\.)youtube\.com$/.test(location.hostname) && document.getElementById('movie_player'); }
+  function mediaVid() {
+    try { var p = ytPlayer(), d = p && p.getVideoData && p.getVideoData(); return d && /^[\w-]{11}$/.test(d.video_id || '') ? d.video_id : ''; } catch (e) { return ''; }
+  }
+  /** Listening together: the friend's next song, in the page that is already open. */
+  function mediaLoad(vid, at) {
+    if (!ytPlayer() && !YTM || !/^[\w-]{11}$/.test(vid || '')) return;
+    at = typeof at === 'number' && at > 0 ? at : 0;
+    try { if (YTM && YTM.load) YTM.load(vid, at); else ytPlayer().loadVideoById(vid, at); } catch (e) { location.href = '/watch?v=' + vid + '&t=' + Math.floor(at); }
   }
   /** A YouTube ad is on: its video swaps in and out (and Sidearm skips it), so say nothing until it's over. */
   function inAd() { return !!document.querySelector('.html5-video-player.ad-showing, .html5-video-player.ad-interrupting'); }
@@ -1834,7 +1846,7 @@
       var st = mediaState();
       if (!st) { if (mediaLast) { mediaLast = ''; post({ t: 'media', gone: true }); } return; }
       // position moves by itself (the shell counts it on); only a jump (seeked) or a change of track or state is news
-      var key = [st.playing, st.wait, st.title, st.artist, st.art, st.dur, st.rate, st.vol, st.next, st.prev].join('|');
+      var key = [st.playing, st.wait, st.vid, st.title, st.artist, st.art, st.dur, st.rate, st.vol, st.next, st.prev].join('|');
       if (key === mediaLast && !now) return;
       mediaLast = key;
       post(st);
@@ -1882,6 +1894,7 @@
           else if (el) el.currentTime = 0;
         }
       } else if (a === 'seek' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, Math.min(v, el.duration || v));
+      else if (a === 'rate' && el && v >= 0.25 && v <= 4) { if (Math.abs(el.playbackRate - v) > 0.01) el.playbackRate = v; }
       else if (a === 'volume' && el && typeof v === 'number' && isFinite(v)) { el.volume = Math.max(0, Math.min(1, v / 100)); if (v > 0) el.muted = false; }
       else if (a === 'skip' && el && typeof v === 'number' && isFinite(v)) el.currentTime = Math.max(0, el.currentTime + v);
     } catch (e) {}

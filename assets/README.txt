@@ -299,6 +299,10 @@ RAVEN (Settings -> Raven)
   Sidearm. @name text in the bar sends it; Enter adds the page you're on, Shift + Enter doesn't.
   Pictures: paste or drop one on a chat, or the camera button (the page you're on, marked up first);
   from a drawing, To a friend. Click a picture to open it big on the drawing page.
+  Listen together: with music on YouTube Music or YouTube, send the song that plays with one click in
+  a chat. Your friend presses Listen together and hears it at the same moment.
+  Ping: show a friend a spot on the page. Ping in a chat, or right-click the spot -> Show this spot to
+  a friend. The address of the page goes along only if you tick it.
   Drag the chat by its top to put it anywhere; double-click the top puts it back beside Sidearm.
   Your keys, friends and the last 200 messages with each live in data\raven (pictures in data\raven\pics).
   Like the rest of data\, never send it to anyone. Settings -> Raven -> Delete removes them and your inbox on

@@ -15,6 +15,7 @@ node tests/look.test.js | tail -1
 node tests/notes-model.test.js | tail -1
 node tests/manual.test.js | tail -1
 node tests/cards-model.test.js | tail -1
+node tests/together.test.js | tail -1
 echo "== page script key (inject.js)"
 node tests/pagekey.test.js | tail -1
 echo "== the secret on the arrow keys (strike-code.js)"
@@ -28,7 +29,7 @@ cp build/Sidearm/Sidearm.exe build/Sidearm/*.dll "$W"/
 echo "== clean links"
 mcs -nologo src/CleanLinks.cs tests/shell/CleanLinksTest.cs -out:"$W/CleanLinksTest.exe" 2>&1 | grep -v warning || true
 mono "$W/CleanLinksTest.exe" | tail -1
-for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest MessagesTest ProvingGroundTest Next098Test MotionSoundTest NowPlayingTest HomeLayoutTest ZoomTest; do
+for t in TranslateUrlTest LangTest ShellTest MigrateTest UpdaterTest RavenTest DrawTest MessagesTest ProvingGroundTest Next098Test MotionSoundTest NowPlayingTest HomeLayoutTest ZoomTest TogetherTest; do
   mcs -nologo -r:"$W/Sidearm.exe" -r:System.Core.dll -r:System.Drawing.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll -r:System.Web.Extensions.dll \
     tests/shell/$t.cs -out:"$W/$t.exe" 2>&1 | grep -v warning || true
 done
@@ -61,6 +62,8 @@ echo "== the start page's layout file (1.0)"
 mono HomeLayoutTest.exe | tail -3
 echo "== whose zoom change it was (1.0)"
 mono ZoomTest.exe | tail -1
+echo "== listening together (1.0)"
+mono TogetherTest.exe | tail -5
 cd "$ROOT"
 echo "== mini-player (1.0)"
 mcs -nologo -sdk:4.5 -main:MiniTest -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Web.Extensions.dll -r:System.Core.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
@@ -107,6 +110,8 @@ if [ "$1" = "ui" ]; then
   node tests/ui/screens-ui-test.js uk military | tail -3
   node tests/ui/raven-looks-ui-test.js en | tail -3
   node tests/ui/raven-looks-ui-test.js uk medieval | tail -3
+  node tests/ui/together-ui-test.js en | tail -3
+  node tests/ui/together-ui-test.js uk medieval | tail -3
   node tests/ui/search-looks-ui-test.js en | tail -3
   node tests/ui/search-looks-ui-test.js uk military | tail -3
   node tests/ui/tab-search-ui-test.js en | tail -3

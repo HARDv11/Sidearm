@@ -117,8 +117,21 @@ async function until(fn, ms = 4000) { const end = Date.now() + ms; while (Date.n
   const fk = A5.all('incoming').find(e => e.id === fake.id);
   ok(fk && fk.body.t === 'msg' && !fk.body.img, '…as plain text, without the fake picture');
 
+  // 1.0: a song, a ping, and the players' talk (which is only good while it's fresh)
+  const sid = 's'.repeat(22), vid = 'dQw4w9WgXcQ', on = (who, id) => who.all('incoming').find(e => e.id === id);
+  const sg = await B.core.send(a.key, { t: 'msg', text: 'послухай', url: 'https://evil.example/', title: 'Пісня', song: { sid, vid, site: 'ytm', title: 'Пісня', artist: 'Гурт', dur: 200 } });
+  ok(await until(() => on(A5, sg.id)) && on(A5, sg.id).body.song.artist === 'Гурт' && on(A5, sg.id).body.url === 'https://music.youtube.com/watch?v=' + vid, 'a song arrives, and its address is made from its id');
+  const pg = await B.core.send(a.key, { t: 'pic', img, w: 1600, h: 900, text: 'Тут!', ping: { x: 0.25, y: 0.75 } });
+  ok(await until(() => on(A5, pg.id), 6000) && on(A5, pg.id).body.ping.x === 0.25, 'a ping arrives with its spot');
+  const jn = await B.core.send(a.key, { t: 'hello', name: 'Борис', av: 2, tg: { op: 'join', sid, t0: 123 } });
+  ok(await until(() => on(A5, jn.id)) && on(A5, jn.id).body.t === 'hello' && on(A5, jn.id).body.tg.op === 'join' && on(A5, jn.id).body.tg.t0 === 123, 'the talk arrives inside a hello');
+  A5.core.stop(); await sleep(300);
+  const late = await B.core.send(a.key, { t: 'hello', name: 'Борис', av: 2, tg: { op: 'join', sid, t0: 456 } });
+  const A6 = sidearm('A6'); await A6.core.start(saved, [{ key: rq.from, dh: rq.dh }]);
+  ok(await until(() => on(A6, late.id)) && !on(A6, late.id).body.tg && on(A6, late.id).body.name === 'Борис', 'talk that waited at the post office is dropped, the hello stays');
+
   // tidy up: the test inboxes go away
-  for (const s of [A5, B, C]) { const r = await s.core.deleteInbox(); if (r.status !== 200) fails++; s.core.stop(); }
+  for (const s of [A6, B, C]) { const r = await s.core.deleteInbox(); if (r.status !== 200) fails++; s.core.stop(); }
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED');
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
