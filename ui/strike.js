@@ -73,8 +73,8 @@ function sidearmStrike(o) {
   var PT = 144, sheetTones = still || !full ? DUST : FIRE.concat(DUST), stamps = sheet(PT * 5, PT * sheetTones.length, function (x) {
     sheetTones.forEach(function (c, j) { c[3] = j; x.fillStyle = c[0]; PUFFS.forEach(function (p, i) { x.save(); x.translate((i + 0.5) * PT, (j + 0.5) * PT); x.scale(PT / 2.16, PT / 2.16); x.fill(p); x.restore(); }); });
   }, 1);
-  // the blast is painted on a smaller canvas and laid over in one go: a third of the points, and its edges get the softness of light
-  var FW = 480 * S, FT = 560 * S, FB = 130 * S, FK = 0.62, fx = null, fg = null;
+  // the blast is painted on a smaller canvas and laid over in one go: a quarter of the points, and its edges get the softness of light
+  var FW = 480 * S, FT = 560 * S, FB = 130 * S, FK = 0.52, fx = null, fg = null;
   function puffs(list, tones, small) { // list: [x, y, size, which, turn, heat]
     var g = small ? fg : cv.getContext('2d'), D = small ? FK * DPR : DPR, ox = small ? X - FW : 0, oy = small ? Y - FT : 0;
     tones.forEach(function (c, n) {
@@ -88,8 +88,9 @@ function sidearmStrike(o) {
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
   // light that adds itself to what it falls on
-  var glow = full && sheet(128, 128, function (x) { var m = x.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 1], [0.2, 0.72], [0.45, 0.3], [0.7, 0.09], [1, 0]].forEach(function (q) { m.addColorStop(q[0], 'rgba(255,168,48,' + q[1] + ')'); }); x.fillStyle = m; x.fillRect(0, 0, 128, 128); }, 1);
-  function shine(x, y, rx, ry, k) { if (k < 0.004) return; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = cl(k); g.drawImage(glow, x - rx, y - ry, rx * 2, ry * 2); g.restore(); }
+  function soft(rgb) { return sheet(128, 128, function (x) { var m = x.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 1], [0.2, 0.72], [0.45, 0.3], [0.7, 0.09], [1, 0]].forEach(function (q) { m.addColorStop(q[0], 'rgba(' + rgb + ',' + q[1] + ')'); }); x.fillStyle = m; x.fillRect(0, 0, 128, 128); }, 1); }
+  var glow = full && soft('255,168,48'), white = full && soft('255,238,176'), gilt = full && soft('255,190,66'), haze = null, hg = null;
+  function shine(x, y, rx, ry, k, what, how) { if (k < 0.004) return; g.save(); g.globalCompositeOperation = how || 'lighter'; g.globalAlpha = cl(k); g.drawImage(what || glow, x - rx, y - ry, rx * 2, ry * 2); g.restore(); }
 
   // ── the bomb, nose down at (0, 0) of its own sheet ──
   var BW = L * 0.31, PAD = 16;
@@ -219,9 +220,9 @@ function sidearmStrike(o) {
   var clouds = [], balls = [[], [], []], chunks = [], sparks = [], i, a, v; // balls: far, middle, near
   if (full) {
     for (i = 0; i < 34; i++) { a = i / 34 * 6.283 + rr(-0.1, 0.1); v = rr(380, 1150) * S; clouds.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.4, up: rr(6, 30) * S, s: rr(26, 62) * S, turn: rr(0, 6.283), w: rr(-0.3, 0.3), life: rr(0.9, 1.7), k: 2.6, at: rr(0, 0.06) }); }
-    for (i = 0; i < 66; i++) { // the ball of fire: wide at the foot, a round head on top
-      v = i / 66; a = rr(-1, 1); var wide = (v < 0.5 ? 235 - 190 * v : 140 + 85 * Math.sin((v - 0.5) / 0.5 * 3.1416)) * S * rr(0.8, 1.15);
-      balls[i % 3].push({ x: a * wide, y: -(v * 400 - 26) * S + a * a * 34 * S, s: rr(48, 84) * S * (1.12 - 0.42 * Math.abs(a)) * (1 - 0.12 * v), turn: rr(0, 6.283), w: rr(-0.5, 0.5), at: v * 0.13 + rr(0, 0.05), hot: rr(0.75, 1.15) * (1.15 - 0.45 * Math.abs(a)), life: rr(1.15, 1.75) + v * 0.3, up: rr(24, 62) * S });
+    for (i = 0; i < 54; i++) { // the ball of fire: wide at the foot, a round head on top
+      v = i / 54; a = rr(-1, 1); var wide = (v < 0.5 ? 235 - 190 * v : 140 + 85 * Math.sin((v - 0.5) / 0.5 * 3.1416)) * S * rr(0.8, 1.15);
+      balls[i % 3].push({ x: a * wide, y: -(v * 400 - 26) * S + a * a * 34 * S, s: rr(51, 89) * S * (1.12 - 0.42 * Math.abs(a)) * (1 - 0.12 * v), turn: rr(0, 6.283), w: rr(-0.5, 0.5), at: v * 0.13 + rr(0, 0.05), hot: rr(0.75, 1.15) * (1.15 - 0.45 * Math.abs(a)), life: rr(1.15, 1.75) + v * 0.3, up: rr(24, 62) * S });
     }
     for (i = 0; i < 64; i++) { a = rr(-3.0, -0.14); v = rr(420, 1500) * S; chunks.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: rr(4, 16) * S, w: rr(-9, 9), life: rr(0.9, 2), p: [0, 1, 2, 3, 4].map(function (n) { var q = n / 5 * 6.283, d = rr(0.55, 1.15); return [Math.cos(q) * d, Math.sin(q) * d * 0.8]; }) }); }
     for (i = 0; i < 90; i++) { a = rr(0, 6.283); v = rr(100, 900) * S; sparks.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220 * S, up: rr(20, 90) * S, life: rr(0.7, 3), s: rr(0.8, 2.3), ph: rr(0, 6) }); }
@@ -303,7 +304,8 @@ function sidearmStrike(o) {
     var b = t - T.boom, i, c, q, e, mv; if (b < 0) return;
     var clear = 1 - smooth(step(T.mend - 0.1, T.mend + (full ? 0.9 : 1), t));
     if (full) { // golden light over everything around, which stays for as long as the fire does
-      q = smooth(cl(b / 0.24)) * (1 - smooth(cl((b - 0.5) / 1.5))) * clear; shine(X, Y - 60 * S, 740 * S, 580 * S, 0.54 * q);
+      q = smooth(cl(b / 0.24)) * (1 - smooth(cl((b - 0.5) / 1.5))) * clear; shine(X, Y - 60 * S, 760 * S, 560 * S, 0.6 * q);
+      if (img && !moved) shine(X, Y - 90 * S, reach * 1.5, reach * 1.25, q, gilt, 'multiply'); // what is white turns gold, what is dark stays dark
     }
     // a puff swells, and goes by getting smaller, not by turning to haze
     puffs(clouds.map(function (c, n) { q = b - c.at; if (q <= 0) return [0, 0, 0, 0, 0]; mv = (1 - Math.exp(-q * c.k)) / c.k; return [X + c.vx * mv, Y + c.vy * mv - c.up * q, c.s * (0.3 + 0.7 * out(cl(q / 0.5)) + q * 0.12) * cl(q / 0.1) * (1 - smooth(step(c.life * 0.45, c.life, q))) * clear, n, c.turn + c.w * q]; }), DUST);
@@ -314,6 +316,16 @@ function sidearmStrike(o) {
         puffs(group.map(function (c, n) { q = b - c.at; if (q <= 0) return [0, 0, 0, 0, 0]; e = out(cl(q / 0.6)); return [X + c.x * (e + q * 0.1), Y + c.y * e - c.up * q, c.s * (0.35 + 0.65 * e + q * 0.1) * cl(q / 0.07) * (1 - smooth(step(c.life * 0.55, c.life + 0.25, q))) * clear, n + z, c.turn + c.w * q, cl(1.12 - q / c.hot)]; }), FIRE, true);
       });
       g.drawImage(fx, X - FW, Y - FT, fw / FK / DPR, fh / FK / DPR);
+      // the fire is too bright to look at: its own picture, tiny and blurred, spills over its edges, and the heart of it burns out to white
+      q = smooth(cl(b / 0.26)) * (1 - smooth(cl((b - 0.55) / 1.1))) * clear;
+      if (q > 0.01) {
+        if (!haze) { haze = document.createElement('canvas'); haze.width = 96; haze.height = 72; hg = haze.getContext('2d'); }
+        hg.globalCompositeOperation = 'copy'; hg.filter = 'blur(4px)'; hg.globalAlpha = 0.5; hg.drawImage(fx, 11, 8, 74, 56);
+        hg.globalCompositeOperation = 'lighter'; hg.filter = 'blur(2px)'; hg.globalAlpha = 0.5; hg.drawImage(fx, 21, 16, 54, 40);
+        hg.globalCompositeOperation = 'source-atop'; hg.filter = 'none'; hg.globalAlpha = 0.65; hg.fillStyle = '#ff8c14'; hg.fillRect(0, 0, 96, 72); // golden, whatever it came from
+        g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6 * q; g.drawImage(haze, X - FW * 1.78, Y - (FT - FB) / 2 - (FT + FB) * 0.9, FW * 3.56, (FT + FB) * 1.8);
+        g.restore(); shine(X, Y - 175 * S, 230 * S, 280 * S, 0.62 * q, white);
+      }
     }
     if (!full) return;
     if (b < 0.7) { // the wave: one soft ring
@@ -328,7 +340,6 @@ function sidearmStrike(o) {
       c = sparks[i]; if (b > c.life) continue; mv = (1 - Math.exp(-b * 2.4)) / 2.4; g.globalAlpha = cl((c.life - b) * 1.6) * 0.9; g.fillStyle = b < 0.6 ? '#ffe9b0' : '#ffa648';
       g.beginPath(); g.arc(X + c.vx * mv + Math.sin(b * 3 + c.ph) * 9, Y + c.vy * mv - c.up * b, c.s * S, 0, 7); g.fill();
     } g.globalAlpha = 1;
-    shine(X, Y - 170 * S, 400 * S, 380 * S, 0.16 * smooth(cl(b / 0.3)) * (1 - smooth(cl((b - 0.6) / 0.9))) * clear); // and the fire itself glows
   }
 
   function draw(t) {
@@ -370,7 +381,7 @@ function sidearmStrike(o) {
   function hurry(e) { if (!over && !quit && t0 && performance.now() - t0 > T.stick * 1000 && (still || !e || !/^Arrow/.test(e.key || ''))) { quit = performance.now(); if (still) end(); } }
   function gone() { if (document.hidden) end(); }
   // the big pictures go to the graphics card before the blast needs them, one a frame
-  function warm(n) { var p = [stamps, ground, live, glow, img][n]; if (p) { g.save(); g.globalAlpha = 0.01; g.drawImage(p, 0, 0, 1, 1); g.restore(); } }
+  function warm(n) { var p = [stamps, ground, live, glow, gilt, img][n]; if (p) { g.save(); g.globalAlpha = 0.01; g.drawImage(p, 0, 0, 1, 1); g.restore(); } }
   var frames = 0, last = 0, slow = 0;
   function tick(now) {
     if (over) return; var t = (now - t0) / 1000;

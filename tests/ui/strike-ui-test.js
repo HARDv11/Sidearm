@@ -60,7 +60,7 @@ let good = 0; const bad = []; const ok = (c, what) => { if (c) good++; else bad.
   await q.mouse.click(600, 440); await q.waitForTimeout(700); ok(await q.evaluate(() => hits) === 2 && await q.locator('sidearm-strike').count() === 0, 'a click after the blast: goes through too, and clears it at once');
   run = await strike(q, 'full'); await q.waitForTimeout(500); await run('strikeNow.stop(); 0'); ok(await q.locator('sidearm-strike').count() === 0, 'holstered: over at once');
 
-  // the light: on a black page no frame may be much brighter than the one before, and nowhere near white
+  // the light: one swell and no flashes. On a black page no frame may be much brighter than the one before, and all of it together stays far from white
   await q.evaluate(() => { document.body.innerHTML = ''; document.body.style.background = '#000'; });
   await q.addScriptTag({ content: fs.readFileSync(path.join(UI, 'strike.js'), 'utf8') }).catch(() => {});
   run = await strike(q, 'full'); await run('strikeNow.stop(); 0');
@@ -68,7 +68,7 @@ let good = 0; const bad = []; const ok = (c, what) => { if (c) good++; else bad.
     const c = document.createElement('canvas'); c.width = 50; c.height = 35; const x = c.getContext('2d', { willReadFrequently: true }), out = [];
     for (let t = 3.35; t < 4.6; t += 1 / 30) { s.draw(t); x.clearRect(0, 0, 50, 35); x.drawImage(s.canvas, 0, 0, 50, 35); const d = x.getImageData(0, 0, 50, 35).data; let m = 0; for (let i = 0; i < d.length; i += 4) m += (.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) * d[i + 3] / 65025; out.push(m / 1750); } s.stop(); return out; })()`);
   const top = Math.max(...light), jump = Math.max(...light.map((v, i) => i ? v - light[i - 1] : 0));
-  ok(top < .45 && jump < .12, 'soft light: the brightest frame ' + top.toFixed(2) + ', the biggest step ' + jump.toFixed(2));
+  ok(top < .6 && jump < .12, 'soft light: the brightest frame ' + top.toFixed(2) + ', the biggest step ' + jump.toFixed(2));
   await browser.close();
   bad.forEach(b => console.log('FAIL ' + b)); console.log(`light: at most ${top.toFixed(2)} of white, ${jump.toFixed(2)} in a frame`); console.log(bad.length ? bad.length + ' FAILED' : 'strike: all ' + good + ' passed');
   process.exit(bad.length ? 1 : 0);
