@@ -35,7 +35,7 @@ namespace Sidearm
         NotifyIcon tray;
         ToolStripMenuItem trayPin, trayAutostart;
         Task initTask;
-        string injectJs = "", shapesJs = "", ytmJs = "";
+        string injectJs = "", shapesJs = "", trailJs = "", ytmJs = "";
 
         bool uiReady, quitting, fullscreen, dragging, unloaded, hotkeyOk, boundsApplied;
         int chromePx = -1, uiPx = -1; // device px reported by the UI page
@@ -92,6 +92,13 @@ namespace Sidearm
                 if (cut >= 0) shapesJs = shapesJs.Substring(0, cut);
             }
             catch (Exception ex) { Log.Error("shapes.js", ex); }
+            try
+            {
+                trailJs = File.ReadAllText(Path.Combine(Program.UiDir, "gesture-trail.js")); // 1.0: how a gesture's line looks
+                int cut = trailJs.IndexOf("/*EXPORT*/", StringComparison.Ordinal);
+                if (cut >= 0) trailJs = trailJs.Substring(0, cut);
+            }
+            catch (Exception ex) { Log.Error("gesture-trail.js", ex); }
             try { ytmJs = File.ReadAllText(Path.Combine(Program.UiDir, "ytm.js")).Replace("/*SIDEARM_YTM_ROOMS*/", File.ReadAllText(Path.Combine(Program.UiDir, "ytm-rooms.js"))).Replace("/*SIDEARM_YTM_SHELL*/", File.ReadAllText(Path.Combine(Program.UiDir, "ytm-shell.js"))); } // 1.0: YouTube Music's looks
             catch (Exception ex) { Log.Error("ytm.js", ex); }
             try { injectJs = File.ReadAllText(Path.Combine(Program.UiDir, "inject.js")); }

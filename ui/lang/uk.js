@@ -1,6 +1,16 @@
 /* Sidearm in Ukrainian. exact: whole strings; templates: {1}, {2} keep their part as is; page: used inside web pages. */
 window.SIDEARM_UK = {
 "exact": {
+"The line": "Лінія",
+"How a gesture looks while you draw it. Hold the right button and draw anywhere on this page to try it.": "Який вигляд має жест, поки ви його малюєте. Затисніть праву кнопку й намалюйте будь-де на цій сторінці, щоб спробувати.",
+"Embers": "Жар",
+"Comet": "Комета",
+"Lightning": "Блискавка",
+"Tracer": "Трасер",
+"Ink pen": "Чорнило",
+"Runes": "Руни",
+"Cosmos": "Космос",
+"A clean line": "Чиста лінія",
 "Switching to your sidearm is faster than opening a browser.": "Перемкнутися на пістолет швидше, ніж відкрити браузер.",
 "RAM": "ОЗП",
 "This site": "Цей сайт",
