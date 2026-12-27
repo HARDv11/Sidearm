@@ -11,6 +11,7 @@
   var CFG = /*SIDEARM_CFG*/{};
   /*SIDEARM_SHAPES*/
   /*SIDEARM_TRAIL*/
+  /*SIDEARM_STRIKE*/
   /*SIDEARM_YTM*/
   var wv = window.chrome.webview;
   // 0.9.8: the shell only listens to messages that carry this key. It lives in this closure and nowhere else, and
@@ -75,6 +76,23 @@
       post({ t: 'home' });
     }
   });
+
+  // 1.0: a secret on the arrow keys (ui/strike-code.js). It looks at a press only after the page is done with it, and one
+  // that the page took for itself (a game, a gallery, a player, a list) doesn't count. Nothing is ever held back.
+  var strikeShow = null;
+  if (typeof strikeMatcher === 'function') {
+    var strikeCode = strikeMatcher(), strikeHud = null;
+    strikeShow = function (n, low) {
+      if (n >= 3 && !strikeHud) strikeHud = strikePlate({ motion: CFG.motion, label: L('500 kg') });
+      if (strikeHud) strikeHud.show(n, low);
+      if (n >= 3) post({ t: 'strike', n: n, x: mouse.x, y: mouse.y });
+    };
+    window.addEventListener('keydown', function (e) {
+      if (!strikeCounts(e, typing)) { strikeCode.reset(); if (strikeHud) strikeHud.show(0); return; }
+      var key = e.key, at = performance.now();
+      setTimeout(function () { if (e.defaultPrevented) strikeCode.reset(); else strikeShow(strikeCode.press(key, at)); }, 0);
+    }, { capture: true, passive: true });
+  }
 
   // ───────────── look-up: where, and which word ─────────────
 
@@ -270,6 +288,7 @@
     else if (m.t === 'dim') dim(!!m.on);
     else if (m.t === 'tr-inplace') { if (m.on) trStart(m.to); else trStop(); }
     else if (m.t === 'tr-result') trResult(m.id, m.texts);
+    else if (m.t === 'strike-show') { if (strikeShow) strikeShow(m.n, true); } // the code pressed in the command bar
     else if (m.t === 'shot-pick') { trailDrop(); shotPick(m.token, !!m.raven); } // no line in the picture
     else if (m.t === 'dl-token') dlToken(m.token, m.folder);
     else if (m.t === 'dl-folder') dlFolder(m.folder);

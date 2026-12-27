@@ -46,3 +46,8 @@ ui/vendor/qrcode.js
     following conditions: The above copyright notice and this permission notice shall be included in all
     copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
     KIND, EXPRESS OR IMPLIED.
+
+Sounds of ui/sounds (strike-*.wav), mixed from recordings on freesound.org, all CC0 1.0 (public domain):
+  187767 Cannon Shot and 189446 Jet Plane Flyby by qubodup; 587886 Explosion large and 489427 Dropping steel by SamsterBirdies;
+  640204 Heavy Metal Thud on Ground by 7of9Designs; 263620 metal thud by zaneclampett; 550342 Stones Falls Debris by Nox_Sound;
+  179341 Gravel Impacts and Falls by lolamadeus; 462162 Rubble shifting by Briarheart02. Each is at https://freesound.org/s/<number>/
