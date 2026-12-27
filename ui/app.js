@@ -1190,6 +1190,7 @@
         break;
       case 'island':
       case 'islandBack':
+      case 'islandTg':
       case 'pocketAdd':
       case 'pocketFetched':
       case 'pocketGone':

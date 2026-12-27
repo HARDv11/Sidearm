@@ -76,7 +76,7 @@
   function barNew(R) { bar = R.el('div', 'tg-bar'); barFill(R); return bar; }
   function barFill(R) {
     var x = tg(R), g = x.guest, h = x.host && x.host.who.length ? x.host : null; bar.textContent = ''; bar.hidden = !g && !h; clearInterval(timer); timer = 0; if (bar.hidden) return;
-    var s = g || h, t = R.el('span', 'tg-t'), who = g ? fill(R, 'Together with {1}', name(R, g.key)) : fill(R, '{1} is listening with you', h.who.map(function (w) { return w.name; }).join(', '));
+    var s = g || h, t = R.el('span', 'tg-t'), who = g ? fill(R, 'Together with {1}', name(R, g.key)) : fill(R, h.who.length > 1 ? 'Listening with you: {1}' : '{1} is listening with you', h.who.map(function (w) { return w.name; }).join(', '));
     bar.appendChild(cover(R, s, 'small')); t.appendChild(R.raw('b', null, s.title || R.T('A song'))); var say = R.raw('small', null, g && state(R, g) || who); t.appendChild(say); bar.appendChild(t); bar.appendChild(beats(R, s.playing && (!g || g.st === 'on')));
     if (g && g.st === 'mine') bar.appendChild(R.button('tg-stop main', 'Catch up', function () { R.send({ t: 'tgBack' }); }));
     var stop = R.button('rv-icon', null, function () { R.send({ t: 'tgStop' }); }, g ? R.T('Stop listening together') : R.T('Stop sharing what plays')); stop.appendChild(ico(X)); bar.appendChild(stop);
@@ -87,7 +87,9 @@
     var th = document.querySelector('.rv-thread'), low = th && th.scrollHeight - th.scrollTop - th.clientHeight < 8; // the bar takes room: the last letter stays in sight
     if (bar && bar.isConnected) barFill(R); if (chips && chips.isConnected) chipsFill(R);
     document.querySelectorAll('.tg-foot').forEach(function (f) { songFoot(R, f); });
-    if (low) { var end = function () { th.scrollTop = th.scrollHeight; }; end(); requestAnimationFrame(function () { document.fonts.ready.then(end); }); } // the bar's letters may load now and make it taller
+    if (low) { // the bar's letters may load only now and make it taller: watch it for a moment
+      var end = function () { th.scrollTop = th.scrollHeight; }, ro = new ResizeObserver(end); end(); ro.observe(th); setTimeout(function () { ro.disconnect(); }, 1500);
+    }
   }
   window.SidearmTogether = { cover: cover, song: song, ping: ping, chips: chipsNew, bar: barNew, update: update };
 })();

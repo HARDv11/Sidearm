@@ -2247,7 +2247,11 @@ window.SIDEARM_UK = {
 "Light and shadow": "Світло й тіні",
 "Waves": "Хвилі",
 "Gravity": "Гравітація",
-"Retro shapes": "Ретро"
+"Retro shapes": "Ретро",
+"{1} picks the songs": "Пісні обирає {1}",
+"{1} is already at “{2}”": "{1} уже слухає «{2}»",
+"Leave the song": "Вийти",
+"Listening with you: {1}": "Слухають з вами: {1}"
 },
 "templates": [
 ["Found an earlier Sidearm in {1}. Bring over your sign-ins, tabs and settings? The old copy stays as it is.", "Знайдено попередній Sidearm у {1}. Перенести входи в акаунти, вкладки й налаштування? Стара копія лишиться як є."],

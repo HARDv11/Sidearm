@@ -55,20 +55,32 @@ namespace Sidearm
             if (g != null)
             {
                 var s = g.State != null ? g.State.Song : g.Song;
-                guest = new { key = g.Key, id = g.MsgId, sid = g.Sid, st = g.St, title = s.Title, artist = s.Artist, vid = s.Vid, dur = s.Dur, playing = g.State != null && g.State.Playing, pos = g.State != null ? Math.Round(g.State.PosAt(NowMs(), g.Offset), 1) : 0, at = NowMs() };
+                var gf = raven.Find(g.Key);
+                guest = new { key = g.Key, name = gf != null ? gf.Shown : "", av = gf != null ? gf.av : 0, tab = g.Tab != null ? g.Tab.Id : 0, id = g.MsgId, sid = g.Sid, st = g.St, title = s.Title, artist = s.Artist, vid = s.Vid, dur = s.Dur, playing = g.State != null && g.State.Playing, pos = g.State != null ? Math.Round(g.State.PosAt(NowMs(), g.Offset), 1) : 0, at = NowMs() };
             }
             if (tgHost != null)
             {
                 var st = TgPlaying(TgTab(tgHost.TabId)) ?? tgHost.Sent;
-                host = new { sid = tgHost.Sid, title = st != null ? st.Song.Title : "", artist = st != null ? st.Song.Artist : "", vid = st != null ? st.Song.Vid : "", playing = st != null && st.Playing, who = tgHost.Who.Select(k => raven.Find(k)).Where(f => f != null).Select(f => (object)new { key = f.key, name = f.Shown, av = f.av }).ToList() };
+                host = new { sid = tgHost.Sid, tab = tgHost.TabId, title = st != null ? st.Song.Title : "", artist = st != null ? st.Song.Artist : "", vid = st != null ? st.Song.Vid : "", playing = st != null && st.Playing, who = tgHost.Who.Select(k => raven.Find(k)).Where(f => f != null).Select(f => (object)new { key = f.key, name = f.Shown, av = f.av }).ToList() };
             }
             return new { page = active != null && !active.IsNewTab && active.View != null && IsWebUrl(active.Url), now = own != null ? (object)new { title = own.Song.Title, artist = own.Song.Artist, vid = own.Song.Vid } : null, guest = guest, host = host };
+        }
+
+        bool tgInStrip;
+        /// <summary>The island shows who you listen with; it hears about it only while there is somebody.</summary>
+        void TgStrip()
+        {
+            bool on = tgGuest != null || tgHost != null && tgHost.Who.Count > 0;
+            if (!on && !tgInStrip) return;
+            tgInStrip = on;
+            PostToUi(new { type = "islandTg", tg = on ? TogetherView() : null });
         }
 
         void PushTogether()
         {
             TgClock();
             if (ravenWin != null && ravenWin.Ready && ravenWin.Visible) ravenWin.Post(new { t = "tg", tg = TogetherView() });
+            TgStrip();
         }
 
         // ───────────── sharing ─────────────
