@@ -109,8 +109,8 @@ body.draw {
   outline: none;
   touch-action: none; /* 0.9.8: a pen stroke is a stroke, never a pan or a scroll the browser takes for itself */
 }
-.dw-stage.pan { cursor: grab; }
-.dw-stage.panning { cursor: grabbing; }
+.dw-stage.pan[data-tool] { cursor: grab; }
+.dw-stage.panning[data-tool] { cursor: grabbing; }
 .dw-wrap { display: grid; place-items: center; min-width: 100%; min-height: 100%; padding: 28px; box-sizing: border-box; width: max-content; }
 .dw-sheet { position: relative; box-shadow: 0 14px 40px rgba(0,0,0,.45), 0 0 0 1px var(--line-2); border-radius: 2px; background: #fff; }
 .dw-sheet img, .dw-sheet canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
@@ -121,8 +121,12 @@ body.draw {
   background: radial-gradient(circle at 1px 1px, rgba(127,127,127,.35) 1.1px, transparent 1.5px) 0 0 / calc(24px * var(--z, 1)) calc(24px * var(--z, 1));
 }
 #live { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; }
+/* 1.0: the live tool (draw-tool.js); it stands on its tip, so the pointer itself steps aside */
+#hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 3; visibility: hidden; opacity: 0; will-change: transform; }
+#hand.on { visibility: visible; opacity: 1; transition: opacity var(--t-fast); }
 .dw-stage[data-tool="pen"], .dw-stage[data-tool="brush"], .dw-stage[data-tool="marker"] { cursor: crosshair; }
 .dw-stage[data-tool="eraser"] { cursor: cell; }
+.dw-stage.handed:not(.pan):not(.panning) { cursor: none; }
 .dw-stage[data-tool="text"] { cursor: text; }
 .dw-stage[data-tool="stamp"] { cursor: copy; }
 
