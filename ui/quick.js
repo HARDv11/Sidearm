@@ -82,7 +82,7 @@
         var fixIt = { type: 'fix', tag: '\u2328', label: r.fix, sub: 'Typed in the other keyboard layout?', text: r.fix };
         if (Q.resolve(r.fix, cfg).kind === 'url') items.unshift(fixIt); else items.push(fixIt);
       }
-      if (r.url) items.push({ type: 'zen', tag: 'Out', label: T('Open in ' + browserName), sub: 'Ctrl + Enter', url: r.url, text: r.typed || t });
+      if (r.url) items.push({ type: 'zen', tag: 'Ext', label: T('Open in ' + browserName), sub: 'Ctrl + Enter', url: r.url, text: r.typed || t });
       Q.bangSuggestions(site ? '' : text, cfg.bangs).filter(function (b) { return !near.some(function (s) { return s.key === b.key; }); }).slice(0, 3).forEach(function (b) { items.push({ type: 'bang', tag: b.key, label: b.name, sub: 'then your search', key: b.key }); });
       var low = t.toLowerCase();
       if (!site) recents().filter(function (q) { return q.toLowerCase() !== low && q.toLowerCase().indexOf(low) >= 0; }).slice(0, 3)
